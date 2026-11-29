@@ -58,15 +58,15 @@ export function CtiSettingsSection({ salonId }: { salonId: number }) {
 
   return (
     <section className="mt-4 border border-slate-200 bg-white p-5">
-      <h2 className="text-[17px] font-black text-slate-800">着信ポップ <span className="ml-1 border border-amber-300 bg-amber-50 px-1.5 py-0.5 align-middle text-[12px] font-bold text-amber-800">準備中</span></h2>
-      {/* ★ 第1688便: 受付の Android アプリの配布が始まるまで「準備中」。始まったら、この札と設定タブの「（準備中）」を外す */}
-      <p className="mt-1 text-[13px] font-bold text-amber-800">受付の Android 用アプリを準備しています。使えるようになりましたら、運営からご案内します。</p>
+      <h2 className="text-[17px] font-black text-slate-800">着信ポップ{!hasDevice && <span className="ml-1 border border-amber-300 bg-amber-50 px-1.5 py-0.5 align-middle text-[12px] font-bold text-amber-800">準備中</span>}</h2>
+      {/* ★ 第1688便: 端末が無いお店は「準備中」。★ 第2055便: 受付の PC × iPhone（スマートフォン連携）でも使えるようにしたので、端末があるお店では札を出さない */}
+      {!hasDevice && <p className="mt-1 text-[13px] font-bold text-amber-800">使い始めるときは、運営が受付の設定に伺います。</p>}
       <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-        受付の Android に入れた「フクエス着信」アプリが、かかってきた電話の番号をフクエスCRMに知らせます。
+        受付の携帯にかかってきた電話の番号を、フクエスCRMに知らせます（iPhone は受付の PC の「スマートフォン連携」とつないで、Android は専用アプリで）。
         CRM を開いている画面（PC・タブレット・スマホ、どれでも）に着信の窓が開き、お客様の名前・分類・利用回数・女子NG・利用女子・要注意メモ・グループ共有のNG・利用履歴・前回の予約が出ます。「小さくする」で右上の小さなカードにたためます。
         台帳にない番号は「新規」と出て、「＋新規予約」「台帳に登録」を押すと番号が入った状態で開きます。着信の記録は「着信履歴」のタブに残ります。電話はいつも通り携帯で出てください（転送も通話料もありません）。
       </p>
-      <p className="mt-1 text-[12px] text-slate-400">アプリの設定（QR）は運営が行います。使い始めたい・端末を替えたいときは運営までご連絡ください。</p>
+      <p className="mt-1 text-[12px] text-slate-400">受付の設定は運営が行います。使い始めたい・端末を替えたいときは運営までご連絡ください。</p>
 
       {/* 端末 */}
       <h3 className="mt-4 text-[14px] font-black text-slate-700">受付の端末</h3>
@@ -85,7 +85,7 @@ export function CtiSettingsSection({ salonId }: { salonId: number }) {
               <li key={d.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 border px-3 py-2 text-[13px] ${!d.isEnabled ? 'border-slate-200 bg-slate-50 text-slate-400' : seen.stale ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}>
                 <span className="font-bold text-slate-800">{d.name}</span>
                 {!d.isEnabled ? <span className="text-[11px] font-bold">停止中（運営）</span>
-                  : seen.stale ? <span className="text-[11px] font-bold text-amber-800">アプリからの確認が {seen.text}（止まっているかもしれません・端末のアプリを開いてください）</span>
+                  : seen.stale ? <span className="text-[11px] font-bold text-amber-800">受付からの確認が {seen.text}（止まっているかもしれません・受付の PC とスマートフォン連携、またはアプリを開いてください）</span>
                   : <span className="text-[11px] font-bold text-emerald-800">動いています（確認 {seen.text}）</span>}
                 <span className="text-[12px] text-slate-500">最後の着信 {call.text}</span>
                 {d.deviceModel && <span className="text-[11px] text-slate-400">{d.deviceModel}{d.androidVersion ? ` / Android ${d.androidVersion}` : ''}</span>}
