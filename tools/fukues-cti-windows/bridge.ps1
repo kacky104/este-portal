@@ -5,7 +5,7 @@
 #   ・10分ごとに /api/cti/ping（CRM と /admin の「動いています」）。スマートフォン連携が動いていないときは送らない＝「止まっているかも」と出る
 #   ・トークンは token.dat（この PC のこのユーザーだけが読める形・DPAPI）
 $ErrorActionPreference = 'Stop'
-$Version = '1.0.0'
+$Version = '1.0.1'
 
 $Dir       = Join-Path $env:LOCALAPPDATA 'FukuesCTI'
 $TokenFile = Join-Path $Dir 'token.dat'
@@ -138,6 +138,9 @@ while ($true) {
         catch { if ($i -lt 3) { Start-Sleep -Milliseconds 800 } else { Log "着信を送れませんでした（$phone）: $($_.Exception.Message)" } }
       }
       if ($sent) { Log ('着信を送りました: ' + ($(if ($phone) { $phone } else { $hidden }))) }
+      # ★ 第2056便: 読み終えた着信の知らせは PC の画面から片づける（「PC で承諾する」を押し間違えないように・カッキーさん 11/29）。
+      #   電話そのものには触らない（iPhone は鳴り続ける）。片づけられなくても着信の送信には影響しない
+      try { $listener.RemoveNotification($n.Id) } catch { Log "着信の知らせを片づけられませんでした: $($_.Exception.Message)" }
     }
 
     if ($seen.Count -gt 500) {
