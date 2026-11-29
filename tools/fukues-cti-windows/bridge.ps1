@@ -33,9 +33,13 @@ function Test-PhoneLinkRunning {
 
 function Invoke-Cti([string]$path, [string]$token, $bodyObj) {
   $json = $bodyObj | ConvertTo-Json -Compress
-  return Invoke-RestMethod -Method Post -Uri ($ApiBase + $path) -TimeoutSec 8 `
+  # ★ 返事は UTF-8 で読む（Invoke-RestMethod のままだと日本語の名前が文字化けした）
+  $resp = Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($ApiBase + $path) -TimeoutSec 8 `
     -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' `
     -Body ([Text.Encoding]::UTF8.GetBytes($json))
+  $text = [Text.Encoding]::UTF8.GetString($resp.RawContentStream.ToArray())
+  if (-not $text) { return $null }
+  return ($text | ConvertFrom-Json)
 }
 
 function Log([string]$m) {
@@ -58,7 +62,10 @@ function Read-Token {
 
 try { $token = Read-Token } catch { Log "トークンを読めません。1_setup.bat をやり直してください（$($_.Exception.Message)）"; exit 1 }
 
-$phoneLinkName = 'スマートフォン連携'
+# ★ 第2055便の続き（11/29 の試し）: 着信の通知は「スマートフォン連携」ではなく「電話」アプリの名前で来ることがある（下に「スマートフォン連携 経由」）
+$callApps = @('スマートフォン連携', 'Phone Link', '電話', 'Phone')
+function Test-CallApp([string]$name) { foreach ($c in $callApps) { if ($name.StartsWith($c)) { return $true } }; return $false }
+function Hide-Digits([string]$s) { return ($s -replace '\d(?=(?:[\s\-]*\d){4})', '*') }   # 記録には下4桁だけ残す
 $wIncoming = '着信'; $wMissed = '不在'; $wHidden = '非通知'; $wPay = '公衆'
 
 Log "起動しました（版 $Version）"
@@ -102,12 +109,18 @@ while ($true) {
       $seen[$n.Id] = Get-Date
       if ($n.CreationTime -lt $start) { continue }
       $app = [string]$n.AppInfo.DisplayInfo.DisplayName
-      if (-not $app.StartsWith($phoneLinkName) -and $app -notmatch 'Phone Link') { continue }
       $texts = @()
       $b = $n.Notification.Visual.GetBinding([Windows.UI.Notifications.KnownNotificationBindings]::ToastGeneric)
       if ($b) { foreach ($t in $b.GetTextElements()) { $texts += [string]$t.Text } }
       $all = $texts -join ' | '
-      if ($all -notmatch $wIncoming -or $all -match $wMissed) { continue }   # 鳴っている着信だけ
+      if (-not (Test-CallApp $app)) {
+        if ($all -match $wIncoming) { Log ("着信らしい通知を見送りました（アプリ: {0}）: {1}" -f $app, (Hide-Digits $all)) }
+        continue
+      }
+      if ($all -notmatch $wIncoming -or $all -match $wMissed) {
+        Log ("電話の通知（着信ではないので送りません・アプリ: {0}）: {1}" -f $app, (Hide-Digits $all))
+        continue
+      }
 
       $phone = $null; $hidden = $null
       foreach ($t in $texts) {

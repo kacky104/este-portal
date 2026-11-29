@@ -27,9 +27,13 @@ function Test-PhoneLinkRunning {
 
 function Invoke-Cti([string]$path, [string]$token, $bodyObj) {
   $json = $bodyObj | ConvertTo-Json -Compress
-  return Invoke-RestMethod -Method Post -Uri ($ApiBase + $path) -TimeoutSec 8 `
+  # ★ 返事は UTF-8 で読む（Invoke-RestMethod のままだと日本語の名前が文字化けした）
+  $resp = Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($ApiBase + $path) -TimeoutSec 8 `
     -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' `
     -Body ([Text.Encoding]::UTF8.GetBytes($json))
+  $text = [Text.Encoding]::UTF8.GetString($resp.RawContentStream.ToArray())
+  if (-not $text) { return $null }
+  return ($text | ConvertFrom-Json)
 }
 
 function Say([string]$m, [string]$c = 'White') { Write-Host $m -ForegroundColor $c }
@@ -61,13 +65,25 @@ function Clean-Token([string]$t) {
 }
 $token = ''
 $r = $null
-for ($try = 1; $try -le 3; $try++) {
+$fromClip = $false
+# ★ 入れ直し（ソフトの更新）のときは、この PC に保存してあるトークンをそのまま使う
+if (Test-Path $TokenFile) {
+  try {
+    $old = ConvertTo-SecureString ((Get-Content $TokenFile -Raw).Trim())
+    $ob = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($old)
+    try { $oldToken = ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($ob)).Trim() } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ob) }
+    $r = Invoke-Cti '/ping' $oldToken @{ appVersion = 'win-setup'; model = '受付PC（スマートフォン連携）' }
+    if ($r) { $token = $oldToken; Say ''; Say '[OK] この PC に保存してあるトークンをそのまま使います' 'Green' }
+  } catch { $r = $null; $token = '' }
+}
+for ($try = 1; $try -le 3 -and -not $r; $try++) {
   Say ''
   Say '運営の画面でトークンをコピーしてから、ここで Enter を押してください（貼り付けは要りません）' 'White'
   Read-Host 'コピーしたら Enter' | Out-Null
   $clip = ''
   try { $clip = [string](Get-Clipboard -Raw) } catch { $clip = '' }
   $token = Clean-Token $clip
+  $fromClip = $true
   if ($token.Length -lt 16) {
     Say ('[!] コピーした中にトークンが見つかりませんでした（{0}文字）。トークンの英数字をもう一度コピーしてください' -f $token.Length) 'Yellow'
     continue
@@ -81,7 +97,7 @@ for ($try = 1; $try -le 3; $try++) {
   }
 }
 if (-not $r) { Fail 'トークンを確かめられませんでした。運営にご連絡ください。' }
-try { Set-Clipboard -Value ' ' } catch {}   # ★ クリップボードにトークンを残さない
+if ($fromClip) { try { Set-Clipboard -Value ' ' } catch {} }   # ★ クリップボードにトークンを残さない（コピーして読んだときだけ）
 $sec = ConvertTo-SecureString $token -AsPlainText -Force
 Say "[OK] フクエスにつながりました（端末の名前: $($r.name)）" 'Green'
 
