@@ -141,3 +141,6 @@ task_*.md
 #   ★ お客様の電話番号など、そのお店のデータがそのまま書いてあるため。ファイルは手元に残す。
 /SQL/手順SQL_*様*.sql
 /SQL/修正SQL_*様*.sql
+
+# 着信連携のトークン（USB に入れて持って行く用・git に入れない）
+tools/fukues-cti-windows/token.txt

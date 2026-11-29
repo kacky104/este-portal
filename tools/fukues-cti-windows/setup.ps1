@@ -66,8 +66,22 @@ function Clean-Token([string]$t) {
 $token = ''
 $r = $null
 $fromClip = $false
+# ★ 第2058便: このフォルダに token.txt があれば、それを使う（運営が前もって USB に入れておく形。お店では開くだけ）
+$tokenTxt = Join-Path $PSScriptRoot 'token.txt'
+if (Test-Path $tokenTxt) {
+  try {
+    $t = Clean-Token ([string](Get-Content $tokenTxt -Raw))
+    if ($t.Length -ge 16) {
+      $r = Invoke-Cti '/ping' $t @{ appVersion = 'win-setup'; model = '受付PC（スマートフォン連携）' }
+      if ($r) {
+        $token = $t; Say ''; Say '[OK] フォルダの token.txt のトークンを使います' 'Green'
+        try { Remove-Item -Force $tokenTxt; Say '[OK] token.txt は消しました（トークンを残さないため）' 'Green' } catch { Say '[!] token.txt を消せませんでした。あとで手で消してください' 'Yellow' }
+      }
+    }
+  } catch { $r = $null; $token = ''; Say '[!] token.txt のトークンは使えませんでした（違うものか、運営で止まっています）' 'Yellow' }
+}
 # ★ 入れ直し（ソフトの更新）のときは、この PC に保存してあるトークンをそのまま使う
-if (Test-Path $TokenFile) {
+if (-not $r -and (Test-Path $TokenFile)) {
   try {
     $old = ConvertTo-SecureString ((Get-Content $TokenFile -Raw).Trim())
     $ob = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($old)
