@@ -440,10 +440,15 @@ function SettingsBody({ salonId, inGroup }: { salonId: number; inGroup: boolean 
             <input type="checkbox" className="h-5 w-5 accent-indigo-600" checked={st.castPayEnabled} onChange={(e) => setSt({ ...st, castPayEnabled: e.target.checked })} />
             女子にスケジュールを見せる
           </label>
+          {/* ★ 第2060便（ラビリンス様のご要望）: 予約の料金の内訳と合計を女子に見せる。既定 OFF */}
+          <label className={`mt-3 flex cursor-pointer items-center gap-2 text-[13px] font-bold ${st.castPayEnabled ? '' : 'opacity-40'}`}>
+            <input type="checkbox" className="h-5 w-5 accent-indigo-600" disabled={!st.castPayEnabled} checked={st.castPayEnabled && st.castPriceEnabled} onChange={(e) => setSt({ ...st, castPriceEnabled: e.target.checked })} />
+            女子に予約の料金を見せる（コース・指名・延長・オプション・割引の金額と、お客様から受け取る合計）
+          </label>
           <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
             ON にすると、女子本人のページ（/cast）に「スケジュール」タブが出て、<b>自分の出勤と予約</b>をタイムラインで見られます（日付を切り替えられます）。
             左の枠にはその日の待機場所（部屋）、予約には時間・お客様の名前・コースを出します。
-            報酬はその日の合計だけを出します（予約ごとの料金・報酬は出しません）。お客様の電話番号・お店のメモ・女子メモ・ほかの女子の予定は見せません。
+            報酬はその日の合計だけを出します（予約ごとの報酬は出しません。料金は、上の「女子に予約の料金を見せる」を ON にしたときだけ出します）。お客様の電話番号・お店のメモ・女子メモ・ほかの女子の予定は見せません。
           </p>
           <p className="mt-1 text-[13px] text-slate-400">変えたあとは、下の「保存する」を押してください。</p>
         </section>

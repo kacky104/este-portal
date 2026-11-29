@@ -301,7 +301,7 @@ export function CastSchedule({
 
 // 予約のポップアップ（第628便）。★ 出すのは お客様の名前・日時・指名・コース・延長・オプション。
 // ★ 第629便: 部屋・受付（ネット予約）・未確定 は出さない（カッキーさんの指示）。
-// ★ 料金・報酬・電話番号・お店のメモは出さない（サーバーからも来ない）。
+// ★ 報酬・電話番号・お店のメモは出さない（サーバーからも来ない）。★ 第2060便: 料金は、お店が ON にしたときだけ来る（b.price）。
 function BookingPopup({ b, date, onClose, onSaved }: { b: CastScheduleBooking; date: string; onClose: () => void; onSaved: (nickname: string) => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -318,6 +318,7 @@ function BookingPopup({ b, date, onClose, onSaved }: { b: CastScheduleBooking; d
   ];
   if (b.extensions.length > 0) rows.push(['延長', b.extensions.join('・')]);
   if (b.options.length > 0) rows.push(['オプション', b.options.join('・')]);
+  const yen = (n: number) => `${n < 0 ? '-' : ''}${Math.abs(Math.round(n)).toLocaleString('ja-JP')}円`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose} role="presentation">
@@ -351,6 +352,30 @@ function BookingPopup({ b, date, onClose, onSaved }: { b: CastScheduleBooking; d
             </div>
           ))}
         </dl>
+        {/* ★ 第2060便（ラビリンス様）: 料金の内訳と合計。お店が「女子に予約の料金を見せる」を ON にしたときだけ来る。キャンセルの予約には出さない */}
+        {b.price && !b.cancelled && (
+          <div className="mt-3 bg-slate-50 px-3 py-2.5 text-[14px] ring-1 ring-slate-200">
+            <p className="text-[12px] font-bold text-slate-400">料金</p>
+            {b.price.lines.map((l, i) => (
+              <div key={i} className="mt-1 flex items-baseline gap-2">
+                <span className="w-[64px] flex-none text-[12px] font-bold text-slate-400">{l.label}</span>
+                <span className="min-w-0 flex-1 truncate font-bold text-slate-700">{l.name}</span>
+                <span className={`flex-none font-bold tabular-nums ${l.amount < 0 ? 'text-rose-600' : 'text-slate-700'}`}>{yen(l.amount)}</span>
+              </div>
+            ))}
+            {b.price.pointsYen > 0 && (
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="w-[64px] flex-none text-[12px] font-bold text-slate-400">ポイント</span>
+                <span className="min-w-0 flex-1 truncate font-bold text-slate-700">フクエスポイント</span>
+                <span className="flex-none font-bold tabular-nums text-rose-600">{yen(-b.price.pointsYen)}</span>
+              </div>
+            )}
+            <div className="mt-2 flex items-baseline justify-between border-t border-slate-200 pt-2">
+              <span className="text-[13px] font-black text-slate-700">お客様から受け取る額</span>
+              <span className="text-[18px] font-black tabular-nums text-slate-900">{yen(b.price.receive)}</span>
+            </div>
+          </div>
+        )}
         {!b.cancelled && <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">時間の変更やキャンセルは、お店に伝えてください。</p>}
         <button type="button" onClick={onClose} className="mt-3 w-full rounded-full border border-slate-200 py-2.5 text-[14px] font-bold text-slate-600">閉じる</button>
       </div>

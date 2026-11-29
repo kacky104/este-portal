@@ -333,6 +333,9 @@ export async function readSettings(svc: Svc, salonId: number): Promise<CrmSettin
     .from('crm_settings').select('day_start_min, day_end_min, default_end_type, rooms, room_colors, alarms, consent_enabled, consent_title, consent_body, cast_pay_enabled, custom_toggles').eq('salon_id', salonId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return { ...CRM_DEFAULT_SETTINGS, alarms: normalizeCrmAlarms(null), ...money };
+  // ★ 第2060便: 列が無い（SQL 前）・読めないときは OFF のまま（ほかの設定の読み取りを止めない）
+  const pr = await svc.from('crm_settings').select('cast_price_enabled').eq('salon_id', salonId).maybeSingle();
+  const castPriceEnabled = !pr.error && Boolean((pr.data as { cast_price_enabled?: unknown } | null)?.cast_price_enabled);
   return {
     dayStartMin: Number(data.day_start_min) || CRM_DEFAULT_SETTINGS.dayStartMin,
     dayEndMin: Number(data.day_end_min) || CRM_DEFAULT_SETTINGS.dayEndMin,
@@ -346,6 +349,7 @@ export async function readSettings(svc: Svc, salonId: number): Promise<CrmSettin
     consentTitle: String(data.consent_title ?? ''),
     consentBody: String(data.consent_body ?? ''),
     castPayEnabled: Boolean(data.cast_pay_enabled),
+    castPriceEnabled,
     customToggles: normalizeCrmToggles(data.custom_toggles),
     ...money,
   };

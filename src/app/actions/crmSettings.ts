@@ -198,6 +198,12 @@ export async function saveCrmSettings(
     updated_at: new Date().toISOString(),
   });
   if (error) return { ok: false, error: dbMessage(error) };
+  // ★ 第2060便: 女子に料金を見せる（列は追加SQL_第2060便）。★ 列が無い間は、ON にしようとしたときだけ知らせる（ほかの設定は保存済み）
+  {
+    const want = !!settings.castPriceEnabled;
+    const { error: pErr } = await auth.svc.from('crm_settings').update({ cast_price_enabled: want }).eq('salon_id', salonId);
+    if (pErr && want) return { ok: false, error: '「女子に料金を見せる」を保存できませんでした（準備中です。運営にご連絡ください）' };
+  }
   // ★ 第1415便: 金銭授受の設定は別に書く（列が無い＝追加SQL_第1415便がまだのときも、ほかの設定の保存は止めない）
   {
     const cur = await readMoneyOpts(auth.svc, salonId);

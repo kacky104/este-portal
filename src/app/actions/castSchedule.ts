@@ -17,6 +17,7 @@ import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { resolveCastTarget } from '@/app/lib/castTarget';
 import { getCalendarDateJST } from '@/lib/dutyStatus';
+import { pointsYenBySalon } from '@/app/lib/points/server';
 
 type Svc = ReturnType<typeof createServiceClient>;
 
@@ -43,8 +44,19 @@ export type CastScheduleBooking = {
   nickname: string;
   /** このセラピストの接客として何回目か（キャンセル以外を日時順に数える）。台帳にひも付かない予約は null */
   visitNo: number | null;
+  /** ★ 第2060便: 料金の内訳と合計。お店が「女子に料金を見せる」を ON にしたときだけ（OFF・料金未入力は null）。★ 報酬は入れない */
+  price: CastBookingPrice | null;
   /** ★ 第1213便: キャンセルになった予約か（消さずに「キャンセル」と分かる形で出す）。★ 悪質キャンセルの印（cancel_bad）は返さない */
   cancelled: boolean;
+};
+export type CastBookingPrice = {
+  /** 内訳（コース・指名・延長・オプション・割引の順）。割引の amount はマイナス */
+  lines: Array<{ label: string; name: string; amount: number }>;
+  total: number;
+  /** フクエスポイントの利用（円）。無ければ 0 */
+  pointsYen: number;
+  /** お客様から受け取る額（合計 − ポイント） */
+  receive: number;
 };
 export type CastScheduleDay = {
   date: string;
@@ -97,6 +109,33 @@ async function me(): Promise<{ svc: Svc; therapistId: number; salonId: number } 
   return { svc, therapistId: Number(data.id), salonId: Number(data.salon_id) };
 }
 
+const PRICE_KINDS: Array<[string, string]> = [['course', 'コース'], ['nomination', '指名'], ['extension', '延長'], ['option', 'オプション'], ['discount', '割引']];
+/** ★ 第2060便: 予約の crm_items から料金の内訳を作る（報酬 pay は読まない） */
+function priceOf(raw: unknown, priceTotal: unknown, pointsYen: number): CastBookingPrice | null {
+  if (priceTotal == null || !Number.isFinite(Number(priceTotal))) return null;
+  const lines: CastBookingPrice['lines'] = [];
+  if (Array.isArray(raw)) {
+    for (const [kind, label] of PRICE_KINDS) {
+      for (const r of raw as Record<string, unknown>[]) {
+        if (String(r?.kind ?? '') !== kind) continue;
+        const name = String(r?.name ?? '').trim();
+        const p = Number(r?.price) || 0;
+        if (!name && p === 0) continue;
+        lines.push({ label, name, amount: kind === 'discount' ? -Math.abs(p) : p });
+      }
+    }
+  }
+  const total = Number(priceTotal);
+  const pts = Math.max(0, Math.min(total, pointsYen || 0));
+  return { lines, total, pointsYen: pts, receive: Math.max(0, total - pts) };
+}
+
+/** ★ 第2060便: お店が「女子に料金を見せる」を ON にしているか。列が無い（SQL 前）・読めないときは OFF */
+async function readPriceOn(svc: Svc, salonId: number): Promise<boolean> {
+  const { data, error } = await svc.from('crm_settings').select('cast_price_enabled').eq('salon_id', salonId).maybeSingle();
+  return !error && Boolean((data as { cast_price_enabled?: unknown } | null)?.cast_price_enabled);
+}
+
 async function readEnabled(svc: Svc, salonId: number): Promise<{ on: boolean; dayStartMin: number; dayEndMin: number }> {
   const [{ data: salon }, { data: st }] = await Promise.all([
     svc.from('salons').select('crm_until').eq('id', salonId).maybeSingle(),
@@ -143,7 +182,7 @@ export async function getCastScheduleDay(
     m.svc.from('crm_work_days').select('room, break_start_min, break_end_min')
       .eq('salon_id', m.salonId).eq('therapist_id', m.therapistId).eq('business_date', date).maybeSingle(),
     // ★ 第1213便: キャンセルの予約も読む（消えたように見せず「キャンセル」と出すため）。画面側でタイムラインからは外す
-    m.svc.from('salon_bookings').select('id, customer_id, slot_start, slot_end, course_name, customer_name, crm_items, status, pay_total')
+    m.svc.from('salon_bookings').select('id, customer_id, slot_start, slot_end, course_name, customer_name, crm_items, status, pay_total, price_total')
       .eq('salon_id', m.salonId).eq('therapist_id', m.therapistId)
       .gte('slot_start', from).lt('slot_start', to).order('slot_start').order('id'),
     // ★ 第1412便: お店の報酬確定（あれば、確定の報酬＋手当を出す＝CRM のセラピスト欄と同じ）
@@ -183,6 +222,9 @@ export async function getCastScheduleDay(
     }
   }
 
+  // ★ 第2060便: 料金を見せるお店だけ、ポイント利用を読む（OFF のお店では料金を1円も返さない）
+  const priceOn = await readPriceOn(m.svc, m.salonId);
+  const pts = priceOn ? await pointsYenBySalon(m.svc, m.salonId) : new Map<string, number>();
   const bookings: CastScheduleBooking[] = (bs ?? []).map((b) => {
     const s = Math.round((new Date(String(b.slot_start)).getTime() - base) / 60000);
     const e = b.slot_end ? Math.round((new Date(String(b.slot_end)).getTime() - base) / 60000) : s + 60;
@@ -201,6 +243,7 @@ export async function getCastScheduleDay(
       canNickname: cid != null,
       nickname: cid != null ? (nick.get(cid) ?? '') : '',
       visitNo: cid != null ? ((order.get(cid) ?? []).indexOf(String(b.id)) + 1 || null) : null,
+      price: priceOn ? priceOf(b.crm_items, b.price_total, pts.get(String(b.id)) ?? 0) : null,
       cancelled: String(b.status) === 'cancelled',
     };
   });

@@ -432,6 +432,8 @@ export type CrmSettings = {
   consentBody: string;
   /** セラピストに /cast でスケジュール（本人の出勤と予約）を見せる（第599便で報酬明細から変更。列名 cast_pay_enabled は第572便のまま） */
   castPayEnabled: boolean;
+  /** ★ 第2060便: /cast の予約に、料金の内訳と合計（お客様から受け取る額）を見せる（crm_settings.cast_price_enabled・既定 OFF）。報酬の内訳は見せない */
+  castPriceEnabled: boolean;
   /** 自由に作れる出勤情報の項目（最大2つ・第597便）。例：掛け持ち出勤／A・B・C */
   customToggles: CrmToggle[];
   /** ★ 第1415便: 金銭授受を使う（false＝「金銭授受」のタブと、報酬確定の画面の精算欄を出さない）。既定 true */
@@ -528,7 +530,7 @@ export function normalizeCrmAlarms(raw: unknown): CrmAlarm[] {
   return out;
 }
 
-export const CRM_DEFAULT_SETTINGS: CrmSettings = { dayStartMin: 600, dayEndMin: 1740, defaultEndType: 'finish', rooms: [], roomColors: {}, alarms: CRM_DEFAULT_ALARMS, consentEnabled: false, consentTitle: '', consentBody: '', castPayEnabled: false, customToggles: [], moneyEnabled: true, autoReceivedFrom: null };
+export const CRM_DEFAULT_SETTINGS: CrmSettings = { dayStartMin: 600, dayEndMin: 1740, defaultEndType: 'finish', rooms: [], roomColors: {}, alarms: CRM_DEFAULT_ALARMS, consentEnabled: false, consentTitle: '', consentBody: '', castPayEnabled: false, castPriceEnabled: false, customToggles: [], moneyEnabled: true, autoReceivedFrom: null };
 
 /** 同意書（第560便）：CRM で見る1件 */
 export type CrmConsent = {
