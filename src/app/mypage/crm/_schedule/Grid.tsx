@@ -141,15 +141,30 @@ export function Grid({
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const measure = () => {
+    const measureNow = () => {
       const top = el.getBoundingClientRect().top + window.scrollY;
       setFitH(Math.max(300, Math.floor(window.innerHeight - top - 8)));
     };
-    measure();
+    // ★ 第2054便（アロマメイ様「アラームのあと上下の枠が狭まり、ページを切り替えないと直らない」）:
+    //   アラームの赤い帯が出ると表が下がって高さを詰める。帯が消えても、ページ全体の高さが画面ぴったりのままだと
+    //   body の大きさが変わらず測り直されなかった。★ 画面の中身が増えた・消えたときも測り直す（1コマに1回だけ）
+    let raf = 0;
+    const measure = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => { raf = 0; measureNow(); });
+    };
+    measureNow();
     window.addEventListener('resize', measure);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     ro?.observe(document.body);
-    return () => { window.removeEventListener('resize', measure); ro?.disconnect(); };
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(measure) : null;
+    mo?.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      window.removeEventListener('resize', measure);
+      ro?.disconnect();
+      mo?.disconnect();
+      if (raf) window.cancelAnimationFrame(raf);
+    };
   }, []);
 
   return (
