@@ -74,10 +74,11 @@ export function waitIntentLabel(intent: string): string {
  * @param wantWait      呼び出し側が順番待ちを頼んだか
  * @param slotBusy      走っているジョブがあると分かっているか（積もうとして DB に弾かれた）
  * @param waitingCount  いま、その店・サイト・枠で待っている件数
+ * @param yieldToWaiting ★ 第2053便: 自動の周から始める流れ。順番待ちがあるときは割り込まずに断る（次の周でやり直す）
  */
-export function enqueueDecision(input: { wantWait: boolean; slotBusy: boolean; waitingCount: number }): 'queue' | 'wait' | 'busy' {
+export function enqueueDecision(input: { wantWait: boolean; slotBusy: boolean; waitingCount: number; yieldToWaiting?: boolean }): 'queue' | 'wait' | 'busy' {
   const n = Number.isFinite(input.waitingCount) && input.waitingCount > 0 ? Math.floor(input.waitingCount) : 0;
-  if (!input.wantWait) return input.slotBusy ? 'busy' : 'queue';
+  if (!input.wantWait) return input.slotBusy || (input.yieldToWaiting === true && n > 0) ? 'busy' : 'queue';
   if (n >= WAIT_MAX_PER_SLOT) return 'busy';
   // ★ 先に待っている操作があるなら、枠が空いていても後ろに並ぶ（押した順を守る）
   if (n > 0) return 'wait';

@@ -186,6 +186,8 @@ export async function POST(req: Request) {
         start: () => startRelayFlow({
           salonId: sid, provider: 'esutama', slot: 1, intent: 'bump_auto', actor: 'cron:esutama-appeal',
           esutamaAppeal: { rows: due.map((d) => String(d.x.row_key)) },
+          // ★ 第2053便（オイルクエスト様 11/29 11:11 の回が抜けた）: 時刻指定の回は、別の流れが走っていたら順番待ち（終わりしだい始まる・15分まで）
+          ...(due.some((d) => !!d.dueAt) ? { whenBusy: 'wait' as const } : {}),
         }),
       }));
     }

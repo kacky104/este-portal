@@ -49,6 +49,12 @@ console.log('\n── 2. ★★★ 積むときの判断 ──');
   eq('頼んだ・2件待っている → 3件目として並ぶ', d(true, true, 2), 'wait');
   eq('★★★ 頼んだ・3件待っている → 断る（4件目は今までどおり）', [d(true, true, 3), d(true, false, 3), d(true, true, 9)], ['busy', 'busy', 'busy']);
   eq('件数が変な値 → 0件として扱う', [d(true, true, NaN), d(true, true, -1)], ['wait', 'wait']);
+  // ★ 第2053便: 自動の周から始める流れは、順番待ちに割り込まない
+  const y = (slotBusy, waitingCount) => m.enqueueDecision({ wantWait: false, slotBusy, waitingCount, yieldToWaiting: true });
+  eq('★★★ 第2053便: 自動の周・空いている・順番待ちあり → 割り込まずに断る（次の周）', y(false, 1), 'busy');
+  eq('第2053便: 自動の周・空いている・誰も待っていない → ふつうに積む', y(false, 0), 'queue');
+  eq('第2053便: 自動の周・動いている → 断る（今までどおり）', y(true, 0), 'busy');
+  eq('第2053便: 順番待ちを頼んだ流れには効かない', m.enqueueDecision({ wantWait: true, slotBusy: false, waitingCount: 1, yieldToWaiting: true }), 'wait');
 }
 
 console.log('\n── 3. ★★★ 取りやめと繰り上げ ──');
@@ -153,7 +159,12 @@ console.log('\n── 5. ★★★ ソースの見張り ──');
   ].sort());
   eq('★★★ 自動の周・運営の口（app/api）で頼むのは、上位表示の時刻指定の周だけ', users.filter((p) => p.startsWith('app/api/')), ['app/api/admin/ekichika-bump/route.ts']);
   const flowSrc = read('src', 'app', 'lib', 'media', 'relayFlow.ts');
-  eq('★★★ 周から待てるのは、駅ちかの bump_auto で時刻指定がある回だけ', flowSrc.includes("params.intent === 'bump_auto' && params.provider === 'ekichika'") && flowSrc.includes('params.bump?.setting?.times'), true);
+  eq('★★★ 周から待てるのは、bump_auto で、駅ちかの時刻指定がある回と、エステ魂の集客アピールの行ごとの回（第2053便）だけ', [
+    flowSrc.includes("params.whenBusy === 'wait' && params.intent === 'bump_auto' && ("),
+    flowSrc.includes("(params.provider === 'ekichika' && Array.isArray(params.bump?.setting?.times)"),
+    flowSrc.includes("(params.provider === 'esutama' && (params.esutamaAppeal?.rows.length ?? 0) > 0)"),
+  ], [true, true, true]);
+  eq('★★ 第2053便: 自動の周から始める流れは、順番待ちに割り込まない（1段目だけ・2段目以降には付けない）', (flowSrc.match(/yieldToWaiting: true/g) || []).length, 1);
   const cred = read('src', 'app', 'actions', 'mediaCredentials.ts');
   eq('★★ mediaCredentials で頼むのは新規登録の1か所だけ', [(cred.match(/whenBusy: 'wait'/g) || []).length, cred.includes("startRelayFlow({ ...m.flow, whenBusy: 'wait' })")], [1, true]);
 

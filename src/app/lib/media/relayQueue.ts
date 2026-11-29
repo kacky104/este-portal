@@ -200,6 +200,11 @@ export async function enqueueRelayJob(params: {
   notBefore?: string | null;
   /** ★ 第1296便: 走っているジョブがあるとき、断らずに順番待ちで入れる。省略＝今までどおり断る */
   whenBusy?: 'wait';
+  /**
+   * ★ 第2053便: 自動の周から始める流れ（cron の1段目）。同じ店・サイト・枠に順番待ちがあるときは、
+   *   枠が空いていても割り込まずに断る（順番待ちが先に始まる）。★ 流れの2段目以降には付けない
+   */
+  yieldToWaiting?: boolean;
 }): Promise<{ ok: true; jobId: string; waiting?: boolean } | { ok: false; reason: 'busy'; detail: string }> {
   // ★ 積む前に検査する。DBに入ってから弾くのでは、消し忘れた行が残る
   const request = buildRelayRequest({
@@ -237,8 +242,9 @@ export async function enqueueRelayJob(params: {
   //   ★ 頼まれていない流れ（自動の周・読み取り）は、ここで DB を読まない＝今までと同じ動き。
   //   ★ 読めなかったときは 0 件として進む（数えられないことを理由に、操作を断らない）。
   const wantWait = params.whenBusy === 'wait';
+  const yieldToWaiting = !wantWait && params.yieldToWaiting === true;
   let waitingCount = 0;
-  if (wantWait) {
+  if (wantWait || yieldToWaiting) {
     const { count, error: wErr } = await supabase
       .from('media_relay_jobs')
       .select('id', { count: 'exact', head: true })
@@ -250,13 +256,13 @@ export async function enqueueRelayJob(params: {
     else waitingCount = count ?? 0;
   }
 
-  let decision = enqueueDecision({ wantWait, slotBusy: false, waitingCount });
+  let decision = enqueueDecision({ wantWait, slotBusy: false, waitingCount, yieldToWaiting });
   if (decision === 'queue') {
     const { error } = await supabase.from('media_relay_jobs').insert(row('queued'));
     if (!error) return { ok: true, jobId };
     // 23505 = unique_violation（media_relay_jobs_one_active）
     if (error.code !== '23505') throw new Error('ジョブを積めなかった: ' + error.message);
-    decision = enqueueDecision({ wantWait, slotBusy: true, waitingCount });
+    decision = enqueueDecision({ wantWait, slotBusy: true, waitingCount, yieldToWaiting });
   }
   if (decision === 'wait') {
     // ★ 同じ id で入れ直してよい（上の insert は入っていない）。暗号文は id に紐づいているので、id を変えない

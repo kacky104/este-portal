@@ -859,8 +859,11 @@ export async function startRelayFlow(params: {
   // ★ 第1929便（2026-11-11・カッキーさん）: 駅ちかの上位表示の【時刻指定】の回だけは、自動の周でも順番待ちにする。
   //   同じ枠で即ヒメ・写メ日記などが走っていると始められず、指定の時刻から5〜10分遅れていた（03:36・04:05 の回）。
   //   ★ 前の流れが終わりしだい始まる。待つのは15分まで（relayWait の決まりのまま）。★ タイマー更新は今までどおり次の周
-  const timedBumpWait = params.whenBusy === 'wait' && params.intent === 'bump_auto' && params.provider === 'ekichika'
-    && Array.isArray(params.bump?.setting?.times) && (params.bump?.setting?.times?.length ?? 0) > 0;
+  const timedBumpWait = params.whenBusy === 'wait' && params.intent === 'bump_auto' && (
+    (params.provider === 'ekichika' && Array.isArray(params.bump?.setting?.times) && (params.bump?.setting?.times?.length ?? 0) > 0)
+    // ★ 第2053便（オイルクエスト様 11/29 11:11 の回が抜けた）: エステ魂の集客アピールの時刻指定の回も、前の流れが終わりしだい始める
+    || (params.provider === 'esutama' && (params.esutamaAppeal?.rows.length ?? 0) > 0));
+  const willWait = (params.whenBusy === 'wait' && canWaitIntent(params.intent) && !isAutomaticActor(params.actor)) || timedBumpWait;
   const r = await enqueueRelayJob({
     salonId: params.salonId,
     provider: params.provider,
@@ -873,7 +876,9 @@ export async function startRelayFlow(params: {
     context,
     ...(params.notBefore ? { notBefore: params.notBefore } : {}),
     // ★ 第1296便: 順番待ちにしてよいのは、人が押した 削除・プロフィール更新・新規登録 だけ（呼び出し側の頼みを、ここでもう一度ふるいにかける）
-    ...((params.whenBusy === 'wait' && canWaitIntent(params.intent) && !isAutomaticActor(params.actor)) || timedBumpWait ? { whenBusy: 'wait' as const } : {}),
+    ...(willWait ? { whenBusy: 'wait' as const } : {}),
+    // ★ 第2053便: 自動の周から始める流れは、順番待ち（時刻指定の上位表示・集客アピールなど）に割り込まない
+    ...(!willWait && isAutomaticActor(params.actor) ? { yieldToWaiting: true } : {}),
   });
 
   if (r.ok && r.waiting === true) {
