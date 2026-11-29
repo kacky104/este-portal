@@ -9,7 +9,8 @@ import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   adminListCtiDevices, adminAddCtiDevice, adminReissueCtiToken, adminSetCtiDeviceEnabled, adminDeleteCtiDevice, adminCtiTestCall,
-  type CrmCtiDeviceRow, type CrmCtiQrPayload,
+  adminListCtiSalons, adminSetCtiSalonEnabled,
+  type CrmCtiDeviceRow, type CrmCtiQrPayload, type CrmCtiSalonRow,
 } from '@/app/actions/crmCtiAdmin';
 
 type SalonOption = { id: number; name: string };
@@ -70,10 +71,15 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
   const [issued, setIssued] = useState<{ title: string; token: string; qr: CrmCtiQrPayload } | null>(null);
   const [testSalon, setTestSalon] = useState<number | ''>('');
   const [testPhone, setTestPhone] = useState('');
+  // ★ 第2061便: お店ごとの「CTI を使う」
+  const [ctiSalons, setCtiSalons] = useState<CrmCtiSalonRow[]>([]);
+  const [ctiReady, setCtiReady] = useState(true);
 
   const load = useCallback(async () => {
     const res = await adminListCtiDevices();
     if (res.ok) { setDevices(res.devices); setReady(res.ready); } else onToast(res.error);
+    const cs = await adminListCtiSalons();
+    if (cs.ok) { setCtiSalons(cs.salons); setCtiReady(cs.ready); } else onToast(cs.error);
     setLoading(false);
   }, [onToast]);
   useEffect(() => { void load(); }, [load]);
@@ -120,6 +126,16 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
     onToast('消しました');
     await load();
   };
+  const onCtiSalon = async (row: CrmCtiSalonRow) => {
+    const next = !row.on;
+    if (!next && !window.confirm(`${row.name} の「CTI を使う」を OFF にします。\n\nこのお店の CRM から「着信履歴」のタブと「着信ポップ」の設定が消え、着信の窓も出なくなります${row.devices > 0 ? '（端末は残りますが、着信は記録しません）' : ''}。`)) return;
+    setBusy('cti-' + row.id);
+    const res = await adminSetCtiSalonEnabled({ salonId: row.id, enabled: next });
+    setBusy('');
+    if (!res.ok) { onToast(res.error); return; }
+    onToast(next ? `${row.name}：CTI を使う（ON）にしました` : `${row.name}：CTI を OFF にしました`);
+    await load();
+  };
   const onTest = async (hidden: boolean) => {
     if (testSalon === '') { onToast('店を選んでください'); return; }
     setBusy('test');
@@ -147,6 +163,30 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
         ここで店ごとに端末を出すと、トークンと QR が1回だけ出ます。iPhone のお店はトークンをコピーして受付の PC で設定し、Android のお店は QR をアプリで読みます。★ CRM 契約店だけ。1店1台の想定（2台目も同じ手順）。
       </p>
 
+      {/* ★ 第2061便: CTI はお得意様だけの機能。ここで ON にしたお店にだけ、CRM に「着信履歴」「着信ポップ」が出る */}
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3">
+        <p className="text-sm font-bold text-gray-800">CTI を使うお店（フクエスCRM の契約店）</p>
+        <p className="mt-0.5 text-[11px] leading-relaxed text-gray-600">ON にしたお店にだけ、CRM に「着信履歴」のタブと設定の「着信ポップ」が出て、端末を出せます。OFF のお店には CTI の画面は何も出ません。</p>
+        {!ctiReady ? (
+          <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">追加SQL_第2061便（CTI を使うお店）がまだ流れていません。流すまでは、今までどおり全店で CTI の画面が出ます。</p>
+        ) : ctiSalons.length === 0 ? (
+          <p className="mt-2 text-xs text-gray-400">フクエスCRM の契約店がありません。</p>
+        ) : (
+          <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {ctiSalons.map((row) => (
+              <li key={row.id} className={'flex items-center gap-2 rounded-lg border px-3 py-2 ' + (row.on ? 'border-emerald-300 bg-white' : 'border-gray-200 bg-white/60')}>
+                <span className="min-w-0 flex-1 truncate text-sm font-bold text-gray-800">{row.name}</span>
+                {row.devices > 0 && <span className="flex-none text-[10px] text-gray-500">端末 {row.devices}台</span>}
+                <button type="button" onClick={() => void onCtiSalon(row)} disabled={busy !== ''}
+                  className={'flex-none rounded-full px-3 py-1 text-xs font-bold disabled:opacity-50 ' + (row.on ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-600')}>
+                  {row.on ? 'ON' : 'OFF'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {issued && <IssuedBox issued={issued} onClose={() => setIssued(null)} />}
 
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 flex flex-wrap items-end gap-3">
@@ -154,7 +194,7 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
           <span className={LABEL}>店</span>
           <select value={salon} onChange={(e) => setSalon(e.target.value === '' ? '' : Number(e.target.value))} className={INPUT}>
             <option value="">選んでください</option>
-            {sorted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {(ctiReady ? sorted.filter((s) => ctiSalons.some((c) => c.id === s.id && c.on)) : sorted).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
         <label className="min-w-[160px]">

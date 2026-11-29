@@ -58,9 +58,9 @@ export function CtiSettingsSection({ salonId }: { salonId: number }) {
 
   return (
     <section className="mt-4 border border-slate-200 bg-white p-5">
-      <h2 className="text-[17px] font-black text-slate-800">着信ポップ{!hasDevice && <span className="ml-1 border border-amber-300 bg-amber-50 px-1.5 py-0.5 align-middle text-[12px] font-bold text-amber-800">準備中</span>}</h2>
-      {/* ★ 第1688便: 端末が無いお店は「準備中」。★ 第2055便: 受付の PC × iPhone（スマートフォン連携）でも使えるようにしたので、端末があるお店では札を出さない */}
-      {!hasDevice && <p className="mt-1 text-[13px] font-bold text-amber-800">使い始めるときは、運営が受付の設定に伺います。</p>}
+      <h2 className="text-[17px] font-black text-slate-800">着信ポップ</h2>
+      {/* ★ 第2061便: この設定は、運営が「CTI を使う」を ON にしたお店にだけ出る（「準備中」の札はやめた） */}
+      {!hasDevice && <p className="mt-1 text-[13px] font-bold text-amber-800">受付の設定は運営が行います。設定が済むと、下に受付の端末が出ます。</p>}
       <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
         受付の携帯にかかってきた電話の番号を、フクエスCRMに知らせます（iPhone は受付の PC の「スマートフォン連携」とつないで、Android は専用アプリで）。
         CRM を開いている画面（PC・タブレット・スマホ、どれでも）に着信の窓が開き、お客様の名前・分類・利用回数・女子NG・利用女子・要注意メモ・グループ共有のNG・利用履歴・前回の予約が出ます。「小さくする」で右上の小さなカードにたためます。

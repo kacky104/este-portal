@@ -26,27 +26,29 @@ export default function CrmSettingsPage() {
   const { access, adminSalonQuery } = useCrmAccess();
   return (
     <CrmShell access={access} adminSalonQuery={adminSalonQuery} current="settings">
-      {(a) => <SettingsBody salonId={a.salonId} inGroup={a.inGroup} />}
+      {(a) => <SettingsBody salonId={a.salonId} inGroup={a.inGroup} ctiOn={a.ctiOn} />}
     </CrmShell>
   );
 }
 
-const SETTING_TABS = [
+const ALL_SETTING_TABS = [
   { key: 'display', label: '表示時間' },
   { key: 'endbadge', label: '終わりのバッジ' },
   { key: 'rooms', label: '待機場所（部屋）' },
   { key: 'toggles', label: '出勤情報の項目（追加）' },
   { key: 'alarms', label: '予約アラーム' },
-  { key: 'cti', label: '着信ポップ（準備中）' }, // ★ 第1688便: 端末の導入が始まるまで「準備中」。外すときは CtiSettingsSection の見出しも
+  { key: 'cti', label: '着信ポップ' }, // ★ 第1688便: 端末の導入が始まるまで「準備中」。外すときは CtiSettingsSection の見出しも
   { key: 'messages', label: '連絡文のひな形' }, // ★ 第1947便
   { key: 'consent', label: '来店時の同意書（QR）' },
   { key: 'cast', label: '女子への公開' },
   { key: 'money', label: '金銭授受' },
   { key: 'import', label: 'データの取り込み' },
 ] as const;
-type SettingTab = (typeof SETTING_TABS)[number]['key'];
+type SettingTab = (typeof ALL_SETTING_TABS)[number]['key'];
 
-function SettingsBody({ salonId, inGroup }: { salonId: number; inGroup: boolean }) {
+function SettingsBody({ salonId, inGroup, ctiOn }: { salonId: number; inGroup: boolean; ctiOn: boolean }) {
+  // ★ 第2061便: CTI を使わないお店には「着信ポップ」の設定を出さない
+  const SETTING_TABS = ctiOn ? ALL_SETTING_TABS : ALL_SETTING_TABS.filter((t) => t.key !== 'cti');
   const [st, setSt] = useState<CrmSettings | null>(null);
   // ★ 第1228便: 読み込んだとき（または保存したとき）の設定。いまの st と違えば「未保存」
   const [savedSt, setSavedSt] = useState<CrmSettings | null>(null);
@@ -488,7 +490,7 @@ function SettingsBody({ salonId, inGroup }: { salonId: number; inGroup: boolean 
         </section>
       )}
 
-      {tab === 'cti' && <CtiSettingsSection salonId={salonId} />}
+      {tab === 'cti' && ctiOn && <CtiSettingsSection salonId={salonId} />}
       {tab === 'messages' && <MessageTemplatesSection salonId={salonId} />}
       {tab === 'import' && <ImportSection salonId={salonId} />}
 

@@ -11,7 +11,7 @@
 
 import { assertCrmOwner } from '@/app/lib/crm/auth';
 import { dbMessage } from '@/app/lib/crm/dbError';
-import { normalizeIncomingPhone, parseHiddenReason, recordCtiCall, type CtiHiddenReason } from '@/app/lib/crm/cti';
+import { normalizeIncomingPhone, parseHiddenReason, recordCtiCall, type CtiHiddenReason, readCtiEnabled } from '@/app/lib/crm/cti';
 import { lookupCrmCustomerByPhone } from '@/app/actions/crmSchedule';
 import { paymentLabel, parsePaymentSplit, type CrmBookingItem, type CrmReceivedBy, type CrmScheduleCustomer } from '@/app/lib/crm/types';
 import { businessWindow, parseItems, readFail, therapistNames, validDate } from '@/app/lib/crm/server/core';
@@ -46,6 +46,8 @@ export async function getCrmIncomingCalls(
   const svc = a.svc;
 
   if (afterId == null) {
+    // ★ 第2061便: CTI を使わないお店は見張らない
+    if (!(await readCtiEnabled(svc, salonId))) return { ok: true, enabled: false, calls: [], latestId: null };
     // 端末があるか（止めている端末も「ある」に数える＝運営が止めただけで店にはある）
     const { count, error } = await svc.from('crm_cti_devices').select('id', { count: 'exact', head: true }).eq('salon_id', salonId);
     if (tableMissing(error)) return { ok: true, enabled: false, calls: [], latestId: null };
@@ -330,6 +332,7 @@ export async function listCrmCtiDevices(salonId: number): Promise<{ ok: true; re
 export async function crmCtiTestCall(salonId: number, input: { phone?: string; hidden?: boolean }): Promise<{ ok: true; duplicate: boolean } | Err> {
   const a = await assertCrmOwner(salonId);
   if (!a.ok) return a;
+  if (!(await readCtiEnabled(a.svc, salonId))) return { ok: false, error: '着信ポップは、このお店では使えません' };
   const raw = String(input.phone ?? '').trim();
   const phone = input.hidden ? null : normalizeIncomingPhone(raw);
   if (!input.hidden && !phone) return { ok: false, error: '電話番号は数字10〜13桁で入れてください' };

@@ -9,6 +9,7 @@ import { dbMessage } from '@/app/lib/crm/dbError';
 import { readCrmGroupAccess } from '@/app/lib/crm/groupJoin';
 import { type CrmAccess } from '@/app/lib/crm/types';
 import { readMoneyOpts } from '@/app/lib/crm/server/core';
+import { readCtiEnabled } from '@/app/lib/crm/cti';
 
 /**
  * ログイン中のオーナーの店と、CRM が使えるかを返す。
@@ -61,6 +62,7 @@ export async function getCrmAccess(salonIdForAdmin?: number): Promise<CrmAccess>
     groupTodo: grp.groupTodo,
     moneyEnabled: money.moneyEnabled,
     autoReceivedFrom: money.autoReceivedFrom,
+    ctiOn: active ? await readCtiEnabled(svc, Number(data.id)) : false,
   };
 }
 

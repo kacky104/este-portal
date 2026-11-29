@@ -94,6 +94,8 @@ export type CrmAccess =
       moneyEnabled: boolean;
       /** ★ 第1415便: 受領が未入力の予約を「女子が受領」とみなす日（から先）。null＝しない */
       autoReceivedFrom: string | null;
+      /** ★ 第2061便: CTI（着信ポップ・着信履歴）を使うお店か（/admin で切り替え）。false のお店には、タブも設定も着信の窓も出さない */
+      ctiOn: boolean;
     }
   /** ★ operator: 運営アカウントで、まだ店舗を選んでいない（上の「店舗を選んで開く」を出す） */
   | { ok: false; error: string; needLogin?: boolean; operator?: boolean };

@@ -45,6 +45,16 @@ export function parseHiddenReason(raw: unknown): CtiHiddenReason | null {
   return (HIDDEN as readonly string[]).includes(s) ? (s as CtiHiddenReason) : null;
 }
 
+/**
+ * ★ 第2061便（2026-11-29・カッキーさん「CTI はお得意様だけの機能に」）: お店ごとの「CTI を使う」（salons.crm_cti_enabled・/admin で切り替え）。
+ *   ★ 列が無い（追加SQL 前）・読めないときは true（今までどおり動かす）。
+ */
+export async function readCtiEnabled(svc: CrmSvc, salonId: number): Promise<boolean> {
+  const { data, error } = await svc.from('salons').select('crm_cti_enabled').eq('id', salonId).maybeSingle();
+  if (error) return true;
+  return Boolean((data as { crm_cti_enabled?: unknown } | null)?.crm_cti_enabled);
+}
+
 export type CtiDeviceRow = {
   id: number;
   salon_id: number;

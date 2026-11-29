@@ -9,7 +9,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
-import { hashCtiToken, newCtiToken, normalizeIncomingPhone, parseHiddenReason, recordCtiCall } from '@/app/lib/crm/cti';
+import { hashCtiToken, newCtiToken, normalizeIncomingPhone, parseHiddenReason, readCtiEnabled, recordCtiCall } from '@/app/lib/crm/cti';
 
 type Err = { ok: false; error: string };
 
@@ -90,6 +90,8 @@ async function salonForDevice(svc: ReturnType<typeof createServiceClient>, salon
   if (error) return { ok: false, error: '店を読めませんでした: ' + error.message };
   if (!s) return { ok: false, error: '店が見つかりません' };
   if (!s.crm_until) return { ok: false, error: 'フクエスCRMの契約店だけ端末を出せます（/admin の CRM 期限を入れてから）' };
+  // ★ 第2061便: 「CTI を使う」が ON のお店だけ
+  if (!(await readCtiEnabled(svc, salonId))) return { ok: false, error: 'このお店は「CTI を使う」が OFF です。上の一覧で ON にしてから端末を出してください' };
   return { ok: true, name: String(s.name ?? '') };
 }
 
@@ -176,4 +178,42 @@ export async function adminCtiTestCall(input: { salonId: number; phone?: string;
     return { ok: false, error: 'テスト着信を入れられませんでした: ' + r.error };
   }
   return { ok: true, id: r.id, duplicate: r.duplicate };
+}
+
+// ── ★ 第2061便（2026-11-29・カッキーさん「CTI はお得意様だけの機能に。/admin で店舗別に選べるように」）──
+export type CrmCtiSalonRow = { id: number; name: string; on: boolean; devices: number };
+
+/** フクエスCRM の契約店と、お店ごとの「CTI を使う」。★ 列がまだ無ければ ready: false（追加SQL_第2061便） */
+export async function adminListCtiSalons(): Promise<{ ok: true; ready: boolean; salons: CrmCtiSalonRow[] } | Err> {
+  const a = await requireAdmin();
+  if (!a.ok) return a;
+  const svc = createServiceClient();
+  const res = await svc.from('salons').select('id, name, crm_cti_enabled').not('crm_until', 'is', null).order('name');
+  if (res.error) {
+    if (/crm_cti_enabled/.test(res.error.message)) return { ok: true, ready: false, salons: [] };
+    return { ok: false, error: '店を読めませんでした: ' + res.error.message };
+  }
+  const { data: ds } = await svc.from('crm_cti_devices').select('salon_id');
+  const count = new Map<number, number>();
+  for (const d of ds ?? []) count.set(Number(d.salon_id), (count.get(Number(d.salon_id)) ?? 0) + 1);
+  return {
+    ok: true, ready: true,
+    salons: (res.data ?? []).map((s) => ({
+      id: Number(s.id), name: String(s.name ?? ''),
+      on: Boolean((s as { crm_cti_enabled?: unknown }).crm_cti_enabled),
+      devices: count.get(Number(s.id)) ?? 0,
+    })),
+  };
+}
+
+/** お店ごとの「CTI を使う」を切り替える */
+export async function adminSetCtiSalonEnabled(input: { salonId: number; enabled: boolean }): Promise<{ ok: true } | Err> {
+  const a = await requireAdmin();
+  if (!a.ok) return a;
+  const salonId = Number(input.salonId);
+  if (!Number.isInteger(salonId) || salonId <= 0) return { ok: false, error: '店を選んでください' };
+  const svc = createServiceClient();
+  const { error } = await svc.from('salons').update({ crm_cti_enabled: !!input.enabled }).eq('id', salonId);
+  if (error) return { ok: false, error: /crm_cti_enabled/.test(error.message) ? '追加SQL_第2061便 がまだ流れていません' : '切り替えられませんでした: ' + error.message };
+  return { ok: true };
 }

@@ -152,7 +152,7 @@ export function CrmShell({
           <nav className="mt-1 flex gap-0.5 overflow-x-auto px-2 [scrollbar-width:none] md:mt-2 md:gap-1 md:px-3">
             {/* ★ スマホでタブが収まらないときは横にすべらせる（第541便） */}
             {/* ★ 第1415便: 設定で「金銭授受を使う」を OFF にしたお店には、金銭授受のタブを出さない */}
-            {(access.inGroup || access.groupPending ? [...NAV.slice(0, 3), NAV_GROUP, ...NAV.slice(3)] : NAV).filter((n) => n.key !== 'money' || access.moneyEnabled).map((n) => (
+            {(access.inGroup || access.groupPending ? [...NAV.slice(0, 3), NAV_GROUP, ...NAV.slice(3)] : NAV).filter((n) => n.key !== 'money' || access.moneyEnabled).filter((n) => n.key !== 'calls' || access.ctiOn).map((n) => (
               <Link
                 key={n.key}
                 href={links.href(n.href) + adminSalonQuery}
@@ -187,7 +187,7 @@ export function CrmShell({
         : !access.termsOk ? <TermsGate salonId={access.salonId} />
         : children(access)}
       {/* ★ 第1686便: 着信ポップ（CTI）。契約中・規約同意済みのときだけ。★ どのタブでも出るように外枠に1つ */}
-      {access.active && access.termsOk && <CrmIncomingCalls salonId={access.salonId} adminSalonQuery={adminSalonQuery} />}
+      {access.active && access.termsOk && access.ctiOn && <CrmIncomingCalls salonId={access.salonId} adminSalonQuery={adminSalonQuery} />}
     </>
   );
 }

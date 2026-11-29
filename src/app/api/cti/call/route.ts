@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
-import { ctiDeviceOverLimit, findCtiDeviceByToken, normalizeIncomingPhone, parseHiddenReason, recordCtiCall } from '@/app/lib/crm/cti';
+import { ctiDeviceOverLimit, findCtiDeviceByToken, normalizeIncomingPhone, parseHiddenReason, readCtiEnabled, recordCtiCall } from '@/app/lib/crm/cti';
 
 // ── フクエスCRM 着信ポップ：受付の Android アプリが「かかってきた番号」を送ってくる口（第1685便・2026-10-28）──
 //   POST /api/cti/call   (Authorization: Bearer <端末のトークン>)
@@ -43,6 +43,9 @@ export async function POST(req: Request) {
   if (await ctiDeviceOverLimit(svc, device.id)) {
     return NextResponse.json({ ok: false, error: 'too many' }, { status: 429, headers: NO_STORE });
   }
+
+  // ★ 第2061便: 運営が「CTI を使う」を OFF にしたお店の着信は、記録しない（端末には今までどおり ok だけ返す）
+  if (!(await readCtiEnabled(svc, device.salon_id))) return NextResponse.json({ ok: true }, { headers: NO_STORE });
 
   const body = await readJson(req);
   const phone = normalizeIncomingPhone(body.phone);
