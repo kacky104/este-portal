@@ -33,7 +33,7 @@ function formatDateTime(iso: string): string {
 async function fetchDiaries(opts: { salonId?: string; limit?: number }): Promise<DiaryView[]> {
   let query = supabase
     .from('diary_posts')
-    .select('id, images, title, created_at, therapists!inner(id, name, salon_id, salons!therapists_salon_id_fkey(name))')
+    .select('id, images, title, created_at, therapists!inner(id, name, salon_id, profile_image_url, salons!therapists_salon_id_fkey(name))')
     .order('created_at', { ascending: false })
     .limit(opts.limit ?? 30);
 
@@ -44,8 +44,8 @@ async function fetchDiaries(opts: { salonId?: string; limit?: number }): Promise
   return (data ?? []).map((row) => {
     const r = row as unknown as {
       id: number; images: string[] | null; title: string | null; created_at: string;
-      therapists: { id: number; name: string | null; salons: { name: string | null } | { name: string | null }[] | null }
-                | { id: number; name: string | null; salons: { name: string | null } | { name: string | null }[] | null }[]
+      therapists: { id: number; name: string | null; profile_image_url?: string | null; salons: { name: string | null } | { name: string | null }[] | null }
+                | { id: number; name: string | null; profile_image_url?: string | null; salons: { name: string | null } | { name: string | null }[] | null }[]
                 | null;
     };
     const t = Array.isArray(r.therapists) ? r.therapists[0] : r.therapists;
@@ -53,7 +53,8 @@ async function fetchDiaries(opts: { salonId?: string; limit?: number }): Promise
     const imgs = r.images ?? [];
     return {
       id:            r.id,
-      image:         imgs[0] ?? null,
+      // ★ 第2062便（ラビリンス様・みつさん）: 写真の無い日記は、そのセラピストのプロフィール写真を代わりに出す（ピンクの丸だけにしない）
+      image:         imgs[0] ?? (t?.profile_image_url || null),
       title:         r.title ?? null,
       createdAt:     r.created_at,
       therapistId:   String(t?.id ?? ''),
