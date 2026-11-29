@@ -281,6 +281,11 @@ export function targetLabel(provider: string, slot: number): string {
   return `${providerLabel(provider)}（枠${slot}）`;
 }
 
+/** ★ 第2052便: エステ魂オプションの呼び名（esutamaOption.ts の ESUTAMA_OPT_LABEL と同じ） */
+const ESUTAMA_OPT_NAME: Record<string, string> = {
+  shop_boost: '集客ブースト', cast_appeal: 'セラピストアピール', job_appeal: '求人ワンクリックアピール', job_now: '本日体験入店',
+};
+
 function count(detail: AuditDetail | null | undefined, key: string): number | null {
   const v = detail?.[key];
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -760,8 +765,15 @@ export function defaultAuditSummary(input: {
       const left = rem !== null ? `（残り${rem}${q !== null ? '/' + q : ''}回）` : '';
       const why = d?.['reason'];
       const msg = typeof d?.['message'] === 'string' && String(d['message']).length > 0 ? `（${String(d['message'])}）` : '';
+      // ★ 第2052便: エステ魂オプション（detail.opt）は名前で出す。行ごとの集客アピール（detail.rows）は押した行の名前で出す
+      //   （今までは全部「店舗情報をアピールしました」になっていて、集客ブーストなどと見分けられなかった）
+      const optName = esutama && typeof d?.['opt'] === 'string' ? (ESUTAMA_OPT_NAME[String(d['opt'])] ?? null) : null;
+      const rowsName = esutama && typeof d?.['rows'] === 'string' && String(d['rows']).length > 0 ? String(d['rows']) : null;
+      const okText = !esutama ? `${t}で上位表示しました`
+        : optName ? (typeof d?.['cast'] === 'string' && d['cast'] ? `${t}の${optName}で${String(d['cast'])}さんをアピールしました` : `${t}の${optName}を押しました`)
+          : `${t}で${rowsName ?? '店舗情報'}をアピールしました`;
       s = input.outcome === 'ok'
-        ? (esutama ? `${t}で店舗情報をアピールしました` : `${t}で上位表示しました`) + left
+        ? okText + left
         : input.outcome === 'stopped'
           ? (why === 'no_quota' ? `${t}は本日の${what}の残り回数がないため、押しませんでした` : `${t}の${what}は、今回は押しませんでした`)
           : `${t}で${what}できませんでした` + msg;
