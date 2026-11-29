@@ -50,18 +50,39 @@ if ($a.access -ne 'Allowed') { Fail "通知を読む許可が出ていません�
 Say '[OK] 通知を読む許可があります' 'Green'
 
 # 3. トークン
-Say ''
-Say '運営から受け取った「トークン」を貼り付けて Enter を押してください（画面には出ません。貼り付けは右クリック）'
-$sec = Read-Host 'トークン' -AsSecureString
-$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
-try { $token = ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)).Trim() } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
-if (-not $token) { Fail 'トークンが空でした。もう一度やり直してください。' }
-try { $r = Invoke-Cti '/ping' $token @{ appVersion = 'win-setup'; model = '受付PC（スマートフォン連携）' } }
-catch {
-  $code = $null; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
-  if ($code -eq 401) { Fail 'トークンが違うか、運営で止まっています。運営にご連絡ください。' }
-  Fail "フクエスにつながりませんでした（$($_.Exception.Message)）。インターネットにつながっているか確かめてください。"
+#   ★ 第2055便の続き: 貼り付け（右クリック）は見えない文字が入ってつまずいた（11/29 カッキーさん）。
+#     コピーした状態で Enter を押すと、クリップボードから読む。英数字と - _ . 以外の文字は落とす
+function Clean-Token([string]$t) {
+  if (-not $t) { return '' }
+  # ★ トークンは英数字と - _ の43文字（base64url）。前後に別の文字が付いていても、その43文字を拾う
+  $m = [regex]::Match($t, '(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]{43}(?![A-Za-z0-9_\-])')
+  if ($m.Success) { return $m.Value }
+  return ($t -replace '[^A-Za-z0-9_\-]', '')
 }
+$token = ''
+$r = $null
+for ($try = 1; $try -le 3; $try++) {
+  Say ''
+  Say '運営の画面でトークンをコピーしてから、ここで Enter を押してください（貼り付けは要りません）' 'White'
+  Read-Host 'コピーしたら Enter' | Out-Null
+  $clip = ''
+  try { $clip = [string](Get-Clipboard -Raw) } catch { $clip = '' }
+  $token = Clean-Token $clip
+  if ($token.Length -lt 16) {
+    Say ('[!] コピーした中にトークンが見つかりませんでした（{0}文字）。トークンの英数字をもう一度コピーしてください' -f $token.Length) 'Yellow'
+    continue
+  }
+  Say ('トークンを読み取りました（{0}… 全部で {1} 文字）。フクエスに確かめています…' -f $token.Substring(0, 4), $token.Length)
+  try { $r = Invoke-Cti '/ping' $token @{ appVersion = 'win-setup'; model = '受付PC（スマートフォン連携）' }; break }
+  catch {
+    $code = $null; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
+    if ($code -eq 401) { Say '[!] このトークンはフクエスに断られました（違うものか、運営で止まっています）。コピーし直してください' 'Yellow'; $r = $null; continue }
+    Fail "フクエスにつながりませんでした（$($_.Exception.Message)）。インターネットにつながっているか確かめてください。"
+  }
+}
+if (-not $r) { Fail 'トークンを確かめられませんでした。運営にご連絡ください。' }
+try { Set-Clipboard -Value ' ' } catch {}   # ★ クリップボードにトークンを残さない
+$sec = ConvertTo-SecureString $token -AsPlainText -Force
 Say "[OK] フクエスにつながりました（端末の名前: $($r.name)）" 'Green'
 
 # 4. ファイルを置く
