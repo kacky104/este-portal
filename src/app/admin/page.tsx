@@ -744,7 +744,7 @@ export default function AdminDashboard() {
           </AccordionSection>
 
           {/* ── フクエスCRM：着信ポップ（CTI・第1685便）。★ 受付の Android のアプリ用の端末トークンを出す（QR は1回だけ表示）。★ 運営だけ ── */}
-          <AccordionSection id="crm-cti" title="フクエスCRM：着信ポップ（受付の Android アプリ・CTI）" expanded={expandedSections} onToggle={toggleSection}>
+          <AccordionSection id="crm-cti" title="フクエスCRM：着信ポップ（受付の PC × iPhone／Android アプリ・CTI）" expanded={expandedSections} onToggle={toggleSection}>
             <CrmCtiManager
               allSalons={salons.map(s => ({ id: s.id, name: s.name ?? '' }))}
               onToast={showToast}

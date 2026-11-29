@@ -42,8 +42,8 @@ function IssuedBox({ issued, onClose }: { issued: { title: string; token: string
     <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4 space-y-3">
       <p className="text-sm font-black text-amber-900">{issued.title}</p>
       <p className="text-xs text-amber-800 leading-relaxed">
-        この QR（またはトークン）は<strong>今だけ</strong>表示されます。閉じると二度と出ません（なくしたら「再発行」）。
-        受付の Android のフクエスアプリで QR を読むと設定が終わります。
+        このトークン（と QR）は<strong>今だけ</strong>表示されます。閉じると二度と出ません（なくしたら「再発行」）。
+        iPhone のお店は、トークンをコピーして、受付の PC で 1_setup.bat を開き Enter を押します。Android のお店は、フクエスアプリで QR を読みます。
       </p>
       <div className="flex flex-wrap items-start gap-4">
         {img ? <img src={img} alt="端末設定用QR" width={220} height={220} className="rounded-lg border border-amber-200 bg-white" /> : <div className="h-[220px] w-[220px] rounded-lg bg-white/60" />}
@@ -89,11 +89,11 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
     if (!res.ok) { onToast(res.error); return; }
     const sName = allSalons.find((s) => s.id === Number(salon))?.name ?? '';
     setIssued({ title: `${sName}「${res.qr.device}」の端末を出しました`, token: res.token, qr: res.qr });
-    onToast('端末を出しました。QR はこの画面に1回だけ出ます');
+    onToast('端末を出しました。トークンと QR はこの画面に1回だけ出ます');
     await load();
   };
   const onReissue = async (d: CrmCtiDeviceRow) => {
-    if (!window.confirm(`${d.salonName}「${d.name}」のトークンを作り直します。\n\n今アプリに入っているトークンはその場で使えなくなり、新しい QR を読み直すまで着信は届きません。`)) return;
+    if (!window.confirm(`${d.salonName}「${d.name}」のトークンを作り直します。\n\n今入っているトークンはその場で使えなくなり、新しいトークンで設定し直す（受付の PC は 1_setup.bat・Android は QR）まで着信は届きません。`)) return;
     setBusy('re-' + d.id);
     const res = await adminReissueCtiToken({ id: d.id });
     setBusy('');
@@ -142,8 +142,9 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
   return (
     <div className="space-y-4">
       <p className="text-xs text-gray-600 leading-relaxed">
-        受付の Android に入れたフクエスのアプリが「かかってきた番号」を送り、開いている CRM の画面にポップを出します（電話は今まで通り携帯で出る・転送も通話料もなし）。
-        ここで店ごとに端末を出すと QR が1回だけ出るので、店舗様の受付 Android のアプリで読んでもらいます。★ CRM 契約店だけ。1店1台の想定（2台目も同じ手順）。
+        受付の携帯に「かかってきた番号」を CRM に送り、開いている CRM の画面にポップを出します（電話は今まで通り携帯で出る・転送も通話料もなし）。
+        iPhone のお店は受付の PC（スマートフォン連携＋ tools/fukues-cti-windows の 1_setup.bat）、Android のお店はフクエスのアプリで送ります。
+        ここで店ごとに端末を出すと、トークンと QR が1回だけ出ます。iPhone のお店はトークンをコピーして受付の PC で設定し、Android のお店は QR をアプリで読みます。★ CRM 契約店だけ。1店1台の想定（2台目も同じ手順）。
       </p>
 
       {issued && <IssuedBox issued={issued} onClose={() => setIssued(null)} />}
@@ -160,7 +161,7 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
           <span className={LABEL}>端末の名前</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} className={INPUT} placeholder="受付" />
         </label>
-        <button type="button" onClick={() => void onAdd()} disabled={busy !== '' || salon === ''} className="rounded-lg bg-pink-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">端末を出す（QR を作る）</button>
+        <button type="button" onClick={() => void onAdd()} disabled={busy !== '' || salon === ''} className="rounded-lg bg-pink-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">端末を出す（トークン・QR を作る）</button>
       </div>
 
       {devices.length === 0 ? (
@@ -183,7 +184,7 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
                   <tr key={d.id} className={'border-t border-gray-100 ' + (!d.isEnabled ? 'opacity-60' : d.isEnabled && seen.stale ? 'bg-amber-50' : '')}>
                     <td className="px-3 py-2 font-bold text-gray-800">{d.salonName}{!d.crmUntil && <span className="ml-1 text-[10px] text-rose-600">CRM未契約</span>}</td>
                     <td className="px-3 py-2 text-gray-700">{d.name}</td>
-                    <td className="px-3 py-2 text-gray-600">{seen.text}{d.isEnabled && seen.stale && <span className="ml-1 text-[10px] text-amber-700">（30分以上なし・電池設定？）</span>}</td>
+                    <td className="px-3 py-2 text-gray-600">{seen.text}{d.isEnabled && seen.stale && <span className="ml-1 text-[10px] text-amber-700">（30分以上なし・受付の PC とスマートフォン連携／Android は電池設定を確認）</span>}</td>
                     <td className="px-3 py-2 text-gray-600">{call.text}</td>
                     <td className="px-3 py-2 text-[11px] text-gray-500">{d.deviceModel || '—'}{d.androidVersion ? ` / Android ${d.androidVersion}` : ''}{d.appVersion ? ` / app ${d.appVersion}` : ''}</td>
                     <td className="px-3 py-2">{d.isEnabled ? <span className="text-[11px] font-bold text-emerald-700">有効</span> : <span className="text-[11px] font-bold text-gray-500">停止中</span>}</td>
