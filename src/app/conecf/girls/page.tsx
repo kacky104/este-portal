@@ -324,16 +324,16 @@ function GirlsBody({ enabled, onToast }: { enabled: boolean; onToast: (m: string
   // ★★ 第2064便: 全国エステランキングへ写真を送り直す（オイルクエスト様 ひかるさん・登録したときの写真のままだった）
   const onBulkZenkokuPhoto = async () => {
     if (!enabled) { needEnabled('更新するには、ホームで「コネックエフに切り替える」を押してください'); return; }
-    if (picked.size === 0) { onToast('写真を送るセラピストにチェックを入れてください'); return; }
-    if (!window.confirm(`チェックした${picked.size}名の写真を、全国エステランキングで今のコネックエフの写真に差し替えます（最大3枚・前より少ない場合は余った写真を消します）。よろしいですか？`)) return;
+    if (picked.size === 0) { onToast('更新するセラピストにチェックを入れてください'); return; }
+    if (!window.confirm(`チェックした${picked.size}名の写真とプロフィール（年齢・身長・スリーサイズ・カップ）を、全国エステランキングで今のコネックエフの内容に更新します（写真は最大3枚・前より少ない場合は余った写真を消します。写真は全国エステランキングの承認後に公開されます）。よろしいですか？`)) return;
     setBulkBusy(true); setBulkNote('');
     const r = await startConecfZenkokuPhotoBulk({ ids: [...picked] });
     setBulkBusy(false);
     if (!r.ok) { onToast(r.error); return; }
-    if (r.data.queued > 0) { onToast(`${r.data.queued}名の全国エステランキングの写真の差し替えを受け付けました。結果は「更新結果」に出ます`); setPicked(new Set()); }
-    else onToast('写真を送れるセラピストがいませんでした');
+    if (r.data.queued > 0) { onToast(`${r.data.queued}名の全国エステランキングへの更新を受け付けました。結果は「更新結果」に出ます`); setPicked(new Set()); }
+    else onToast('更新できるセラピストがいませんでした');
     setBulkNote([
-      r.data.skipped.length > 0 ? `全国エステランキングへ送らなかった方：${r.data.skipped.map((x) => `${x.name}（${x.reason}）`).join('、')}` : '',
+      r.data.skipped.length > 0 ? `全国エステランキングへ更新しなかった方：${r.data.skipped.map((x) => `${x.name}（${x.reason}）`).join('、')}` : '',
       ...(r.data.notes ?? []),
     ].filter(Boolean).join('　／　'));
   };
@@ -502,7 +502,7 @@ function GirlsBody({ enabled, onToast }: { enabled: boolean; onToast: (m: string
           onClick={() => void onBulkZenkokuPhoto()}
           className="inline-flex items-center h-8 px-3 border border-emerald-600 bg-white text-emerald-700 text-[12.5px] font-bold hover:bg-emerald-50 disabled:opacity-40"
         >
-          {bulkBusy ? '受け付けています…' : '全国エステランキングへ写真を送る'}
+          {bulkBusy ? '受け付けています…' : '全国エステランキングへ更新'}
         </button>
         {/* ★ 第1557便: いまの並び順を駅ちか・エステ魂へ（チェックとは関係なく全員の順） */}
         <button
