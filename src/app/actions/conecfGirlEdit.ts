@@ -354,14 +354,15 @@ export async function startConecfZenkokuPhotoBulk(input: { ids: number[] }): Pro
   if (!ps.ok) return ps;
   if (ps.slots.length === 0) return { ok: false, error: sitePushNotReadyMessage(site) };
   const slot = ps.slots[0];
-  const { data: ths } = await r.svc.from('therapists').select('id, salon_id, name, profile_image_url, profile_images').eq('salon_id', r.salonId).in('id', ids);
+  const { data: ths } = await r.svc.from('therapists').select('id, salon_id, name, profile_image_url, profile_images, age, body_type').eq('salon_id', r.salonId).in('id', ids);
+  const { zenkokuProfileValues, zenkokuSyncKey, zenkokuPhotoUrls: urlsOf } = await import('@/app/lib/media/zenkokuPhotoSync');
   const { loadCastIds } = await import('@/lib/mediaCastIds');
   const { conecfTargetBlock } = await import('@/app/lib/conecf/targets');
   const { resolveEsutamaPhotoFile } = await import('@/app/lib/media/therapistPhotoFile');
   const { maps, error: castErr } = await loadCastIds(r.svc, { therapists: (ths ?? []).map((t) => ({ id: Number(t.id), import_cast_id: null })), provider: 'zenkoku', slot });
   if (castErr) return { ok: false, error: '全国エステランキングとの連携を読めませんでした。時間をおいてお試しください' };
   const skipped: Array<{ name: string; reason: string }> = [];
-  const items: Array<{ therapistId: number; gid: string; name: string; photos: Array<{ bucket: string; path: string }> }> = [];
+  const items: Array<{ therapistId: number; gid: string; name: string; photos: Array<{ bucket: string; path: string }>; values: import('@/app/lib/media/zenkokuPhotoSync').ZenkokuProfileValues }> = [];
   for (const id of ids) {
     const th = (ths ?? []).find((t) => Number(t.id) === id);
     const name = String(th?.name ?? '#' + id);
@@ -377,8 +378,8 @@ export async function startConecfZenkokuPhotoBulk(input: { ids: number[] }): Pro
       const got = await resolveEsutamaPhotoFile(r.svc, { profileImageUrl: u });
       if (got.ok) photos.push({ bucket: got.file.bucket, path: got.file.path });
     }
-    if (photos.length === 0) { skipped.push({ name, reason: '写真がありません' }); continue; }
-    items.push({ therapistId: id, gid: String(gid), name, photos });
+    // ★ 第2066便: プロフィール（年齢・身長・サイズ・カップ）も一緒に送る（全国と違うときだけ保存）。写真が無い方はプロフィールだけ
+    items.push({ therapistId: id, gid: String(gid), name, photos, values: zenkokuProfileValues(th) });
   }
   if (items.length === 0) return { ok: true, data: { queued: 0, skipped } };
   try {
@@ -392,10 +393,10 @@ export async function startConecfZenkokuPhotoBulk(input: { ids: number[] }): Pro
     if (!f.ok) return { ok: false, error: f.reason === 'busy' ? BUSY_NOTE(site) : f.note };
     // ★ 第2065便: 送った写真として覚える（自動の周が同じ写真を送り直さない）
     {
-      const { rememberZenkokuPhotosSent, zenkokuPhotoUrls, zenkokuPhotoKey } = await import('@/app/lib/media/zenkokuPhotoSync');
+      const { rememberZenkokuPhotosSent } = await import('@/app/lib/media/zenkokuPhotoSync');
       await rememberZenkokuPhotosSent(r.svc, r.salonId, items.map((x) => {
         const th = (ths ?? []).find((t) => Number(t.id) === x.therapistId);
-        return { therapistId: x.therapistId, key: zenkokuPhotoKey(zenkokuPhotoUrls(th ?? {})) };
+        return { therapistId: x.therapistId, key: zenkokuSyncKey(urlsOf(th ?? {}), zenkokuProfileValues(th ?? {})) };
       }), new Date().toISOString());
     }
     return { ok: true, data: { queued: items.length, skipped, ...(f.waiting === true ? { notes: [waitToastNote([pushSlotLabel(site, slot)])] } : {}) } };

@@ -12,7 +12,8 @@
 //     zenkoku_photo_upload  POST 写真1枚（枠1から順に上書き）… ★ 送り直さない
 //     zenkoku_photo_delete  POST 余った枠を消す（新しい写真が前より少ないとき・大きい枠から）… ★ 送り直さない
 //     zenkoku_photo_verify  GET  編集ページ … 画像が替わったかを確かめる → 次の方へ（同じログインのまま）
-//   ★ 記録は event='edit_girl'（1人1行）。
+//     ★ 第2066便: 編集ページを読んだあと、プロフィール（年齢・身長・サイズ・カップ）が違えば zenkoku_profile_save（POST・名前／コメント／SNS は今の値のまま）
+//   ★ 記録は event='edit_girl'（写真・プロフィールそれぞれ1行）。
 
 import type { FlowAudit, FlowOutcome, RelayFlowContext } from './relayFlow';
 import { mergeCookies } from './relayJob';
@@ -22,7 +23,10 @@ import { ZENKOKU_ORIGIN } from './zenkokuRequests';
 import { buildZenkokuDetailGet, buildZenkokuPhotoUpload, zenkokuGirlDetailUrl, ZENKOKU_PHOTO_MAX } from './zenkokuGirlCreate';
 
 type Input = { status: number; headers: Record<string, string | string[]>; body: string };
-export type ZenkokuPhotoItem = { therapistId: number; gid: string; name: string; photos: Array<{ bucket: string; path: string }> };
+/** ★ 第2066便: プロフィール（年齢・身長・スリーサイズ・カップ）。空の項目は触らない（全国の今の値のまま） */
+export type ZenkokuProfileValues = { age: string; tall: string; bust: string; waist: string; hip: string; cup: string };
+/** photos が空＝写真は送らない。values があればプロフィールを見比べて、違えば保存する */
+export type ZenkokuPhotoItem = { therapistId: number; gid: string; name: string; photos: Array<{ bucket: string; path: string }>; values?: ZenkokuProfileValues };
 export type ZenkokuPhotosCtx = {
   items: ZenkokuPhotoItem[];
   /** いま何人目か */
@@ -36,7 +40,79 @@ export type ZenkokuPhotosCtx = {
   dels?: number[];
   /** 送れなかった枚数（応答が 400 以上） */
   ng?: number;
+  /** ★ 第2066便: プロフィールを保存した（変えた項目の名前）・保存の応答 */
+  prof?: string[];
+  profStatus?: number;
 };
+
+const PROF_KEYS: Array<[keyof ZenkokuProfileValues, string]> = [['age', '年齢'], ['tall', '身長'], ['bust', 'B'], ['waist', 'W'], ['hip', 'H'], ['cup', 'カップ']];
+const decHtml = (x: string) => x.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+/** ★ 第2066便: 編集ページのプロフィールのフォーム（nickname を持つフォーム）の今の値を、並びのまま */
+export function readZenkokuEditForm(html: string, gid: string): { action: string; fields: Array<[string, string]> } | null {
+  const forms = String(html ?? '').match(/<form\b[\s\S]*?<\/form>/gi) ?? [];
+  const f = forms.find((x) => /name=["']nickname["']/.test(x));
+  if (!f) return null;
+  const action = /action=["']([^"']+)["']/i.exec(f)?.[1] ?? '';
+  if (action !== '/shop/image/girl/upload/detail/' + gid + '/') return null;
+  const fields: Array<[string, string]> = [];
+  const re = /<(input|textarea|select)\b([^>]*)>([\s\S]*?<\/\1>)?/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(f)) !== null) {
+    const tag = m[1].toLowerCase();
+    const attrs = m[2];
+    const name = /\bname=["']([^"']+)["']/i.exec(attrs)?.[1];
+    if (!name) continue;
+    const type = (/\btype=["']?([a-z]+)/i.exec(attrs)?.[1] ?? '').toLowerCase();
+    if (tag === 'input' && ['submit', 'button', 'file', 'image', 'reset'].includes(type)) continue;
+    if (tag === 'input' && (type === 'checkbox' || type === 'radio') && !/\bchecked\b/i.test(attrs)) continue;
+    let val = '';
+    if (tag === 'input') val = decHtml(/\bvalue=["']([^"']*)["']/i.exec(attrs)?.[1] ?? '');
+    else if (tag === 'textarea') val = decHtml((m[3] ?? '').replace(/<\/textarea>$/i, ''));
+    else {
+      const body = m[3] ?? '';
+      const sel = /<option\b[^>]*\bselected\b[^>]*>/i.exec(body)?.[0] ?? '';
+      val = decHtml(/\bvalue=["']([^"']*)["']/i.exec(sel)?.[1] ?? '');
+    }
+    fields.push([name, val]);
+  }
+  if (!fields.some(([k]) => k === 'nickname')) return null;
+  return { action, fields };
+}
+
+/** 変えたい項目（コネックエフに値があり、全国と違うもの） */
+export function zenkokuProfileDiff(fields: Array<[string, string]>, v: ZenkokuProfileValues, cups: string[]): Array<keyof ZenkokuProfileValues> {
+  const now = new Map(fields);
+  const out: Array<keyof ZenkokuProfileValues> = [];
+  for (const [k] of PROF_KEYS) {
+    const want = String(v[k] ?? '').trim();
+    if (!want) continue;
+    if (k === 'cup' && !cups.includes(want)) continue;
+    if (k !== 'cup' && !/^\d{1,3}$/.test(want)) continue;
+    if (String(now.get(k) ?? '').trim() !== want) out.push(k);
+  }
+  return out;
+}
+const cupsOf = (html: string) => {
+  const sel = /<select\b[^>]*name=["']cup["'][^>]*>([\s\S]*?)<\/select>/i.exec(String(html ?? ''))?.[1] ?? '';
+  return [...sel.matchAll(/<option\b[^>]*value=["']([^"']*)["']/gi)].map((m) => decHtml(m[1]));
+};
+
+export function buildZenkokuProfileSave(cookie: string, gid: string, fields: Array<[string, string]>, v: ZenkokuProfileValues, keys: Array<keyof ZenkokuProfileValues>) {
+  if (!cookie) throw new Error('Cookie が無いまま保存しない');
+  if (!/^\d{1,12}$/.test(gid)) throw new Error('番号の形が違います');
+  const set = new Set<string>(keys);
+  const parts = fields.map(([k, val]) => [k, set.has(k) ? String(v[k as keyof ZenkokuProfileValues] ?? '').trim() : val] as [string, string]);
+  return {
+    method: 'POST' as const,
+    url: zenkokuGirlDetailUrl(gid),
+    headers: {
+      'user-agent': RELAY_USER_AGENT, accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'ja,en-US;q=0.9,en;q=0.8',
+      referer: zenkokuGirlDetailUrl(gid), cookie, origin: ZENKOKU_ORIGIN, 'content-type': 'application/x-www-form-urlencoded', expect: '',
+    },
+    body: parts.map(([k, val]) => encodeURIComponent(k) + '=' + encodeURIComponent(val)).join('&'),
+  };
+}
 
 const cookieOf = (input: Input, ctx: RelayFlowContext) => mergeCookies(ctx.cookie, input.headers['set-cookie'] as string | string[] | undefined) || ctx.cookie;
 const locationOf = (input: Input) => { const v = input.headers['location']; return Array.isArray(v) ? String(v[0] ?? '') : String(v ?? ''); };
@@ -135,13 +211,30 @@ export function afterZenkokuPhotoRead(input: Input, ctx: RelayFlowContext): Flow
   if (input.status >= 400 || !/change_file/.test(input.body)) {
     return nextItem(ctx, cookie, [audit(ctx, 'failed', it.name + 'さんの全国エステランキングの編集ページを開けませんでした（写真は変えていません）', { httpStatus: input.status, reason: 'detail_unreadable' })], '編集ページを読めなかった');
   }
-  if (it.photos.length === 0) {
-    return nextItem(ctx, cookie, [audit(ctx, 'failed', it.name + 'さんはコネックエフに写真が無いため、全国エステランキングの写真は変えていません', { reason: 'no_photos' })], '写真が無い');
-  }
   const filled = zenkokuFilledPhotoSlots(input.body, it.gid);
   const want = Math.min(ZENKOKU_PHOTO_MAX, it.photos.length);
-  const dels = filled.filter((n) => n > want).sort((a, b) => b - a);
-  return sendStep(withZ(ctx, cookie, { ...z, at: 0, before: zenkokuPhotoNames(input.body), filled, dels, ng: 0 }), cookie, [], '入っている枠 ' + (filled.join('・') || 'なし'));
+  const dels = want > 0 ? filled.filter((n) => n > want).sort((a, b) => b - a) : [];
+  const nz: ZenkokuPhotosCtx = { ...z, at: 0, before: zenkokuPhotoNames(input.body), filled, dels, ng: 0, prof: undefined, profStatus: undefined };
+  // ★ 第2066便: プロフィール（年齢・身長・サイズ・カップ）が違えば、先に保存する（名前・コメント・SNS は今の値のまま送る）
+  if (it.values) {
+    const form = readZenkokuEditForm(input.body, it.gid);
+    const keys = form ? zenkokuProfileDiff(form.fields, it.values, cupsOf(input.body)) : [];
+    if (form && keys.length > 0) {
+      const req = buildZenkokuProfileSave(cookie, it.gid, form.fields, it.values, keys);
+      return { kind: 'next', next: { purpose: 'zenkoku_profile_save', method: req.method, url: req.url, headers: req.headers, body: req.body, context: withZ(ctx, cookie, { ...nz, prof: keys.map((k) => PROF_KEYS.find(([x]) => x === k)![1]) }) }, audits: [], note: it.name + 'さんのプロフィール（' + keys.join('・') + '）を保存する' };
+    }
+  }
+  if (want === 0) {
+    return nextItem(ctx, cookie, it.values ? [] : [audit(ctx, 'failed', it.name + 'さんはコネックエフに写真が無いため、全国エステランキングの写真は変えていません', { reason: 'no_photos' })], it.values ? 'プロフィールは同じだった' : '写真が無い');
+  }
+  return sendStep(withZ(ctx, cookie, nz), cookie, [], '入っている枠 ' + (filled.join('・') || 'なし'));
+}
+
+/** ★ 第2066便: プロフィールを保存した → 写真へ（無ければ確かめへ） */
+export function afterZenkokuProfileSave(input: Input, ctx: RelayFlowContext): FlowOutcome {
+  const cookie = cookieOf(input, ctx);
+  const z = ctx.zenkokuPhotos!;
+  return sendStep(withZ(ctx, cookie, { ...z, profStatus: input.status }), cookie, [], 'プロフィールを保存した（' + input.status + '）');
 }
 
 export function afterZenkokuPhotoUpload(input: Input, ctx: RelayFlowContext): FlowOutcome {
@@ -165,6 +258,16 @@ export function afterZenkokuPhotoVerify(input: Input, ctx: RelayFlowContext): Fl
   const before = new Set(z.before ?? []);
   const fresh = after.filter((n) => !before.has(n)).length;
   const ok = input.status < 400 && fresh >= want;
+  // ★ 第2066便: プロフィールを保存したときは、その結果も1行
+  const pa: FlowAudit[] = [];
+  if (z.prof && z.prof.length > 0 && it.values) {
+    const form = input.status < 400 ? readZenkokuEditForm(input.body, it.gid) : null;
+    const left = form ? zenkokuProfileDiff(form.fields, it.values, cupsOf(input.body)) : null;
+    pa.push(left && left.length === 0
+      ? audit(ctx, 'ok', it.name + 'さんのプロフィール（' + z.prof.join('・') + '）を全国エステランキングで更新しました', { kind: 'profile' })
+      : audit(ctx, 'failed', it.name + 'さんのプロフィール（' + z.prof.join('・') + '）を全国エステランキングへ送りましたが、反映を確かめられませんでした（全国の画面をご確認ください）', { kind: 'profile', httpStatus: z.profStatus ?? null, reason: 'profile_not_saved' }));
+  }
+  if (want === 0) return nextItem(ctx, cookie, pa, 'プロフィールを確かめた');
   const a = ok
     ? audit(ctx, 'ok', it.name + 'さんの写真を全国エステランキングで差し替えました（' + want + '枚）', { photos: want })
     : audit(ctx, 'failed',
@@ -172,5 +275,5 @@ export function afterZenkokuPhotoVerify(input: Input, ctx: RelayFlowContext): Fl
         ? it.name + 'さんの写真を送りましたが、全国エステランキングの編集ページで確かめられませんでした（全国の画面をご確認ください）'
         : it.name + 'さんの写真を全国エステランキングへ送りましたが、' + (fresh === 0 ? '写真が替わっていませんでした' : '替わったのは ' + fresh + '／' + want + '枚でした') + '（全国の画面をご確認ください）',
       { httpStatus: input.status, reason: 'not_replaced', fresh, want, ng: z.ng ?? 0, after: after.length });
-  return nextItem(ctx, cookie, [a], '確かめた（新しい写真 ' + fresh + '／' + want + '）');
+  return nextItem(ctx, cookie, [...pa, a], '確かめた（新しい写真 ' + fresh + '／' + want + '）');
 }

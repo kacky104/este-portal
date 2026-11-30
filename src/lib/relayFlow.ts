@@ -143,7 +143,7 @@ import type { CocoaBlogRow } from './cocoaMovie';
 import { ekichikaRankImageFirstStep, afterEkirankRead, afterEkirankSet, afterEkirankVerify } from './ekichikaRankImageFlow';
 import { afterZenkokuDelList, afterZenkokuGirlDelete } from './zenkokuGirlDeleteFlow';
 import { afterZenkokuCreateList, afterZenkokuCreateForm, afterZenkokuCreateSave, afterZenkokuCreateFind, afterZenkokuCreateDetail, afterZenkokuCreatePhoto } from './zenkokuGirlCreateFlow';
-import { afterZenkokuPhotoRead, afterZenkokuPhotoUpload, afterZenkokuPhotoDelete, afterZenkokuPhotoVerify, type ZenkokuPhotosCtx } from './zenkokuPhotoFlow';
+import { afterZenkokuProfileSave, afterZenkokuPhotoRead, afterZenkokuPhotoUpload, afterZenkokuPhotoDelete, afterZenkokuPhotoVerify, type ZenkokuPhotosCtx } from './zenkokuPhotoFlow';
 import { afterZenkokuNewsRead, afterZenkokuNewsSet, afterZenkokuNewsVerify, afterZenkokuRecRead, afterZenkokuRecSet, afterZenkokuRecVerify } from './zenkokuOptionFlow';
 // ★ 第1903便: バニラ（qzin.jp）の段（段名 'vanilla_…' で分けている）
 import { afterVanillaLogin, afterVanillaTop, afterVanillaBlogForm, afterVanillaBlogConfirm, afterVanillaBlogPost, afterVanillaBlogList, afterVanillaBlogDelete } from './vanillaBlogFlow';
@@ -1186,7 +1186,7 @@ export type FlowNextRequest = {
     // ★★ エステ魂のセラピスト設定（第229便）。★ 名簿（出勤）とは別の画面。★ 名前を分けて既存の段に触れない
     | 'esutama_cast_list' | 'esutama_cast_hide' | 'esutama_cast_delete' | 'zenkoku_del_list' | 'zenkoku_girl_delete'
     | 'zenkoku_create_list' | 'zenkoku_create_form' | 'zenkoku_create_save' | 'zenkoku_create_find' | 'zenkoku_create_detail' | 'zenkoku_create_photo'
-    | 'zenkoku_photo_read' | 'zenkoku_photo_upload' | 'zenkoku_photo_delete' | 'zenkoku_photo_verify'  // ★ 第2064便: 全国エステランキングの写真の差し替え
+    | 'zenkoku_photo_read' | 'zenkoku_photo_upload' | 'zenkoku_photo_delete' | 'zenkoku_photo_verify' | 'zenkoku_profile_save'  // ★ 第2064便・第2066便: 全国エステランキングの写真の差し替え
     // ★★ セラピストの新規登録（第232便）。★ esutama_cast_create だけが相手に人を増やす
     | 'esutama_cast_form' | 'esutama_cast_create'
     // ★★ エステ魂へ写真を送る（第243便）。★ esutama_photo_save だけが相手の設定を書き換える
@@ -2016,6 +2016,8 @@ function advanceFlowStep(
       return afterZenkokuPhotoDelete(input, ctx);
     case 'zenkoku_photo_verify':
       return afterZenkokuPhotoVerify(input, ctx);
+    case 'zenkoku_profile_save':
+      return afterZenkokuProfileSave(input, ctx);
     // ── セラピストの新規登録（第232便）★ 段名で分けている。既存の case には触れていない ──
     case 'esutama_cast_form':
       return afterEsutamaCastForm(input, ctx);

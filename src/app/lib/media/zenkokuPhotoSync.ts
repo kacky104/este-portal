@@ -11,12 +11,29 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadCastIds } from '@/lib/mediaCastIds';
 import { conecfTargetBlock } from '@/app/lib/conecf/targets';
 import { resolveEsutamaPhotoFile } from '@/app/lib/media/therapistPhotoFile';
+import { parseBodyType } from '@/lib/bodyType';
 
 export const ZENKOKU_PHOTO_SETTLE_MIN = 10;
 const MAX = 3;
 
-type ThRow = { id: number; name: string | null; profile_image_url: string | null; profile_images: unknown };
-export type ZenkokuPhotoItem = { therapistId: number; gid: string; name: string; photos: Array<{ bucket: string; path: string }> };
+type ThRow = { id: number; name: string | null; profile_image_url: string | null; profile_images: unknown; age?: unknown; body_type?: string | null };
+export type ZenkokuProfileValues = { age: string; tall: string; bust: string; waist: string; hip: string; cup: string };
+export type ZenkokuPhotoItem = { therapistId: number; gid: string; name: string; photos: Array<{ bucket: string; path: string }>; values?: ZenkokuProfileValues };
+
+/** ★ 第2066便: 全国エステランキングへ送るプロフィール（コネックエフの年齢・身長・スリーサイズ・カップ）。新規登録と同じ作り方 */
+export function zenkokuProfileValues(th: { age?: unknown; body_type?: string | null }): ZenkokuProfileValues {
+  const b = parseBodyType(th.body_type ?? null);
+  const age = th.age != null && /^\d{1,2}$/.test(String(th.age)) ? String(th.age) : '';
+  return { age, tall: b?.height ?? '', bust: b?.bust ?? '', waist: b?.waist ?? '', hip: b?.hip ?? '', cup: (b?.cup ?? '').toUpperCase() };
+}
+/** ★ 第2066便: 覚える鍵は「写真」と「プロフィール」を区切りでつないだもの（どちらが変わったかを見分ける） */
+export const ZENKOKU_KEY_SEP = '\n--profile--\n';
+const profKeyOf = (v: ZenkokuProfileValues) => JSON.stringify([v.age, v.tall, v.bust, v.waist, v.hip, v.cup]);
+export const zenkokuSyncKey = (urls: string[], v: ZenkokuProfileValues) => zenkokuPhotoKey(urls) + ZENKOKU_KEY_SEP + profKeyOf(v);
+function splitKey(k: string): { p: string; v: string | null } {
+  const i = k.indexOf(ZENKOKU_KEY_SEP);
+  return i < 0 ? { p: k, v: null } : { p: k.slice(0, i), v: k.slice(i + ZENKOKU_KEY_SEP.length) };
+}
 
 /** 今の写真（最大3枚・送る順）の URL */
 export function zenkokuPhotoUrls(th: { profile_image_url?: string | null; profile_images?: unknown }): string[] {
@@ -55,7 +72,7 @@ export async function planZenkokuPhotoSync(svc: SupabaseClient, input: { salonId
   const { salonId, slot, now } = input;
   const nowIso = now.toISOString();
   const keys = new Map<number, string>();
-  const ths = await svc.from('therapists').select('id, name, profile_image_url, profile_images').eq('salon_id', salonId);
+  const ths = await svc.from('therapists').select('id, name, profile_image_url, profile_images, age, body_type').eq('salon_id', salonId);
   if (ths.error) return { ready: true, items: [], keys, note: 'セラピストを読めなかった' };
   const rows = (ths.data ?? []) as ThRow[];
   const { maps, error: castErr } = await loadCastIds(svc, { therapists: rows.map((t) => ({ id: Number(t.id), import_cast_id: null })), provider: 'zenkoku', slot });
@@ -70,9 +87,17 @@ export async function planZenkokuPhotoSync(svc: SupabaseClient, input: { salonId
   for (const t of linked) {
     const id = Number(t.id);
     const urls = zenkokuPhotoUrls(t);
-    const key = zenkokuPhotoKey(urls);
+    const vals = zenkokuProfileValues(t);
+    const key = zenkokuSyncKey(urls, vals);
     const s = stOf.get(id);
     if (!s) { init.push({ therapistId: id, key }); continue; }
+    const sent = splitKey(String(s.sent_key ?? ''));
+    // ★ 第2066便: プロフィールを覚える前の行（写真だけの鍵）は、今のプロフィールを「送った」として足すだけ（全員分を送り直さない）
+    if (sent.v === null) {
+      const up = sent.p + ZENKOKU_KEY_SEP + profKeyOf(vals);
+      await svc.from('conecf_zenkoku_photo_sync').update({ sent_key: up, updated_at: nowIso }).eq('therapist_id', id);
+      s.sent_key = up;
+    }
     if (String(s.sent_key ?? '') === key) {
       if (s.seen_key != null) await svc.from('conecf_zenkoku_photo_sync').update({ seen_key: null, seen_at: null, updated_at: nowIso }).eq('therapist_id', id);
       continue;
@@ -84,11 +109,14 @@ export async function planZenkokuPhotoSync(svc: SupabaseClient, input: { salonId
     if (now.getTime() - Date.parse(String(s.seen_at)) < ZENKOKU_PHOTO_SETTLE_MIN * 60000) continue;
     // ★ 送り先で送らない設定の方・写真が無い方は、送らずに「送った」として覚える（毎周くり返さない）
     const blocked = await conecfTargetBlock(svc, { salonId, therapistId: id, provider: 'zenkoku', slot });
-    const photos = blocked || urls.length === 0 ? [] : await resolveZenkokuPhotos(svc, urls);
-    if (photos.length === 0) { init.push({ therapistId: id, key }); continue; }
+    const was = splitKey(String(s.sent_key ?? ''));
+    const photoChanged = was.p !== zenkokuPhotoKey(urls);
+    const profChanged = was.v !== profKeyOf(vals);
+    const photos = blocked || !photoChanged || urls.length === 0 ? [] : await resolveZenkokuPhotos(svc, urls);
+    if (blocked || (photos.length === 0 && !profChanged)) { init.push({ therapistId: id, key }); continue; }
     keys.set(id, key);
-    items.push({ therapistId: id, gid: String(maps.castIdOf.get(id)), name: String(t.name ?? ''), photos });
+    items.push({ therapistId: id, gid: String(maps.castIdOf.get(id)), name: String(t.name ?? ''), photos, ...(profChanged ? { values: vals } : {}) });
   }
   if (init.length > 0) await rememberZenkokuPhotosSent(svc, salonId, init, nowIso);
-  return { ready: true, items, keys, note: items.length > 0 ? items.map((x) => x.name).join('・') + 'さんの写真が変わった' : '変わった方はいない' };
+  return { ready: true, items, keys, note: items.length > 0 ? items.map((x) => x.name).join('・') + 'さんの写真・プロフィールが変わった' : '変わった方はいない' };
 }

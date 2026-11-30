@@ -80,7 +80,7 @@ export const NO_RETRY_PURPOSES: readonly string[] = [
   'esutama_work_save',
   'esutama_cast_hide', 'esutama_cast_create',
   'esutama_cast_delete', 'zenkoku_girl_delete',
-  'zenkoku_create_save', 'zenkoku_create_photo', 'zenkoku_photo_upload', 'zenkoku_photo_delete',  // ★ 第2064便: 写真が替わる・消える（送り直さない）
+  'zenkoku_create_save', 'zenkoku_create_photo', 'zenkoku_photo_upload', 'zenkoku_photo_delete', 'zenkoku_profile_save',  // ★ 第2064便: 写真が替わる・消える（送り直さない）
    // ★ 第1865便: 人が1人増える・写真が1枚入る（送り直さない）  // ★ 第1864便: セラピストが消える（戻せない・送り直さない）
   'esutama_photo_tmp', 'esutama_photo_save',
   'esutama_edit_save',
