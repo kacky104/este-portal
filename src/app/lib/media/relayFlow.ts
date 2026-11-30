@@ -456,6 +456,8 @@ export async function startRelayFlow(params: {
   ekichikaRankImage?: { index: number; nextIndex: number; main: string; ranking: string };
   /** ★ 第1865便: 全国エステランキングへ1人登録（intent='girl_create'・provider='zenkoku'） */
   zenkokuCreate?: { therapistId: number; values: { nickname: string; age: string; tall: string; bust: string; waist: string; hip: string; cup: string }; photos: Array<{ bucket: string; path: string }> };
+  /** ★ 第2064便: 全国エステランキングの写真の差し替え（intent='girl_edit'・provider='zenkoku'） */
+  zenkokuPhotos?: { items: Array<{ therapistId: number; gid: string; name: string; photos: Array<{ bucket: string; path: string }> }> };
   zenkokuOpt?: { key: 'news' | 'recommend'; force?: boolean; item?: { title: string; body: string; image: string | null }; items?: Array<{ name: string }>; nextIndex?: number };
   /** ★ 第1903便: バニラの店長ブログ（intent は bump_auto / bump_push・provider='vanilla'）。★ 結果は conecf_vanilla_blog に書く */
   vanillaBlog?: { item: { title: string; body: string; image: string | null }; index: number; deleteOld: boolean; prevId: string | null; force?: boolean };
@@ -774,6 +776,7 @@ export async function startRelayFlow(params: {
     ...(params.ekichikaMovie ? { ekichikaMovie: { index: params.ekichikaMovie.index, girlName: params.ekichikaMovie.girlName, title: params.ekichikaMovie.title, body: params.ekichikaMovie.body, deleteSame: params.ekichikaMovie.deleteSame, videoUrl: movieVideoUrl, videoType: params.ekichikaMovie.videoType } } : {}),
     ...(params.ekichikaMagazine ? { ekichikaMagazine: { index: params.ekichikaMagazine.index, title: params.ekichikaMagazine.title, body: params.ekichikaMagazine.body } } : {}),
     ...(params.cocoaMovie ? { cocoaMovie: { slot: params.slot } } : {}),
+    ...(params.zenkokuPhotos ? { zenkokuPhotos: { items: params.zenkokuPhotos.items.map((x) => ({ therapistId: x.therapistId, gid: x.gid, name: x.name, photos: x.photos.map((p) => ({ bucket: p.bucket, path: p.path })) })), i: 0 } } : {}),
     ...(params.zenkokuCreate ? { zenkokuCreate: { therapistId: params.zenkokuCreate.therapistId, values: params.zenkokuCreate.values, photos: params.zenkokuCreate.photos } } : {}),
     ...(params.ekichikaRankImage ? { ekichikaRankImage: { index: params.ekichikaRankImage.index, nextIndex: params.ekichikaRankImage.nextIndex, main: params.ekichikaRankImage.main, ranking: params.ekichikaRankImage.ranking } } : {}),
     ...(params.zenkokuOpt ? { zenkokuOpt: { key: params.zenkokuOpt.key, ...(params.zenkokuOpt.force === true ? { force: true } : {}), ...(params.zenkokuOpt.item ? { item: { title: params.zenkokuOpt.item.title, body: params.zenkokuOpt.item.body, image: params.zenkokuOpt.item.image ?? null } } : {}), ...(params.zenkokuOpt.items ? { items: params.zenkokuOpt.items.map((x) => ({ name: x.name })) } : {}), nextIndex: Number(params.zenkokuOpt.nextIndex ?? 0) } } : {}),
@@ -817,6 +820,9 @@ export async function startRelayFlow(params: {
   }
   if (params.cocoaMovie && (params.provider !== 'ekichika' || params.ekichikaMagazine || params.ekichikaMovie || params.ekichikaRankImage)) {
     throw new Error('cocoaMovie は駅ちかだけ・ほかの投稿と別々に送る');
+  }
+  if (params.zenkokuPhotos && (params.provider !== 'zenkoku' || params.intent !== 'girl_edit')) {
+    throw new Error('zenkokuPhotos は全国エステランキングの girl_edit だけ');
   }
   if (params.zenkokuCreate && params.provider !== 'zenkoku') {
     throw new Error('zenkokuCreate は全国エステランキングだけ');

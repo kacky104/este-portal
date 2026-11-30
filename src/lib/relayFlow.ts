@@ -143,6 +143,7 @@ import type { CocoaBlogRow } from './cocoaMovie';
 import { ekichikaRankImageFirstStep, afterEkirankRead, afterEkirankSet, afterEkirankVerify } from './ekichikaRankImageFlow';
 import { afterZenkokuDelList, afterZenkokuGirlDelete } from './zenkokuGirlDeleteFlow';
 import { afterZenkokuCreateList, afterZenkokuCreateForm, afterZenkokuCreateSave, afterZenkokuCreateFind, afterZenkokuCreateDetail, afterZenkokuCreatePhoto } from './zenkokuGirlCreateFlow';
+import { afterZenkokuPhotoRead, afterZenkokuPhotoUpload, afterZenkokuPhotoDelete, afterZenkokuPhotoVerify, type ZenkokuPhotosCtx } from './zenkokuPhotoFlow';
 import { afterZenkokuNewsRead, afterZenkokuNewsSet, afterZenkokuNewsVerify, afterZenkokuRecRead, afterZenkokuRecSet, afterZenkokuRecVerify } from './zenkokuOptionFlow';
 // ★ 第1903便: バニラ（qzin.jp）の段（段名 'vanilla_…' で分けている）
 import { afterVanillaLogin, afterVanillaTop, afterVanillaBlogForm, afterVanillaBlogConfirm, afterVanillaBlogPost, afterVanillaBlogList, afterVanillaBlogDelete } from './vanillaBlogFlow';
@@ -1090,6 +1091,8 @@ export type RelayFlowContext = {
   ekichikaRankImage?: { index: number; nextIndex: number; main: string; ranking: string; plan?: Array<{ target: 'main' | 'ranking'; id: string; old: string; name: string }>; step?: number };
   /** ★ 第1865便: 全国エステランキングへ1人登録（lib/zenkokuGirlCreateFlow.ts）。before・gid・slots・photoAt・verify は段の途中で入る */
   zenkokuCreate?: { therapistId: number; values: { nickname: string; age: string; tall: string; bust: string; waist: string; hip: string; cup: string }; photos: Array<{ bucket: string; path: string }>; before?: string[]; gid?: string; slots?: number[]; photoAt?: number; verify?: boolean; /** ★ 第2027便: 保存の応答（断られた理由を記録に残すため） */ saveStatus?: number; saveMsg?: string };
+  /** ★ 第2064便: 全国エステランキングの写真の差し替え（lib/zenkokuPhotoFlow.ts・intent='girl_edit'）。1回のログインで選んだ方を順に */
+  zenkokuPhotos?: ZenkokuPhotosCtx;
   zenkokuOpt?: { key: 'news' | 'recommend'; force?: boolean; readAt?: string; item?: { title: string; body: string; image: string | null }; items?: Array<{ name: string }>; nextIndex?: number; target?: { gid: string; name: string; index: number } };
   // ── ここから下は バニラ（provider='vanilla'）のときだけ入る（第1903便）──
   /** ログインの印（URL の entry_sid・entry_time）。★ ログインの応答で入る。以後のページはこの2つを付けて開く */
@@ -1183,6 +1186,7 @@ export type FlowNextRequest = {
     // ★★ エステ魂のセラピスト設定（第229便）。★ 名簿（出勤）とは別の画面。★ 名前を分けて既存の段に触れない
     | 'esutama_cast_list' | 'esutama_cast_hide' | 'esutama_cast_delete' | 'zenkoku_del_list' | 'zenkoku_girl_delete'
     | 'zenkoku_create_list' | 'zenkoku_create_form' | 'zenkoku_create_save' | 'zenkoku_create_find' | 'zenkoku_create_detail' | 'zenkoku_create_photo'
+    | 'zenkoku_photo_read' | 'zenkoku_photo_upload' | 'zenkoku_photo_delete' | 'zenkoku_photo_verify'  // ★ 第2064便: 全国エステランキングの写真の差し替え
     // ★★ セラピストの新規登録（第232便）。★ esutama_cast_create だけが相手に人を増やす
     | 'esutama_cast_form' | 'esutama_cast_create'
     // ★★ エステ魂へ写真を送る（第243便）。★ esutama_photo_save だけが相手の設定を書き換える
@@ -2003,6 +2007,15 @@ function advanceFlowStep(
       return afterZenkokuCreateDetail(input, ctx);
     case 'zenkoku_create_photo':
       return afterZenkokuCreatePhoto(input, ctx);
+    // ★ 第2064便: 全国エステランキングの写真の差し替え
+    case 'zenkoku_photo_read':
+      return afterZenkokuPhotoRead(input, ctx);
+    case 'zenkoku_photo_upload':
+      return afterZenkokuPhotoUpload(input, ctx);
+    case 'zenkoku_photo_delete':
+      return afterZenkokuPhotoDelete(input, ctx);
+    case 'zenkoku_photo_verify':
+      return afterZenkokuPhotoVerify(input, ctx);
     // ── セラピストの新規登録（第232便）★ 段名で分けている。既存の case には触れていない ──
     case 'esutama_cast_form':
       return afterEsutamaCastForm(input, ctx);

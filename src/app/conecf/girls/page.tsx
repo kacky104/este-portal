@@ -14,7 +14,7 @@ import { revalidateSalon, revalidateTherapist } from '@/app/lib/revalidateTop';
 import { getConecfFirstImport, requestConecfFirstImport, getConecfPhotoImport, requestConecfPhotoImport, type FirstImportStatus, type PhotoImportStatus } from '@/app/actions/conecfFirstImport';
 import { parseBodyType } from '@/lib/bodyType';
 import { sendConecfGirlOrderToSites } from '@/app/actions/conecfSort';
-import { startConecfEkichikaBulkEdit, previewConecfEkichikaPhotoRemovals, startConecfEsutamaBulkEdit, previewConecfEsutamaPhotoRemovals } from '@/app/actions/conecfGirlEdit';
+import { startConecfEkichikaBulkEdit, previewConecfEkichikaPhotoRemovals, startConecfEsutamaBulkEdit, previewConecfEsutamaPhotoRemovals, startConecfZenkokuPhotoBulk } from '@/app/actions/conecfGirlEdit';
 import { PhotoRemoveConfirm, type PhotoRemoval } from './PhotoRemoveConfirm';
 // ★ 第877便: 「セラピストページ連携」列（〇／✕）
 import { CastLinkMark, useCastLinked } from '@/app/mypage/media/CastLinkMark';
@@ -321,6 +321,23 @@ function GirlsBody({ enabled, onToast }: { enabled: boolean; onToast: (m: string
     ].filter(Boolean).join('　／　'));
   };
 
+  // ★★ 第2064便: 全国エステランキングへ写真を送り直す（オイルクエスト様 ひかるさん・登録したときの写真のままだった）
+  const onBulkZenkokuPhoto = async () => {
+    if (!enabled) { needEnabled('更新するには、ホームで「コネックエフに切り替える」を押してください'); return; }
+    if (picked.size === 0) { onToast('写真を送るセラピストにチェックを入れてください'); return; }
+    if (!window.confirm(`チェックした${picked.size}名の写真を、全国エステランキングで今のコネックエフの写真に差し替えます（最大3枚・前より少ない場合は余った写真を消します）。よろしいですか？`)) return;
+    setBulkBusy(true); setBulkNote('');
+    const r = await startConecfZenkokuPhotoBulk({ ids: [...picked] });
+    setBulkBusy(false);
+    if (!r.ok) { onToast(r.error); return; }
+    if (r.data.queued > 0) { onToast(`${r.data.queued}名の全国エステランキングの写真の差し替えを受け付けました。結果は「更新結果」に出ます`); setPicked(new Set()); }
+    else onToast('写真を送れるセラピストがいませんでした');
+    setBulkNote([
+      r.data.skipped.length > 0 ? `全国エステランキングへ送らなかった方：${r.data.skipped.map((x) => `${x.name}（${x.reason}）`).join('、')}` : '',
+      ...(r.data.notes ?? []),
+    ].filter(Boolean).join('　／　'));
+  };
+
   const sendBulk = async (allowRemove: boolean) => {
     setBulkBusy(true);
     const r = await startConecfEkichikaBulkEdit({ ids: [...picked], allowRemove });
@@ -478,6 +495,14 @@ function GirlsBody({ enabled, onToast }: { enabled: boolean; onToast: (m: string
           className="inline-flex items-center h-8 px-3 border border-emerald-600 bg-white text-emerald-700 text-[12.5px] font-bold hover:bg-emerald-50 disabled:opacity-40"
         >
           {bulkBusy ? '受け付けています…' : 'エステ魂へ更新'}
+        </button>
+        <button
+          type="button"
+          disabled={bulkBusy}
+          onClick={() => void onBulkZenkokuPhoto()}
+          className="inline-flex items-center h-8 px-3 border border-emerald-600 bg-white text-emerald-700 text-[12.5px] font-bold hover:bg-emerald-50 disabled:opacity-40"
+        >
+          {bulkBusy ? '受け付けています…' : '全国エステランキングへ写真を送る'}
         </button>
         {/* ★ 第1557便: いまの並び順を駅ちか・エステ魂へ（チェックとは関係なく全員の順） */}
         <button

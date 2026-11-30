@@ -25,6 +25,7 @@ import { zenkokuOptFirstStep } from './zenkokuOptionFlow';
 import { zenkokuSortFirstStep } from './zenkokuSortFlow';
 import { zenkokuGirlDeleteFirstStep } from './zenkokuGirlDeleteFlow';
 import { zenkokuGirlCreateFirstStep } from './zenkokuGirlCreateFlow';
+import { zenkokuPhotoFirstStep } from './zenkokuPhotoFlow';
 
 /**
  * ★★★ 全国エステランキングへ出勤を【書き込む】のを許すか。
@@ -111,6 +112,8 @@ export function afterZenkokuLogin(input: Input, ctx: RelayFlowContext): FlowOutc
   if (ctx.intent === 'girl_delete') return zenkokuGirlDeleteFirstStep(ctx, cookie);
   // ★ 第1865便: 新規登録
   if (ctx.intent === 'girl_create' && ctx.zenkokuCreate) return zenkokuGirlCreateFirstStep(ctx, cookie);
+  // ★ 第2064便: 写真の差し替え
+  if (ctx.intent === 'girl_edit' && ctx.zenkokuPhotos) return zenkokuPhotoFirstStep(ctx, cookie);
   // ★ 第1810便: 待機中の周は、セラピスト一覧ではなく【その日の出勤画面だけ】を読む（読めた＝ログインできた）
   if (ctx.zenkokuWait) {
     const w = buildZenkokuWaitReadRequest(cookie, ctx.zenkokuWait.dateISO);

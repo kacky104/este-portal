@@ -336,3 +336,63 @@ export async function previewConecfEsutamaPhotoRemovals(input: { ids: number[] }
   }
   return { ok: true, data: out };
 }
+
+/**
+ * ★★ 第2064便（2026-12-01・オイルクエスト様 ひかるさん）: 全国エステランキングへ写真を送り直す（チェックした方をまとめて）。
+ *   全国エステランキングに写真を送るのは新規登録のときだけで、コネックエフで写真を変えても古いままだった。
+ *   ★ 1回のログインで、選んだ方を順に（lib/zenkokuPhotoFlow.ts）。写真は枠1から上書き・前より少なければ余った枠を消す。
+ *   ★ 送れない方（全国エステランキングと未連携・送り先で送らない・写真が無い）は外して、名前と理由を返す。
+ */
+export async function startConecfZenkokuPhotoBulk(input: { ids: number[] }): Promise<BulkResult> {
+  const r = await resolve();
+  if (!r.ok) return r;
+  const ids = [...new Set((Array.isArray(input.ids) ? input.ids : []).map(Number).filter((x) => Number.isFinite(x) && x > 0))];
+  if (ids.length === 0) return { ok: false, error: '女性を選んでください' };
+  if (ids.length > BULK_MAX) return { ok: false, error: `一度に更新できるのは${BULK_MAX}名までです` };
+  const site = providerLabel('zenkoku');
+  const ps = await pushSlotsOf(r.svc, r.salonId, 'zenkoku');
+  if (!ps.ok) return ps;
+  if (ps.slots.length === 0) return { ok: false, error: sitePushNotReadyMessage(site) };
+  const slot = ps.slots[0];
+  const { data: ths } = await r.svc.from('therapists').select('id, salon_id, name, profile_image_url, profile_images').eq('salon_id', r.salonId).in('id', ids);
+  const { loadCastIds } = await import('@/lib/mediaCastIds');
+  const { conecfTargetBlock } = await import('@/app/lib/conecf/targets');
+  const { resolveEsutamaPhotoFile } = await import('@/app/lib/media/therapistPhotoFile');
+  const { maps, error: castErr } = await loadCastIds(r.svc, { therapists: (ths ?? []).map((t) => ({ id: Number(t.id), import_cast_id: null })), provider: 'zenkoku', slot });
+  if (castErr) return { ok: false, error: '全国エステランキングとの連携を読めませんでした。時間をおいてお試しください' };
+  const skipped: Array<{ name: string; reason: string }> = [];
+  const items: Array<{ therapistId: number; gid: string; name: string; photos: Array<{ bucket: string; path: string }> }> = [];
+  for (const id of ids) {
+    const th = (ths ?? []).find((t) => Number(t.id) === id);
+    const name = String(th?.name ?? '#' + id);
+    if (!th) { skipped.push({ name, reason: 'セラピストが見つかりません' }); continue; }
+    const gid = maps.castIdOf.get(id) ?? null;
+    if (!gid) { skipped.push({ name, reason: '全国エステランキングと連携していません' }); continue; }
+    const blocked = await conecfTargetBlock(r.svc, { salonId: r.salonId, therapistId: id, provider: 'zenkoku', slot });
+    if (blocked) { skipped.push({ name, reason: blocked }); continue; }
+    const urls = [String(th.profile_image_url ?? ''), ...((Array.isArray(th.profile_images) ? th.profile_images : []) as unknown[]).map(String)].filter(Boolean);
+    const photos: Array<{ bucket: string; path: string }> = [];
+    for (const u of [...new Set(urls)]) {
+      if (photos.length >= 3) break;
+      const got = await resolveEsutamaPhotoFile(r.svc, { profileImageUrl: u });
+      if (got.ok) photos.push({ bucket: got.file.bucket, path: got.file.path });
+    }
+    if (photos.length === 0) { skipped.push({ name, reason: '写真がありません' }); continue; }
+    items.push({ therapistId: id, gid: String(gid), name, photos });
+  }
+  if (items.length === 0) return { ok: true, data: { queued: 0, skipped } };
+  try {
+    const f = await startRelayFlow({
+      salonId: r.salonId, provider: 'zenkoku', slot,
+      intent: 'girl_edit',
+      actor: 'shop:' + r.userId,
+      zenkokuPhotos: { items },
+      whenBusy: 'wait',
+    });
+    if (!f.ok) return { ok: false, error: f.reason === 'busy' ? BUSY_NOTE(site) : f.note };
+    return { ok: true, data: { queued: items.length, skipped, ...(f.waiting === true ? { notes: [waitToastNote([pushSlotLabel(site, slot)])] } : {}) } };
+  } catch (e) {
+    console.error('[conecf] 全国エステランキングへの写真の送り直しを始められなかった', (e as Error).message);
+    return { ok: false, error: '更新を開始できませんでした。時間をおいてお試しください' };
+  }
+}
