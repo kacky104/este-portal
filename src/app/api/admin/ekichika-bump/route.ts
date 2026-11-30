@@ -16,6 +16,7 @@ import { normalizeEsutamaNoteItems, pickEsutamaNoteItem } from '@/lib/esutamaNot
 import { normalizeAppealWeekTimes, appealTimesForNow, type AppealWeekTimes } from '@/lib/esutamaAppealWeek';
 // ★ 第1958便: 「印を書く → 流れを始める → 始められなかったら印を戻す」の手順はここ1か所（前は12か所に同じ形を書いていた）
 import { runMarked, type RoundResult } from '@/lib/markedStart';
+import { planZenkokuPhotoSync, rememberZenkokuPhotosSent } from '@/app/lib/media/zenkokuPhotoSync';
 
 // ── 駅ちかの上位表示を自動で押す周（第1305便・2026-10-08）────────────────
 // ★★ 第1314便: エステ魂の集客ワンクリックアピール（店舗情報）も同じ周で押す（provider='esutama' の行）。
@@ -484,6 +485,39 @@ export async function POST(req: Request) {
             zenkokuOpt: key === 'news' ? { key, item } : { key, items: recs, nextIndex: Number(o.next_item ?? 0) },
           }),
         }));
+      }
+    }
+  }
+
+  // ★★ 第2065便（カッキーさん「自動にしたい」）: 全国エステランキングの写真。コネックエフで写真が変わって10分そのままなら送る（lib: app/lib/media/zenkokuPhotoSync.ts）
+  //   ★ 対象は全国エステランキングへ送っている枠（is_enabled・反映しない以外）。★ 同じ店の全国は1回の周で1つだけ
+  {
+    const zp = await svc.from('salon_import_sources')
+      .select('salon_id, slot, link_mode, salons!inner(conecf_enabled_at)')
+      .eq('provider', 'zenkoku').eq('is_enabled', true)
+      .not('salons.conecf_enabled_at', 'is', null);
+    if (!zp.error) {
+      const seenSalon = new Set<number>();
+      for (const z of zp.data ?? []) {
+        const sid = Number(z.salon_id);
+        if (seenSalon.has(sid) || String(z.link_mode ?? '') === 'none') continue;
+        seenSalon.add(sid);
+        const slot = Number(z.slot ?? 1);
+        const base = { salonId: sid, provider: 'zenkoku:photo', slot };
+        if (!apply) { results.push({ ...base, reason: 'dry_run' }); continue; }
+        const plan = await planZenkokuPhotoSync(svc, { salonId: sid, slot, now });
+        if (!plan.ready) { results.push({ ...base, reason: 'no_table' }); break; }
+        if (plan.items.length === 0) { results.push({ ...base, reason: 'no_change', note: plan.note }); continue; }
+        if (zenkokuStarted.has(sid)) { results.push({ ...base, reason: 'next_round', note: plan.note }); continue; }
+        try {
+          const f = await startRelayFlow({ salonId: sid, provider: 'zenkoku', slot, intent: 'girl_edit', actor: 'cron:zenkoku-photo', zenkokuPhotos: { items: plan.items } });
+          if (!f.ok) { results.push({ ...base, reason: f.reason ?? 'failed', note: f.note }); continue; }
+          zenkokuStarted.add(sid);
+          await rememberZenkokuPhotosSent(svc, sid, plan.items.map((x) => ({ therapistId: x.therapistId, key: plan.keys.get(x.therapistId) ?? '' })), now.toISOString());
+          results.push({ ...base, reason: 'ok', started: true, note: plan.note });
+        } catch (e) {
+          results.push({ ...base, reason: 'error', note: (e as Error).message.slice(0, 120) });
+        }
       }
     }
   }

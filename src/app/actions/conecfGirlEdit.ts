@@ -390,6 +390,14 @@ export async function startConecfZenkokuPhotoBulk(input: { ids: number[] }): Pro
       whenBusy: 'wait',
     });
     if (!f.ok) return { ok: false, error: f.reason === 'busy' ? BUSY_NOTE(site) : f.note };
+    // ★ 第2065便: 送った写真として覚える（自動の周が同じ写真を送り直さない）
+    {
+      const { rememberZenkokuPhotosSent, zenkokuPhotoUrls, zenkokuPhotoKey } = await import('@/app/lib/media/zenkokuPhotoSync');
+      await rememberZenkokuPhotosSent(r.svc, r.salonId, items.map((x) => {
+        const th = (ths ?? []).find((t) => Number(t.id) === x.therapistId);
+        return { therapistId: x.therapistId, key: zenkokuPhotoKey(zenkokuPhotoUrls(th ?? {})) };
+      }), new Date().toISOString());
+    }
     return { ok: true, data: { queued: items.length, skipped, ...(f.waiting === true ? { notes: [waitToastNote([pushSlotLabel(site, slot)])] } : {}) } };
   } catch (e) {
     console.error('[conecf] 全国エステランキングへの写真の送り直しを始められなかった', (e as Error).message);
