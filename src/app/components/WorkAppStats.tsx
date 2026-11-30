@@ -53,6 +53,7 @@ export default function WorkAppStats() {
 
   const totalApps = stats.reduce((n, s) => n + s.total, 0);
   const totalNew = stats.reduce((n, s) => n + s.newCount, 0);
+  const total30 = stats.reduce((n, s) => n + s.last30d, 0); // ★ 第2063便: 全体の直近30日
   const zeroCount = stats.filter((s) => s.total === 0).length;
 
   return (
@@ -80,6 +81,7 @@ export default function WorkAppStats() {
       {!loading && !errorMsg && (
         <div className="flex items-center gap-2 flex-wrap mb-3 text-[11px]">
           <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 font-bold">応募合計 {totalApps}件</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-100 font-bold">直近30日 {total30}件</span>
           {totalNew > 0 && (
             <span className="px-2.5 py-1 rounded-full bg-pink-50 text-pink-600 border border-pink-100 font-bold">未対応 {totalNew}件</span>
           )}
