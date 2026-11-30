@@ -215,6 +215,7 @@ export function afterZenkokuPhotoRead(input: Input, ctx: RelayFlowContext): Flow
   const want = Math.min(ZENKOKU_PHOTO_MAX, it.photos.length);
   const dels = want > 0 ? filled.filter((n) => n > want).sort((a, b) => b - a) : [];
   const nz: ZenkokuPhotosCtx = { ...z, at: 0, before: zenkokuPhotoNames(input.body), filled, dels, ng: 0, prof: undefined, profStatus: undefined };
+  let profAudit: FlowAudit | null = null;
   // ★ 第2066便: プロフィール（年齢・身長・サイズ・カップ）が違えば、先に保存する（名前・コメント・SNS は今の値のまま送る）
   if (it.values) {
     const form = readZenkokuEditForm(input.body, it.gid);
@@ -223,11 +224,16 @@ export function afterZenkokuPhotoRead(input: Input, ctx: RelayFlowContext): Flow
       const req = buildZenkokuProfileSave(cookie, it.gid, form.fields, it.values, keys);
       return { kind: 'next', next: { purpose: 'zenkoku_profile_save', method: req.method, url: req.url, headers: req.headers, body: req.body, context: withZ(ctx, cookie, { ...nz, prof: keys.map((k) => PROF_KEYS.find(([x]) => x === k)![1]) }) }, audits: [], note: it.name + 'さんのプロフィール（' + keys.join('・') + '）を保存する' };
     }
+    // ★ 第2067便: 送らなかった理由も残す（のぞみさんで、プロフィールの行が出ず理由が分からなかった）
+    profAudit = form
+      ? audit(ctx, 'ok', it.name + 'さんのプロフィールは全国エステランキングと同じでした（変えていません）', { kind: 'profile', reason: 'same', sent: Object.values(it.values).filter(Boolean).length })
+      : audit(ctx, 'failed', it.name + 'さんのプロフィールを送れませんでした（全国エステランキングの編集フォームを読み取れませんでした）', { kind: 'profile', reason: 'form_unreadable' });
   }
+  const pre = profAudit ? [profAudit] : [];
   if (want === 0) {
-    return nextItem(ctx, cookie, it.values ? [] : [audit(ctx, 'failed', it.name + 'さんはコネックエフに写真が無いため、全国エステランキングの写真は変えていません', { reason: 'no_photos' })], it.values ? 'プロフィールは同じだった' : '写真が無い');
+    return nextItem(ctx, cookie, it.values ? pre : [audit(ctx, 'failed', it.name + 'さんはコネックエフに写真が無いため、全国エステランキングの写真は変えていません', { reason: 'no_photos' })], it.values ? 'プロフィールは同じだった' : '写真が無い');
   }
-  return sendStep(withZ(ctx, cookie, nz), cookie, [], '入っている枠 ' + (filled.join('・') || 'なし'));
+  return sendStep(withZ(ctx, cookie, nz), cookie, pre, '入っている枠 ' + (filled.join('・') || 'なし'));
 }
 
 /** ★ 第2066便: プロフィールを保存した → 写真へ（無ければ確かめへ） */
