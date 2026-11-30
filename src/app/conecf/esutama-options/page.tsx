@@ -26,7 +26,7 @@ const label = (m: number) => (m >= 1440 ? `翌${Math.floor((m - 1440) / 60)}:${S
 const DESC: Record<string, string> = {
   job_now: '「本日体験入店できるお店」をいつも掲載中にします。1時間に1回見て、止まっていたら掲載開始を押します（毎日0時に止まるため）。',
   shop_boost: '「◎今すぐご案内可」を表示し続けます（1回で1時間・1日24回まで。集客BOOSTER 契約で無制限）。押すたびに、出勤時間内のセラピストのご案内状況を「今すぐ」に、出勤時間が終わった方を「受付終了」にします（お店で選んだ「完売」などはそのまま）。',
-  cast_appeal: 'その日の出勤者のうち、最後のアピールがいちばん古い方から、出勤時間内にアピールします（1時間に1回まで）。',
+  cast_appeal: 'その日の出勤者のうち、最後のアピールがいちばん古い方から、出勤時間内にアピールします。「時間帯」は決めた時間の間に1時間に1回、「時刻指定」は入れた時刻に押します（1日10回・毎朝6時に戻ります）。',
   job_appeal: '求人情報・お仕事体験談（残りがある行を両方）を、決めた時刻にアピールします。1日10回・毎朝6時に戻ります。',
 };
 const OUTCOME: Record<string, string> = { already: '掲載中でした（押していません）', ok: '押せました', no_remaining: '残り0回でした', no_cast: '出勤時間内のセラピストがいませんでした', not_ready: '準備中' };
@@ -65,6 +65,8 @@ function OptionCard({ o, onToast, reload, open, onToggle }: { o: ConecfEsutamaOp
   const [endMin, setEnd] = useState(o.endMin);
   const [intervalMin, setInterval] = useState(o.intervalMin);
   const [timesText, setTimesText] = useState(o.timesMin.map(label).join(', '));
+  // ★ 第2069便: セラピストアピールは「時間帯」か「時刻指定」を選ぶ（時刻が入っていれば時刻指定）
+  const [castMode, setCastMode] = useState<'range' | 'times'>(o.key === 'cast_appeal' && o.timesMin.length > 0 ? 'times' : 'range');
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
@@ -75,8 +77,10 @@ function OptionCard({ o, onToast, reload, open, onToggle }: { o: ConecfEsutamaOp
       const v = Number(m[2]) * 60 + Number(m[3]);
       return m[1] || v < 360 ? v + 1440 : v;
     });
-    if (o.key === 'job_appeal' && timesMin.some((v) => !Number.isFinite(v))) { onToast('時刻は「10:04, 20:06」のように入れてください'); return; }
-    const r = await saveConecfEsutamaOption({ key: o.key, auto, startMin, endMin, intervalMin, timesMin });
+    const timed = o.key === 'job_appeal' || (o.key === 'cast_appeal' && castMode === 'times');
+    if (timed && timesMin.some((v) => !Number.isFinite(v))) { setBusy(false); onToast('時刻は「10:04, 20:06」のように入れてください'); return; }
+    if (o.key === 'cast_appeal' && castMode === 'times' && (timesMin.length === 0 || timesMin.length > 10)) { setBusy(false); onToast('押す時刻を1〜10個入れてください'); return; }
+    const r = await saveConecfEsutamaOption({ key: o.key, auto, startMin, endMin, intervalMin, timesMin: o.key === 'cast_appeal' && castMode === 'range' ? [] : timesMin });
     setBusy(false);
     onToast(r.ok ? '保存しました' : r.error);
     if (r.ok) reload();
@@ -107,9 +111,16 @@ function OptionCard({ o, onToast, reload, open, onToggle }: { o: ConecfEsutamaOp
           <label className="flex items-center gap-2 font-bold">
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> 自動で押す
           </label>
-          {o.key === 'job_appeal' ? (
+          {o.key === 'cast_appeal' && (
+            <span className="flex items-center gap-3">
+              <label className="flex items-center gap-1"><input type="radio" checked={castMode === 'range'} onChange={() => setCastMode('range')} />時間帯</label>
+              <label className="flex items-center gap-1"><input type="radio" checked={castMode === 'times'} onChange={() => setCastMode('times')} />時刻指定</label>
+            </span>
+          )}
+          {o.key === 'job_appeal' || (o.key === 'cast_appeal' && castMode === 'times') ? (
             <label className="flex items-center gap-2">押す時刻
-              <input value={timesText} onChange={(e) => setTimesText(e.target.value)} className="w-56 border border-slate-300 px-2 py-1" placeholder="10:04, 20:06, 22:00" />
+              <input value={timesText} onChange={(e) => setTimesText(e.target.value)} className="w-72 border border-slate-300 px-2 py-1" placeholder="10:04, 13:00, 20:06, 翌1:00" />
+              <span className="text-[12px] text-slate-400">10個まで・「, 」で区切る</span>
             </label>
           ) : (
           <span className="flex items-center gap-1">

@@ -96,7 +96,9 @@ export function shouldPressEsutamaOpt(args: {
   if (!ESUTAMA_OPT_READY[key]) return { press: false, reason: 'not_ready' };
   if (args.force === true) return { press: true, reason: 'force' };
   const b = businessMinOf(now);
-  if (key === 'job_appeal') {
+  // ★ 第2069便（オイルクエスト様）: セラピストアピールも、時刻を入れたお店は時刻で押す（入れていなければ今までどおり時間帯＋間隔）
+  const castTimed = key === 'cast_appeal' && Array.isArray(setting.timesMin) && setting.timesMin.length > 0;
+  if (key === 'job_appeal' || castTimed) {
     // ★ 時刻で押す: いちばん近い過去の予定時刻（今日の）より前にしか押せていなければ押す
     const times = (setting.timesMin && setting.timesMin.length > 0 ? setting.timesMin : ESUTAMA_JOB_APPEAL_TIMES).filter((t) => t >= 360 && t < 1800).sort((x, y) => x - y);
     const due = times.filter((t) => t <= b).pop();

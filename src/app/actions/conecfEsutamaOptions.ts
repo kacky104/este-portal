@@ -80,8 +80,10 @@ export async function saveConecfEsutamaOption(input: { key: string; auto: boolea
   const s = { startMin: Number(input.startMin), endMin: Number(input.endMin), intervalMin: Number(input.intervalMin) };
   if (!isValidEsutamaOptSetting(s)) return { ok: false, error: '時間帯か間隔の値が正しくありません' };
   // ★ 求人ワンクリックアピールの時刻（朝6時はじまりの分・1〜10個）
-  const times = key === 'job_appeal' ? [...new Set((input.timesMin ?? []).map(Number))].filter((t) => Number.isInteger(t) && t >= 360 && t < 1800).sort((x, y) => x - y) : null;
+  // ★ 第2069便: セラピストアピールも時刻を入れられる（0個＝時間帯＋間隔で押す・1〜10個＝その時刻に押す）
+  const times = key === 'job_appeal' || key === 'cast_appeal' ? [...new Set((input.timesMin ?? []).map(Number))].filter((t) => Number.isInteger(t) && t >= 360 && t < 1800).sort((x, y) => x - y) : null;
   if (key === 'job_appeal' && (!times || times.length === 0 || times.length > 10)) return { ok: false, error: '押す時刻を1〜10個入れてください' };
+  if (key === 'cast_appeal' && times && times.length > 10) return { ok: false, error: '押す時刻は10個までです' };
   const { data, error } = await r.svc.from('conecf_esutama_options')
     .update({ auto: input.auto === true, start_min: s.startMin, end_min: s.endMin, interval_min: s.intervalMin, ...(times ? { times_min: times } : {}), updated_at: new Date().toISOString() })
     .eq('salon_id', r.salonId).eq('option_key', key).eq('admin_enabled', true).select('option_key');
