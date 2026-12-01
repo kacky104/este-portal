@@ -43,7 +43,7 @@ export type ScheduleSaveInput = { enabled: boolean; startMin: number; endMin: nu
 type SaveResult = { ok: true; data: { perDay: number } } | { ok: false; error: string };
 type RunResult = { ok: true; data?: unknown } | { ok: false; error: string };
 
-export function ScheduleEditor({ s, enabled, onToast, onSaved, name, siteName, heading, defaultQuota, choices, save: saveFn, run: runFn, what = '上位表示', back = { href: '/bump', label: '上位表示設定の一覧へ' }, timesMax = BUMP_TIMES_MAX, verb = '押し', lagNote, quotaNote, extraTab }: {
+export function ScheduleEditor({ s, enabled, onToast, onSaved, name, siteName, heading, defaultQuota, choices, save: saveFn, run: runFn, what = '上位表示', back = { href: '/bump', label: '上位表示設定の一覧へ' }, timesMax = BUMP_TIMES_MAX, verb = '押し', lagNote, quotaNote, extraTab, activeOverride }: {
   s: ConecfBumpSlot; enabled: boolean; onToast: (m: string) => void; onSaved: () => Promise<void>;
   /** 「枠1」「店舗情報」など */ name: string;
   /** 「駅ちか」「エステ魂」 */ siteName: string;
@@ -61,6 +61,8 @@ export function ScheduleEditor({ s, enabled, onToast, onSaved, name, siteName, h
   run?: () => Promise<RunResult>;
   /** ★ 第2049便: 3つ目のタブ（エステ魂の集客アピールの「曜日ごとの時刻指定」）。中身と保存はタブの側が持つ */
   extraTab?: { label: string; content: React.ReactNode };
+  /** ★ 第2070便: いま実際に動いている設定が別のタブのとき（曜日ごとの時刻指定など）。上の表示と、タイマー・時刻指定のタブの注記に使う */
+  activeOverride?: { label: string; note?: string };
 }) {
   const href = useConecfHref();
   const [tab, setTab] = useState<Tab>(s.times ? 'times' : 'timer');
@@ -198,7 +200,7 @@ export function ScheduleEditor({ s, enabled, onToast, onSaved, name, siteName, h
         )}
         {s.enabled ? (
           <span className="inline-flex items-center gap-1 px-2 py-1 text-[16px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />自動更新中（{s.times ? `時刻指定・${s.times.length}回` : `タイマー・${minuteLabel(s.startMin)}〜${minuteLabel(s.endMin)}・${s.intervalMin}分ごと`}）
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />自動更新中（{activeOverride ? activeOverride.label : s.times ? `時刻指定・${s.times.length}回` : `タイマー・${minuteLabel(s.startMin)}〜${minuteLabel(s.endMin)}・${s.intervalMin}分ごと`}）
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 px-2 py-1 text-[16px] font-bold text-slate-500 bg-slate-50 border border-slate-200">
@@ -231,6 +233,7 @@ export function ScheduleEditor({ s, enabled, onToast, onSaved, name, siteName, h
           <div className="bg-white border border-slate-200 px-5 py-3">{extraTab.content}</div>
         ) : (
         <div className="bg-white border border-slate-200 px-5 py-3 space-y-3">
+          {activeOverride?.note && <p className="border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] font-bold text-amber-800">{activeOverride.note}</p>}
           {tab === 'timer' ? (
             <>
               <div className="flex items-center gap-1.5 flex-wrap text-[18px] text-slate-600">

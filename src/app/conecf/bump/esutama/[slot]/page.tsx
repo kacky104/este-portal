@@ -10,7 +10,7 @@ import { ConecfShell } from '../../../ConecfShell';
 import { useConecfHref } from '../../../ConecfBase';
 import { useToast } from '@/app/components/useToast';
 import { getConecfBump, getEsutamaAppealRows, saveEsutamaAppealRow, runEsutamaAppealRowNow, saveEsutamaAppealWeekTimes, type ConecfBumpSlot, type EsutamaAppealRowSlot } from '@/app/actions/conecfBump';
-import { APPEAL_WEEK_KEYS, APPEAL_WEEK_LABEL, APPEAL_WEEK_TIMES_MAX, type AppealWeekKey, type AppealWeekTimes } from '@/lib/esutamaAppealWeek';
+import { APPEAL_WEEK_KEYS, APPEAL_WEEK_LABEL, APPEAL_WEEK_TIMES_MAX, appealBusinessWeekKey, type AppealWeekKey, type AppealWeekTimes } from '@/lib/esutamaAppealWeek';
 import { esutamaAppealRowFromSlug, esutamaAppealRowLabel, ESUTAMA_APPEAL_INTERVAL_CHOICES } from '@/lib/esutamaAppealRows';
 import { ScheduleEditor } from '../../ScheduleEditor';
 import { SITES, SlotCard } from '../../BumpParts';
@@ -55,9 +55,19 @@ function RowBody({ rowKey, enabled, onToast }: { rowKey: string; enabled: boolea
   if (error) return <div className="bg-white border border-slate-200 p-5 text-[16px] text-slate-500">読み込めませんでした（{error}）</div>;
   if (row === undefined) return <div className="bg-white border border-slate-200 p-5 text-[16px] text-slate-400">読み込み中…</div>;
   if (row === null) return <div className="bg-white border border-slate-200 p-5 text-[16px] text-slate-500">見つかりませんでした。<Link href={href('/bump')} className="underline">一覧へ</Link></div>;
+  // ★ 第2070便（オイルクエスト様「どちらで動いているか分からない」）: 曜日ごとの時刻が入っている日は、そちらで押す。上の表示とタブの注記に出す
+  const week = row.weekTimes ?? null;
+  const filledDays = week ? APPEAL_WEEK_KEYS.filter((k) => (week[k]?.length ?? 0) > 0) : [];
+  const todayKey = appealBusinessWeekKey(new Date());
+  const todayN = week?.[todayKey]?.length ?? 0;
+  const activeOverride = filledDays.length === 0 ? undefined : {
+    label: todayN > 0 ? `曜日ごとの時刻指定・今日は${APPEAL_WEEK_LABEL[todayKey]}曜の${todayN}回` : `今日（${APPEAL_WEEK_LABEL[todayKey]}曜）は${row.times ? `時刻指定・${row.times.length}回` : 'タイマー'}`,
+    note: (filledDays.length === APPEAL_WEEK_KEYS.length ? '月〜日すべてに「曜日ごとの時刻指定」が入っているため、このタブの設定は使っていません（毎日「曜日ごとの時刻指定」で押しています）。'
+      : `「曜日ごとの時刻指定」が入っている曜日（${filledDays.map((k) => APPEAL_WEEK_LABEL[k]).join('・')}）は、このタブの設定は使わず、曜日ごとの時刻で押します。`),
+  };
   return (
     <div className="space-y-3">
-    <ScheduleEditor key={[row.enabled, row.startMin, row.endMin, row.intervalMin, (row.times ?? []).join(',')].join('|')}
+    <ScheduleEditor activeOverride={activeOverride} key={[row.enabled, row.startMin, row.endMin, row.intervalMin, (row.times ?? []).join(',')].join('|')}
       s={row} enabled={enabled} onToast={onToast} onSaved={load}
       name={label} siteName="エステ魂" defaultQuota={10} choices={ESUTAMA_APPEAL_INTERVAL_CHOICES}
       heading={<>エステ魂　<span className="text-violet-600">集客アピール（{label}）</span></>}
