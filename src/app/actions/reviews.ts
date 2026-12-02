@@ -7,6 +7,7 @@ import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
 import { syncSalonRating } from '@/app/lib/reviews';
 import { grantFirstReviewPoints } from '@/app/lib/points/server';
 import { REVIEW_BODY_MIN, reviewBodyLength } from '@/lib/points';
+import { notifyAdmin } from '@/app/lib/notifyAdmin';
 
 // 口コミ（therapist_reviews）の Server Actions。
 //
@@ -195,6 +196,33 @@ export async function submitReview(input: SubmitInput): Promise<void> {
     body: text,
   });
   if (error) throw new Error(error.message);
+
+  // ★ 第2074便（カッキーさん）: 口コミが届いたら運営へメールで知らせる（審査待ちに気づけるように）。
+  //   ★ 名前を引くのは service_role（読むだけ）。失敗しても投稿は成功のまま（notifyAdmin は例外を投げない）
+  try {
+    const { data: sal } = await guardSvc.from('salons').select('name').eq('id', salonId).maybeSingle();
+    let thName = '';
+    if (therapistId !== null) {
+      const { data: th } = await guardSvc.from('therapists').select('name').eq('id', therapistId).maybeSingle();
+      thName = String(th?.name ?? '');
+    }
+    const salonName = String(sal?.name ?? `店舗ID ${salonId}`);
+    const target = therapistId === null ? `${salonName}（店舗宛て）` : `${salonName}／${thName || `セラピストID ${therapistId}`}`;
+    const avg = Math.round(((ratingService + ratingTechnique + ratingReception) / 3) * 10) / 10;
+    await notifyAdmin(`【フクエス】口コミが投稿されました（${target}）`, [
+      `対象: ${target}`,
+      `評価: 接客 ${ratingService}／技術 ${ratingTechnique}／受付 ${ratingReception}（平均 ${avg}）`,
+      `来店日: ${visitedOn}`,
+      `投稿者: ${user.email ?? '(メール不明)'}`,
+      '',
+      '─── 本文 ───',
+      text,
+      '',
+      '審査（承認・却下）: https://fukues.com/moderation',
+    ]);
+  } catch (e) {
+    console.error('submitReview: 運営への通知で落ちた（投稿は済んでいる）', e instanceof Error ? e.message : 'unknown');
+  }
 
   // 承認前は公開ページに出ないが、整合のため両ページを revalidate。
   revalidateTherapist();
