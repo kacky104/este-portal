@@ -219,13 +219,13 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
           </div>
         </div>
 
-        {/* 登録URL（★ 本人がメールかIDかを選んで登録する） */}
+        {/* 登録URL（★ 本人がメールアドレスで登録する） */}
         {st.status !== 'linked' && (
           <div className={ROW}>
             <div className={TH}>登録URL</div>
             <div className={`${TD} space-y-1`}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12.5px] text-slate-500">QRコード・URLをLINEで送ると、本人がメールかIDで登録します。</span>
+                <span className="text-[12.5px] text-slate-500">QRコード・URLをLINEで送ると、本人がメールアドレスで登録します。</span>
                 <CastInviteLinkButton therapistId={therapistId} salonId={salonId} onToast={onToast} tone={tone} onClosed={() => { void load(); onAutoClosed?.(); }}
                   therapistName={therapistName}
                   defaultOpen={autoOpenLink && st.status === 'none'}

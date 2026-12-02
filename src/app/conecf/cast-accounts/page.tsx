@@ -81,7 +81,7 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
             </button>
           ))}
         </div>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・IDで探す"
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・メールで探す"
           className="h-10 w-full border border-slate-300 bg-white px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-indigo-200 sm:ml-auto sm:w-60" />
       </div>
 
@@ -100,7 +100,7 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
                   : <div className="flex h-full items-center justify-center text-[12px] text-slate-400">写真なし</div>}
               </div>
               <p className="mt-1 truncate text-center text-[11px] text-slate-500">
-                {r.status === 'linked' ? (r.isIdAccount ? `ID：${r.loginId}` : 'メールで登録') : r.isActive ? ' ' : '非公開'}
+                {r.status === 'linked' && r.isIdAccount ? `ID：${r.loginId}` : r.isActive ? ' ' : '非公開'}
               </p>
               <p className={`mt-1 py-1 text-center text-[12.5px] font-bold ${BADGE[r.status].cls}`}>{BADGE[r.status].label}</p>
             </button>

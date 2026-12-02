@@ -60,10 +60,10 @@ function CastLoginInner() {
     e.preventDefault();
     setError('');
     setNotCast(false);
-    if (!email || !password) { setError('メールアドレス（またはID）とパスワードを入力してください。'); return; }
+    if (!email || !password) { setError('メールアドレスとパスワードを入力してください。'); return; }
     setLoading(true);
     try {
-      // ★ 第2079便: @ が無ければ ID として（ID@cast-id.fukues.com で）ログイン
+      // ★ 第2079便: @ が無ければ ID として（ID@cast-id.fukues.com で）ログイン。★ 第2086便で「IDで登録」はやめたが、作られたIDのアカウント用に残す
       const res = await signInWithEmail(toCastLoginEmail(email), password);
       if (!res.ok) { setError(res.error ?? 'ログインに失敗しました。'); return; }
       const claim = await claimCastTherapist();
@@ -131,7 +131,7 @@ function CastLoginInner() {
                 </p>
               )}
               <div>
-                <label htmlFor="cast-login-email" className="block text-sm font-medium text-slate-700 mb-1.5">メールアドレス または ID</label>
+                <label htmlFor="cast-login-email" className="block text-sm font-medium text-slate-700 mb-1.5">メールアドレス</label>
                 <input
                   id="cast-login-email"
                   type="text"
@@ -144,7 +144,7 @@ function CastLoginInner() {
                   onChange={e => setEmail(e.target.value)}
                   required
                   disabled={loading}
-                  placeholder="メールアドレス または ID"
+                  placeholder="cast@example.com"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:border-transparent transition"
                 />
               </div>
@@ -186,7 +186,6 @@ function CastLoginInner() {
                   パスワードをお忘れの方はこちら →
                 </Link>
               </p>
-              <p className="text-[11px] text-slate-400">IDで登録した方は、お店にパスワードの決め直しを頼んでください。</p>
             </div>
           </>
         )}
