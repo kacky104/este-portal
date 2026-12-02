@@ -51,28 +51,38 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
   if (!rows) return <p className="text-[14px] text-slate-400">読み込み中…</p>;
 
   const linked = rows.filter((r) => r.status === 'linked').length;
-  const FB = (k: Filter, label: string) => (
-    <button type="button" onClick={() => setFilter(k)}
-      className={`h-9 px-4 text-[13px] font-bold border ${filter === k ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}`}>
-      {label}
-    </button>
-  );
+  const pct = rows.length ? Math.round((linked / rows.length) * 100) : 0;
+  // ★ 第2084便（カッキーさん）: SP で上が散らかっていた → 説明は1行・数は帯・切り替えは3つ並びのつまみ・検索は1行
+  const TABS: Array<[Filter, string, number]> = [
+    ['all', 'すべて', rows.length],
+    ['none', '未登録', rows.length - linked],
+    ['linked', '登録済み', linked],
+  ];
 
   return (
-    <div className="space-y-4">
-      <p className="text-[13.5px] text-slate-500">
-        セラピストページを登録しているかの一覧です。写真を押すと、ログインID・セラピストページへの入口・登録用のQRコードが出ます。
-      </p>
+    <div className="space-y-3">
+      <div className="border border-slate-200 bg-white px-4 py-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-[13px] font-bold text-slate-600">登録済み</p>
+          <p className="text-[13px] text-slate-500"><b className="text-[22px] text-indigo-700">{linked}</b> / {rows.length}名（{pct}%）</p>
+        </div>
+        <div className="mt-2 h-1.5 w-full bg-slate-100">
+          <div className="h-full bg-indigo-600" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-2 text-[12px] leading-relaxed text-slate-400">写真を押すと、ログインID・セラピストページ・登録用のQRコードが出ます。</p>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="h-9 inline-flex items-center px-3 bg-indigo-50 text-[13px] font-bold text-indigo-800">
-          登録済み <b className="mx-1 text-[16px]">{linked}</b> / {rows.length}名
-        </span>
-        {FB('all', 'すべて')}
-        {FB('none', '未登録のみ')}
-        {FB('linked', '登録済みのみ')}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="grid grid-cols-3 border border-slate-300 bg-white sm:w-[22rem]">
+          {TABS.map(([k, label, n]) => (
+            <button key={k} type="button" onClick={() => setFilter(k)}
+              className={`h-10 text-[13px] font-bold border-l first:border-l-0 border-slate-300 ${filter === k ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+              {label}<span className={`ml-1 text-[11.5px] ${filter === k ? 'text-indigo-100' : 'text-slate-400'}`}>{n}</span>
+            </button>
+          ))}
+        </div>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・IDで探す"
-          className="ml-auto h-9 w-full sm:w-56 border border-slate-300 bg-white px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+          className="h-10 w-full border border-slate-300 bg-white px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-indigo-200 sm:ml-auto sm:w-60" />
       </div>
 
       {shown.length === 0 ? (
