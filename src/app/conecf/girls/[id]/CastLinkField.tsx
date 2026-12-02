@@ -203,14 +203,18 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[12.5px] text-slate-500">表示しません（忘れたときは決め直します）</span>
+                  <span className="font-mono tracking-widest text-slate-500">●●●●●●●●</span>
+                  <span className="text-[12px] text-slate-400">（忘れたときは決め直します）</span>
                   <button type="button" disabled={busy} onClick={() => void onResetPw()} className={`${BTN} ml-auto ${T.secondary}`}>
                     パスワードを決め直す
                   </button>
                 </div>
               )
             ) : (
-              <span className="text-[12.5px] text-slate-500">表示しません（メールで登録した方は、ご本人がログイン画面の「パスワードを忘れた方」から決め直せます）</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-mono tracking-widest text-slate-500">●●●●●●●●</span>
+                <span className="text-[12px] text-slate-400">（メールで登録した方は、ご本人がログイン画面の「パスワードを忘れた方」から決め直せます）</span>
+              </span>
             )}
           </div>
         </div>

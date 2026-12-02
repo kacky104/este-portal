@@ -664,3 +664,38 @@ export async function resetCastIdPassword(input: { therapistId: string; salonId:
   if (error) return { ok: false, error: `パスワードを決め直せませんでした: ${error.message}` };
   return { ok: true, loginId: email.slice(0, email.lastIndexOf('@')), password };
 }
+
+/**
+ * ★ 第2081便（カッキーさん・コネクト様）: 「セラピストページ登録状況」（駅ちかの女の子マイページ一覧のような画面）用の名簿。
+ * - その店のセラピスト全員と、登録の状態・ログインID（IDの方は ID、メールの方はメールアドレス。招待中は送った先）。
+ * - ★ パスワードは返さない（保存していない）。オーナー（または管理者）だけ。読むだけ。
+ */
+export async function getSalonCastAccounts(input: { salonId: number }): Promise<
+  | { ok: true; rows: Array<{ id: string; name: string; imageUrl: string | null; isActive: boolean; status: 'linked' | 'invited' | 'none'; loginId: string | null; isIdAccount: boolean }> }
+  | { ok: false; error: string }
+> {
+  const auth = await assertOwner(input.salonId);
+  if ('error' in auth) return { ok: false, error: auth.error };
+  const svc = createServiceClient();
+  const { data, error } = await svc
+    .from('therapists')
+    .select('id, name, profile_image_url, profile_images, is_active, user_id, invited_email')
+    .eq('salon_id', input.salonId);
+  if (error) return { ok: false, error: error.message };
+  const rows = (data ?? []).map((t) => {
+    const imgs = Array.isArray(t.profile_images) ? (t.profile_images as unknown[]).filter((x): x is string => typeof x === 'string' && x !== '') : [];
+    const email = ((t.invited_email as string | null) ?? '').trim() || null;
+    const status: 'linked' | 'invited' | 'none' = t.user_id ? 'linked' : email ? 'invited' : 'none';
+    const isIdAccount = isCastIdEmail(email);
+    return {
+      id: String(t.id),
+      name: (t.name as string | null) ?? '',
+      imageUrl: imgs[0] ?? ((t.profile_image_url as string | null) || null),
+      isActive: t.is_active !== false,
+      status,
+      loginId: email ? (isIdAccount ? email.slice(0, email.lastIndexOf('@')) : email) : null,
+      isIdAccount,
+    };
+  });
+  return { ok: true, rows };
+}

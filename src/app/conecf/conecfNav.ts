@@ -4,7 +4,7 @@
 
 export type ConecfNavKey =
   | 'home' | 'sites' | 'autoHub'
-  | 'girls' | 'girlsSync' | 'girlsSort' | 'placeholder'
+  | 'girls' | 'girlsSync' | 'castAccounts' | 'girlsSort' | 'placeholder'
   | 'schedule' | 'scheduleSync' | 'shift'
   | 'now'
   | 'diary' | 'news' | 'bump' | 'esutamaOpt' | 'zenkokuOpt' | 'ekiMovie' | 'ekiMagazine' | 'ekiRankImg' | 'announce' | 'workNews' | 'cocoa' | 'vanillaBlog' | 'job109Bump'
@@ -27,6 +27,8 @@ export const CONECF_NAV: readonly ConecfNavItem[] = [
   { key: 'bump',         label: '上位表示設定',           href: '/bump' },
   { key: 'girls',        label: 'セラピスト一覧（新規登録など）', href: '/girls',         group: 'セラピスト' },
   { key: 'girlsSync',    label: 'セラピスト登録状況一覧', href: '/girls/sync' },
+  // ★ 第2081便（カッキーさん・コネクト様）: セラピストページを誰が登録しているか（駅ちかの女の子マイページ一覧のような画面）
+  { key: 'castAccounts', label: 'セラピストページ登録状況', href: '/cast-accounts', dense: true },
   // ★★ 第462便: 「今すぐ」の見出しはやめて、出勤のまとまりに入れた（★ 1項目だけの見出しは、並びを長くするだけ）
   // ★ 第1874便（カッキーさん）: 並び替えの上へ移した
   { key: 'now',          label: '今すぐ／即ヒメ／即セラ設定', href: '/now',           dense: true },
