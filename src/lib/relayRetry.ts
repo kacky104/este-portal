@@ -54,6 +54,8 @@ export const RETRY_SAFE_PURPOSES: readonly string[] = [
   'ekirank_read', 'ekirank_verify',  // ★ 第1846便
   // ★ 第1903便: バニラ。ログインと読むだけの段。確認画面（vanilla_blog_confirm）はまだ載らない（画像を仮置きするだけ）
   'vanilla_login', 'vanilla_top', 'vanilla_blog_form', 'vanilla_blog_confirm', 'vanilla_blog_list',
+  // ★ 第2073便: はじめての風俗アルバイト。ログインと、上位表示の画面を読むだけの段
+  'job109_login', 'job109_boost_read', 'job109_boost_verify',
   // ── 疎通確認 ──
   'selftest',
 ];
@@ -94,6 +96,7 @@ export const NO_RETRY_PURPOSES: readonly string[] = [
   'cocomov_post', 'cocomov_delete',  // ★ 第1917便: ココアの記事が1件増える・消える（送り直さない）
   'ekirank_set',  // ★ 第1846便: 店舗メイン／ランキングの子が変わる（送り直さない）
   'vanilla_blog_post', 'vanilla_blog_delete',  // ★ 第1903便: 店長ブログが1本増える・1本消える（送り直さない）
+  'job109_boost_push',  // ★ 第2073便: はじめての風俗アルバイトの上位表示（回数が1つ減る・送り直さない）
   'zenkoku_news_set', 'zenkoku_rec_set',  // ★ 第1831便: ニュースが1件増える・おすすめの月の回数が減る（送り直さない）
 ];
 

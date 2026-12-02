@@ -60,6 +60,13 @@ export default function ConecfAutoHubPage() {
         { href: '/vanilla-blog', label: '店長ブログ', note: '求人サイト「バニラ」の店長ブログを、決めた時刻に順番に投稿（前の記事は消す）', on: st?.vanillaBlogNav ?? false },
       ],
     },
+    {
+      site: 'はじめての風俗アルバイト',
+      items: [
+        // ★ 第2073便
+        { href: '/job109-bump', label: '上位表示', note: '求人サイト「はじめての風俗アルバイト」の上位表示ボタンを、決めた時刻に押す（その日の残りがあるときだけ）', on: st?.job109BumpNav ?? false },
+      ],
+    },
   ];
   const shown = groups.map((g) => ({ ...g, items: g.items.filter((i) => i.on) })).filter((g) => g.items.length > 0);
   return (

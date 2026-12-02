@@ -151,6 +151,8 @@ export type RelayPurpose =
   | 'ekirank_read' | 'ekirank_set' | 'ekirank_verify'
   // ★ 第1903便: バニラ。★ vanilla_blog_post / vanilla_blog_delete だけが相手を書き換える（送り直さない）
   | 'vanilla_login' | 'vanilla_top' | 'vanilla_blog_form' | 'vanilla_blog_confirm' | 'vanilla_blog_post' | 'vanilla_blog_list' | 'vanilla_blog_delete'
+  // ★ 第2073便: はじめての風俗アルバイト。★ job109_boost_push だけが相手を書き換える（送り直さない）
+  | 'job109_login' | 'job109_boost_read' | 'job109_boost_push' | 'job109_boost_verify'
   | 'selftest';
 
 export type LeasedJob = {

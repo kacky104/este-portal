@@ -16,7 +16,8 @@
 //   ★ 'news' … 新着情報（駅ちかの「ニュース編集」5枠・第188便・2026-09-06）。
 //     ★★ 呼び方は【新着情報】。★ フクエス自身の「お知らせ」タブ（駅ちかへは送らない）と混ぜないため。
 //   ★ 'blog' … 店長ブログ（バニラ・第1903便）
-export type MediaCapability = 'work' | 'therapist' | 'diary' | 'sokuhime' | 'sokusera' | 'news' | 'blog';
+//   ★ 'boost' … 上位表示ボタン（はじめての風俗アルバイト・第2073便）
+export type MediaCapability = 'work' | 'therapist' | 'diary' | 'sokuhime' | 'sokusera' | 'news' | 'blog' | 'boost';
 
 export type MediaSite = {
   provider: string;
@@ -321,6 +322,26 @@ export const MEDIA_SITES: readonly MediaSite[] = [
     idLabel: '',
     idHint: '',
   },
+  {
+    provider: 'job109',
+    name: 'はじめての風俗アルバイト',
+    // ★★ 2026-12-02（第2073便）: 求人サイト。押すのは上位表示ボタンだけ（コネックエフの「はじ風 上位表示」の画面で時刻を決める）。
+    //   ★ 出勤・セラピストの連携は無い。★ 連携の向き（salon_import_sources）も作らない（mediaCredentials.ensureSendOnlySource で飛ばす）
+    can: ['boost'],
+    slots: 1,
+    readable: false,
+    accepting: true,
+    notYet: '',
+    notYetKind: '',
+    stageNote: '押すのは上位表示ボタンです（時刻は「はじ風 上位表示」で決めます）。',
+    // ★ 実測（2026-12-02）: ログインは「メールアドレス」と「パスワード」の2つだけ。店舗IDは無い
+    loginIdLabel: 'メールアドレス',
+    diaryAddressSource: 'none',
+    diaryPostMethod: 'none',
+    needsShopId: false,
+    idLabel: '',
+    idHint: '',
+  },
 ];
 
 const CAPABILITY_LABEL: Record<string, string> = {
@@ -331,6 +352,7 @@ const CAPABILITY_LABEL: Record<string, string> = {
   sokusera: '即セラ',
   news: '新着情報',   // ★ 第188便。★ 「お知らせ」と書かない（フクエスのお知らせタブと混ざる）
   blog: '店長ブログ',   // ★ 第1903便（バニラ）
+  boost: '上位表示',    // ★ 第2073便（はじめての風俗アルバイト）
 };
 
 /** ★ 知らない種別は空文字。★ 「その他」と書かない（何が送れるか分からないものを送れると見せない） */
@@ -355,6 +377,7 @@ const SITE_MARK: Record<string, string> = {
   esulove: 'ラ',
   esran: '全',
   vanilla: 'バ',
+  job109: 'は',
 };
 export function siteMark(provider: string, label: string): string {
   return SITE_MARK[provider] ?? (typeof label === 'string' ? label.slice(0, 1) : '') ?? '';

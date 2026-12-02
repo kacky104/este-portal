@@ -79,7 +79,8 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 //   ★ 2026-09-02（第109便）でエステ魂（esutama）を追加。★ 画面の accepting は実弾で確かめてから開ける。
 //   ★ 2026-11-07（第1772便）で全国エステランキング（zenkoku）を追加（DB の CHECK は 20261107_import_sources_zenkoku.sql）。
 //   ★ 2026-11-10（第1903便）でバニラ（vanilla）を追加。★ 店長ブログだけ。連携の向き（salon_import_sources）は作らない（下の ensureSendOnlySource）
-const PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla'];
+//   ★ 2026-12-02（第2073便）ではじめての風俗アルバイト（job109）を追加。★ 上位表示ボタンだけ。連携の向きは作らない（ensureSendOnlySource）
+const PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109'];
 
 /** その店舗を操作してよいか（オーナー本人・運営）。 */
 async function assertSalonOwner(salonId: number): Promise<Result<{ userId: string; /** ★ 第1399便: 持ち主本人か（運営がほかの人の店を触っているときは false） */ isOwner: boolean }>> {

@@ -12,6 +12,7 @@ import { adminGetEkichikaMovies, adminSetEkichikaMovies } from '@/app/actions/co
 import { adminGetEkichikaMagazines, adminSetEkichikaMagazines } from '@/app/actions/conecfEkichikaMagazines';
 import { adminGetEkichikaRankImages, adminSetEkichikaRankImages } from '@/app/actions/conecfEkichikaRankImages';
 import { adminGetVanillaBlog, adminSetVanillaBlog } from '@/app/actions/conecfVanillaBlog';
+import { adminGetJob109Bump, adminSetJob109Bump } from '@/app/actions/conecfJob109Bump';
 
 type SalonOption = { id: number; name: string };
 const KEYS: Array<[string, string]> = [['shop_boost', '集客ブースト'], ['cast_appeal', 'セラピストアピール'], ['job_appeal', '求人ワンクリックアピール'], ['job_now', '本日体験入店']];
@@ -31,6 +32,7 @@ export default function EsutamaOptionsAdmin({ allSalons, onToast }: { allSalons:
   const [magEnabled, setMagEnabled] = useState(false);
   const [rankImgEnabled, setRankImgEnabled] = useState(false);
   const [vanillaEnabled, setVanillaEnabled] = useState(false);
+  const [job109Enabled, setJob109Enabled] = useState(false);
   const [noteEnabled, setNoteEnabled] = useState(false);
   const [noteReady, setNoteReady] = useState(true);
 
@@ -60,6 +62,11 @@ export default function EsutamaOptionsAdmin({ allSalons, onToast }: { allSalons:
     adminGetEkichikaRankImages(salonId).then((r) => {
       if (!alive) return;
       if (r.ok) setRankImgEnabled(r.data.enabled); else onToast(r.error);
+    });
+    // ★ 第2073便: はじめての風俗アルバイトの上位表示（conecf_job109_bump）
+    adminGetJob109Bump(salonId).then((r) => {
+      if (!alive) return;
+      if (r.ok) setJob109Enabled(r.data.enabled); else onToast(r.error);
     });
     // ★ 第1903便: バニラ店長ブログ（conecf_vanilla_blog）
     adminGetVanillaBlog(salonId).then((r) => {
@@ -138,6 +145,10 @@ export default function EsutamaOptionsAdmin({ allSalons, onToast }: { allSalons:
           <label className="flex items-center gap-3 px-3 py-2">
             <input type="checkbox" disabled={busy} checked={vanillaEnabled} onChange={async (e) => { const on = e.target.checked; setBusy(true); const r = await adminSetVanillaBlog({ salonId, enabled: on }); setBusy(false); if (!r.ok) { onToast(r.error); return; } setVanillaEnabled(on); onToast(on ? 'ON にしました' : 'OFF にしました（その店の自動も止めました）'); }} />
             <span className="font-bold">バニラ：店長ブログ</span>
+          </label>
+          <label className="flex items-center gap-3 px-3 py-2">
+            <input type="checkbox" disabled={busy} checked={job109Enabled} onChange={async (e) => { const on = e.target.checked; setBusy(true); const r = await adminSetJob109Bump({ salonId, enabled: on }); setBusy(false); if (!r.ok) { onToast(r.error); return; } setJob109Enabled(on); onToast(on ? 'ON にしました' : 'OFF にしました（その店の自動も止めました）'); }} />
+            <span className="font-bold">はじめての風俗アルバイト：上位表示</span>
           </label>
           <label className="flex items-center gap-3 px-3 py-2">
             <input type="checkbox" disabled={busy || !noteReady} checked={noteEnabled} onChange={async (e) => { const on = e.target.checked; setBusy(true); const r = await adminSetEsutamaNote({ salonId, enabled: on }); setBusy(false); if (!r.ok) { onToast(r.error); return; } setNoteEnabled(on); onToast(on ? 'ON にしました' : 'OFF にしました（その店の自動も止めました）'); }} />

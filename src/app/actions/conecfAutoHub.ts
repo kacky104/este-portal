@@ -26,7 +26,7 @@ export async function getConecfAutoActive(): Promise<Record<string, boolean>> {
     any(svc.from('work_news').select('id').eq('salon_id', sid).eq('auto_rotate', true).eq('is_published', true).limit(1)),
     any(svc.from('salon_jobs').select('salon_id').eq('salon_id', sid).limit(1)),
   ]);
-  const [news, rank, movie, mag, cocoaBlog, cocoaMovie, esuOpt, esuPost, zenkoku, vanilla] = await Promise.all([
+  const [news, rank, movie, mag, cocoaBlog, cocoaMovie, esuOpt, esuPost, zenkoku, vanilla, job109] = await Promise.all([
     any(svc.from('salon_article_templates').select('id').eq('salon_id', sid).eq('is_active', true).limit(1)),
     any(svc.from('conecf_ekichika_rankimgs').select('slot').eq('salon_id', sid).eq('admin_enabled', true).eq('auto', true).limit(1)),
     any(svc.from('conecf_ekichika_movies').select('slot').eq('salon_id', sid).eq('admin_enabled', true).eq('auto', true).limit(1)),
@@ -37,10 +37,11 @@ export async function getConecfAutoActive(): Promise<Record<string, boolean>> {
     any(svc.from('conecf_esutama_posts').select('post_key').eq('salon_id', sid).eq('admin_enabled', true).eq('auto', true).limit(1)),
     any(svc.from('conecf_zenkoku_options').select('option_key').eq('salon_id', sid).eq('admin_enabled', true).eq('auto', true).limit(1)),
     any(svc.from('conecf_vanilla_blog').select('salon_id').eq('salon_id', sid).eq('admin_enabled', true).eq('auto', true).limit(1)),
+    any(svc.from('conecf_job109_bump').select('salon_id').eq('salon_id', sid).eq('admin_enabled', true).eq('auto', true).limit(1)),
   ]);
   return {
     '/announce': announce, '/work-news': workNews && hasJob, 'has:/work-news': hasJob,
     '/news': news, '/ekichika-rankimgs': rank, '/ekichika-movies': movie, '/ekichika-magazines': mag,
-    '/cocoa': cocoaBlog || cocoaMovie, '/esutama-options': esuOpt || esuPost, '/zenkoku-options': zenkoku, '/vanilla-blog': vanilla,
+    '/cocoa': cocoaBlog || cocoaMovie, '/esutama-options': esuOpt || esuPost, '/zenkoku-options': zenkoku, '/vanilla-blog': vanilla, '/job109-bump': job109,
   };
 }

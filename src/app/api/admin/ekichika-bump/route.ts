@@ -12,6 +12,7 @@ import { normalizeCocoaMovieSchedule, shouldPostCocoaMovie } from '@/lib/cocoaMo
 import { normalizeRankImagePairs, normalizeRankImageInterval, shouldRotateRankImage } from '@/lib/ekichikaRankImage';
 import { shouldRunZenkokuOpt, normalizeNewsItems, normalizeRecItems, newsItemProblem } from '@/lib/zenkokuOption';
 import { shouldRunVanillaBlog, normalizeVanillaBlogItems, pickVanillaBlogItem } from '@/lib/vanillaBlog';
+import { shouldRunJob109Bump } from '@/lib/job109Bump';
 import { normalizeEsutamaNoteItems, pickEsutamaNoteItem } from '@/lib/esutamaNote';
 import { normalizeAppealWeekTimes, appealTimesForNow, type AppealWeekTimes } from '@/lib/esutamaAppealWeek';
 // ★ 第1958便: 「印を書く → 流れを始める → 始められなかったら印を戻す」の手順はここ1か所（前は12か所に同じ形を書いていた）
@@ -444,6 +445,36 @@ export async function POST(req: Request) {
           start: () => startRelayFlow({
             salonId: sid, provider: 'vanilla', slot: 1, intent: 'bump_auto', actor: 'cron:vanilla-blog',
             vanillaBlog: { item: pick.item, index: pick.index, deleteOld: o.delete_old !== false, prevId: (o.last_blog_id as string | null) ?? null },
+          }),
+        }));
+      }
+    }
+  }
+
+  // ★★ 第2073便: はじめての風俗アルバイトの上位表示ボタン（ベンリーから移す・コネクト様）。★ crontab はそのまま（この周に入れた）
+  //   ★ 見るのは、運営が ON（admin_enabled）にして、店舗様が自動を入れた（auto）行だけ。★ 表が無い（SQL 未適用）ときは黙って飛ばす
+  //   ★ 残り回数は流れの中で相手の画面を読んで確かめる（0回なら押さない）
+  {
+    const jb = await svc.from('conecf_job109_bump')
+      .select('salon_id, times_min, read_at, last_at, salons!inner(conecf_enabled_at)')
+      .eq('admin_enabled', true).eq('auto', true)
+      .not('salons.conecf_enabled_at', 'is', null);
+    if (!jb.error) {
+      for (const o of jb.data ?? []) {
+        const sid = Number(o.salon_id);
+        const base = { salonId: sid, provider: 'job109:bump', slot: 1 };
+        const judge = shouldRunJob109Bump({
+          now, timesMin: Array.isArray(o.times_min) ? (o.times_min as number[]).map(Number) : [],
+          state: { lastAt: (o.last_at as string | null) ?? null, readAt: (o.read_at as string | null) ?? null },
+        });
+        if (!judge.run || !apply) { results.push({ ...base, reason: judge.reason }); continue; }
+        results.push(await runMarked({
+          tag: 'job109-bump', base, undoOn: 'any',
+          mark: async () => await svc.from('conecf_job109_bump').update({ read_at: now.toISOString() }).eq('salon_id', sid),
+          undo: async () => { await svc.from('conecf_job109_bump').update({ read_at: (o.read_at as string | null) ?? null }).eq('salon_id', sid); },
+          start: () => startRelayFlow({
+            salonId: sid, provider: 'job109', slot: 1, intent: 'bump_auto', actor: 'cron:job109-bump',
+            job109Bump: {},
           }),
         }));
       }

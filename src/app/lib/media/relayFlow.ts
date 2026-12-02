@@ -120,6 +120,7 @@ import type { EsuloveTherapistRow } from '@/lib/esuloveTherapistParse';
 // ★ 第1769便: 全国エステランキング
 import { buildZenkokuLoginPageRequest, buildZenkokuLoginRequest } from '@/lib/zenkokuRequests';
 import { buildVanillaLoginRequest } from '@/lib/vanillaBlog';
+import { buildJob109LoginRequest } from '@/lib/job109Bump';
 import { zenkokuFirstDayRequest, ZENKOKU_WINDOW_DAYS, ZENKOKU_WRITE_ENABLED } from '@/lib/zenkokuFlow';
 import { toZenkokuRange, type ZenkokuLoginForm, type ZenkokuGirl } from '@/lib/zenkokuParse';
 import { normalizeName as normalizeMediaName } from '@/lib/mediaMatch';
@@ -133,7 +134,8 @@ import { normalizeName as normalizeMediaName } from '@/lib/mediaMatch';
 // ★ 2026-09-02（第109便）でエステ魂を追加。★ ログイン → 名簿 → 出勤表（人ごと）→ 保存 → 照合。
 // ★ 2026-11-07（第1769便）で全国エステランキングを追加。★ ログイン → セラピスト一覧 → 日ごとの出勤（7日）。書き込みは zenkokuFlow.ZENKOKU_WRITE_ENABLED が開けるまで読むだけ
 // ★ 2026-11-10（第1903便）でバニラを追加。★ ログイン → 管理画面トップ（接続テスト）／店長ブログの投稿だけ
-const SUPPORTED_PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla'] as const;
+// ★ 2026-12-02（第2073便）ではじめての風俗アルバイト（job109）を追加。★ ログイン → 上位表示の画面（接続テスト）／上位表示ボタンだけ
+const SUPPORTED_PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109'] as const;
 
 /**
  * 媒体ごとの「最初の段」。
@@ -143,7 +145,12 @@ const SUPPORTED_PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanil
 function firstStep(
   provider: string,
   cred: { shopId: string; loginId: string; password: string },
-): { purpose: 'login' | 'esulove_login' | 'esutama_login_page' | 'zenkoku_login_page' | 'vanilla_login'; method: 'GET' | 'POST'; url: string; headers: Record<string, string>; body: string } {
+): { purpose: 'login' | 'esulove_login' | 'esutama_login_page' | 'zenkoku_login_page' | 'vanilla_login' | 'job109_login'; method: 'GET' | 'POST'; url: string; headers: Record<string, string>; body: string } {
+  if (provider === 'job109') {
+    // ★ 第2073便: はじめての風俗アルバイトのログインはメールアドレスとパスワードだけ（隠し値なし）。いきなり POST する
+    const r = buildJob109LoginRequest({ loginId: cred.loginId, password: cred.password });
+    return { purpose: 'job109_login', method: 'POST', url: r.url, headers: r.headers, body: r.body };
+  }
   if (provider === 'vanilla') {
     // ★ 第1903便: バニラのログインは ID とパスワードだけ（隠し値なし）。いきなり POST する（エステラブと同じ）
     const r = buildVanillaLoginRequest({ loginId: cred.loginId, password: cred.password });
@@ -461,6 +468,8 @@ export async function startRelayFlow(params: {
   zenkokuOpt?: { key: 'news' | 'recommend'; force?: boolean; item?: { title: string; body: string; image: string | null }; items?: Array<{ name: string }>; nextIndex?: number };
   /** ★ 第1903便: バニラの店長ブログ（intent は bump_auto / bump_push・provider='vanilla'）。★ 結果は conecf_vanilla_blog に書く */
   vanillaBlog?: { item: { title: string; body: string; image: string | null }; index: number; deleteOld: boolean; prevId: string | null; force?: boolean };
+  /** ★ 第2073便: はじめての風俗アルバイトの上位表示ボタン（intent は bump_auto / bump_push・provider='job109'）。★ 結果は conecf_job109_bump に書く */
+  job109Bump?: { force?: boolean };
   /** ★ 第1557便: intent='sort_push' のとき。コネックエフの並び（上から順の、そのサイトの番号） */
   sort?: { want: string[] };
 }): Promise<StartFlowResult> {
@@ -781,6 +790,8 @@ export async function startRelayFlow(params: {
     ...(params.ekichikaRankImage ? { ekichikaRankImage: { index: params.ekichikaRankImage.index, nextIndex: params.ekichikaRankImage.nextIndex, main: params.ekichikaRankImage.main, ranking: params.ekichikaRankImage.ranking } } : {}),
     ...(params.zenkokuOpt ? { zenkokuOpt: { key: params.zenkokuOpt.key, ...(params.zenkokuOpt.force === true ? { force: true } : {}), ...(params.zenkokuOpt.item ? { item: { title: params.zenkokuOpt.item.title, body: params.zenkokuOpt.item.body, image: params.zenkokuOpt.item.image ?? null } } : {}), ...(params.zenkokuOpt.items ? { items: params.zenkokuOpt.items.map((x) => ({ name: x.name })) } : {}), nextIndex: Number(params.zenkokuOpt.nextIndex ?? 0) } } : {}),
     // ★ 第1903便: バニラの店長ブログ。★ 渡されたときだけ入れる
+    // ★ 第2073便: はじめての風俗アルバイトの上位表示。★ 渡されたときだけ入れる
+    ...(params.job109Bump ? { job109Bump: { ...(params.job109Bump.force === true ? { force: true } : {}) } } : {}),
     ...(params.vanillaBlog ? { vanillaBlog: { item: { title: params.vanillaBlog.item.title, body: params.vanillaBlog.item.body, image: params.vanillaBlog.item.image ?? null }, index: Number(params.vanillaBlog.index) || 0, deleteOld: params.vanillaBlog.deleteOld === true, prevId: params.vanillaBlog.prevId ?? null, ...(params.vanillaBlog.force === true ? { force: true } : {}) } } : {}),
     // ★ 第1811便: エステ魂の投稿。★ 渡されたときだけ入れる
     ...(params.esutamaPost ? { esutamaPost: { key: params.esutamaPost.key, title: params.esutamaPost.title, body: params.esutamaPost.body, ...(params.esutamaPost.force === true ? { force: true } : {}), ...(params.esutamaPost.image ? { image: { path: params.esutamaPost.image.path, index: params.esutamaPost.image.index } } : {}), ...(params.esutamaPost.images && params.esutamaPost.images.length > 0 ? { images: params.esutamaPost.images.map((x) => ({ path: x.path, index: x.index })) } : {}) } } : {}),
@@ -842,10 +853,13 @@ export async function startRelayFlow(params: {
   if (params.vanillaBlog && params.provider !== 'vanilla') {
     throw new Error('vanillaBlog はバニラだけ');
   }
+  if (params.job109Bump && params.provider !== 'job109') {
+    throw new Error('job109Bump ははじめての風俗アルバイトだけ');
+  }
   if (params.zenkokuWait && params.provider !== 'zenkoku') {
     throw new Error('zenkokuWait は全国エステランキングだけ');
   }
-  if (params.intent === 'bump_auto' && !params.bump?.setting && !params.esutamaAppeal && !params.esutamaOpt && !params.esutamaPost && !params.zenkokuWait && !params.zenkokuOpt && !params.vanillaBlog && !params.ekichikaMovie && !params.ekichikaMagazine && !params.ekichikaRankImage && !params.cocoaMovie) {
+  if (params.intent === 'bump_auto' && !params.bump?.setting && !params.esutamaAppeal && !params.esutamaOpt && !params.esutamaPost && !params.zenkokuWait && !params.zenkokuOpt && !params.vanillaBlog && !params.job109Bump && !params.ekichikaMovie && !params.ekichikaMagazine && !params.ekichikaRankImage && !params.cocoaMovie) {
     throw new Error('bump_auto には bump.setting（時間帯・間隔）が要る');
   }
   if (params.intent === 'sokusera_push' && !params.sokusera) {
@@ -1420,6 +1434,24 @@ export async function advanceRelayFlow(params: {
       .eq('salon_id', params.salonId);
     if (vErr) console.error('[relay] バニラの店長ブログの状態を書けなかった', params.salonId, vErr.message);
     else note = note + ' → バニラの店長ブログの状態（' + o.outcome.slice(0, 40) + '）を記録した';
+  }
+
+  // ★★ 第2073便: はじめての風俗アルバイトの上位表示の結果を表に書く。★ 書けなくても流れは止めない（黙らない）
+  //   ★ ログインで止まった（stop）ときも「ログインできませんでした」を残す（画面の「最後の結果」に出す）
+  if (params.provider === 'job109' && context.job109Bump && (outcome.kind === 'done' ? !!outcome.job109Bump : outcome.kind === 'stop')) {
+    const o = outcome.kind === 'done' ? outcome.job109Bump! : null;
+    const { error: jErr } = await createServiceClient()
+      .from('conecf_job109_bump')
+      .update({
+        last_outcome: (o ? o.outcome : 'login').slice(0, 200),
+        ...(o ? { read_at: o.readAt } : {}),
+        ...(o && o.done && o.lastAt ? { last_at: o.lastAt } : {}),
+        ...(o && o.remaining !== null ? { last_remaining: o.remaining } : {}),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('salon_id', params.salonId);
+    if (jErr) console.error('[relay] はじめての風俗アルバイトの上位表示の状態を書けなかった', params.salonId, jErr.message);
+    else note = note + ' → はじめての風俗アルバイトの上位表示の状態（' + (o ? o.outcome : 'login').slice(0, 40) + '）を記録した';
   }
 
   // ★★★ 第421便: 写真を枠へ合わせ終えた記録（★ 変わった枠だけ送る・減った枠を消すのに使う）。

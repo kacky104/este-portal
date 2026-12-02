@@ -147,6 +147,8 @@ import { afterZenkokuProfileSave, afterZenkokuPhotoRead, afterZenkokuPhotoUpload
 import { afterZenkokuNewsRead, afterZenkokuNewsSet, afterZenkokuNewsVerify, afterZenkokuRecRead, afterZenkokuRecSet, afterZenkokuRecVerify } from './zenkokuOptionFlow';
 // ★ 第1903便: バニラ（qzin.jp）の段（段名 'vanilla_…' で分けている）
 import { afterVanillaLogin, afterVanillaTop, afterVanillaBlogForm, afterVanillaBlogConfirm, afterVanillaBlogPost, afterVanillaBlogList, afterVanillaBlogDelete } from './vanillaBlogFlow';
+// ★ 第2073便: はじめての風俗アルバイト（www.fuzoku-job109.com）の段（段名 'job109_…' で分けている）
+import { afterJob109Login, afterJob109BoostRead, afterJob109BoostPush, afterJob109BoostVerify } from './job109BumpFlow';
 import type { AuditDetail, MediaAuditEvent, MediaAuditOutcome } from './mediaAudit';
 import { AUDIT_SHOP_HIDDEN } from './mediaAudit';   // ★ 第1305便: 上位表示の「読んだだけ」の行をたたむ
 import {
@@ -1099,6 +1101,9 @@ export type RelayFlowContext = {
   vanilla?: { sid: string; time: string };
   /** 店長ブログの1本（lib/vanillaBlogFlow.ts）。index … items の何番目か／prevId … 前にコネックエフが出した記事（消す相手）／newId … 今出した記事 */
   vanillaBlog?: { item: { title: string; body: string; image: string | null }; index: number; deleteOld: boolean; prevId: string | null; force?: boolean; readAt?: string; newId?: string };
+  // ── ここから下は はじめての風俗アルバイト（provider='job109'）のときだけ入る（第2073便）──
+  /** 上位表示ボタン（lib/job109BumpFlow.ts）。before … 押す前の残り回数と前回の操作時間（押したあとに比べる） */
+  job109Bump?: { force?: boolean; readAt?: string; before?: { remaining: number; lastTime: string } };
   /** いま何日目か（zenkokuWindow の添字） */
   zenkokuDayIndex?: number;
   /** 日付 → girl id → あるべき姿（'HH:MM-HH:MM' ／ '─'）。★ DB 側が名簿を読んだあと入れる。★ ここに無い人は触らない */
@@ -1227,7 +1232,9 @@ export type FlowNextRequest = {
     // ★ 第1846便: 駅ちかの店舗メイン／ランキング。★ ekirank_set だけが相手を書き換える
     | 'ekirank_read' | 'ekirank_set' | 'ekirank_verify'
     // ★ 第1903便: バニラ（ログイン・店長ブログ）。★ vanilla_blog_post / vanilla_blog_delete だけが相手を書き換える
-    | 'vanilla_login' | 'vanilla_top' | 'vanilla_blog_form' | 'vanilla_blog_confirm' | 'vanilla_blog_post' | 'vanilla_blog_list' | 'vanilla_blog_delete';
+    | 'vanilla_login' | 'vanilla_top' | 'vanilla_blog_form' | 'vanilla_blog_confirm' | 'vanilla_blog_post' | 'vanilla_blog_list' | 'vanilla_blog_delete'
+    // ★ 第2073便: はじめての風俗アルバイト（ログイン・上位表示）。★ job109_boost_push だけが相手を書き換える
+    | 'job109_login' | 'job109_boost_read' | 'job109_boost_push' | 'job109_boost_verify';
   method: 'GET' | 'POST';
   url: string;
   headers: Record<string, string>;
@@ -1282,6 +1289,8 @@ export type FlowOutcome =
       zenkokuOpt?: { key: string; readAt: string; done: boolean; outcome: string; lastAt: string | null; nextIndex: number | null; remaining: number | null };
       /** ★ 第1903便: バニラの店長ブログの結果。★ 表（conecf_vanilla_blog）に書くのは呼び出し側 */
       vanillaBlog?: { readAt: string; done: boolean; outcome: string; lastAt: string | null; nextIndex: number | null; blogId: string | null; deleted: boolean };
+      /** ★ 第2073便: はじめての風俗アルバイトの上位表示の結果。★ 表（conecf_job109_bump）に書くのは呼び出し側 */
+      job109Bump?: { readAt: string; done: boolean; outcome: string; lastAt: string | null; remaining: number | null };
       /**
        * ★★★ 媒体に1人 登録できた（第232便＝エステ魂／第234便＝駅ちか）。★ **番号を表に書くのは呼び出し側**。
        *   ★ このファイルは DB を知らない。★ 「誰の番号がいくつか」を返すところまでが仕事。
@@ -1939,6 +1948,15 @@ function advanceFlowStep(
       return afterVanillaBlogList(input, ctx);
     case 'vanilla_blog_delete':
       return afterVanillaBlogDelete(input, ctx);
+    // ── はじめての風俗アルバイト（第2073便）★ 段名で分けている ──
+    case 'job109_login':
+      return afterJob109Login(input, ctx);
+    case 'job109_boost_read':
+      return afterJob109BoostRead(input, ctx);
+    case 'job109_boost_push':
+      return afterJob109BoostPush(input, ctx);
+    case 'job109_boost_verify':
+      return afterJob109BoostVerify(input, ctx);
     case 'zenkoku_news_read':
       return afterZenkokuNewsRead(input, ctx);
     case 'zenkoku_news_set':
