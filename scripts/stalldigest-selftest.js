@@ -177,18 +177,18 @@ console.log('\n── 7. メールの口のつなぎ（作り） ──');
 }
 
 
-console.log('── 第1767便. 店舗様の画面に出すのは、メールから3時間後 ──');
+console.log('── 第1767便 → 第2034便. 店舗様の画面に出すのは、メールから5時間後 ──');
 {
   const now = Date.parse('2026-11-07T12:00:00Z');
   const k = 'import:3:ekichika:1:list_stale';
   const at = (h) => new Date(now - h * 3600000).toISOString();
-  eq('3時間', m.STALL_STORE_HOLD_HOURS, 3);
+  eq('5時間（第2034便）', m.STALL_STORE_HOLD_HOURS, 5);
   eq('★ 表が読めない（null）は、今までどおりすぐ出す', m.storeShowsStall(k, null, now), true);
   eq('行が無い（見張りがまだ拾っていない）は出さない', m.storeShowsStall(k, new Map(), now), false);
   eq('まだメールを出していない（problem の1回目）は出さない', m.storeShowsStall(k, new Map([[k, null]]), now), false);
-  eq('メールから2時間59分は出さない', m.storeShowsStall(k, new Map([[k, at(2.99)]]), now), false);
-  eq('メールから3時間で出す', m.storeShowsStall(k, new Map([[k, at(3)]]), now), true);
-  eq('別の止まりの印では出さない', m.storeShowsStall(k, new Map([['write:3:ekichika:1:never_sent', at(5)]]), now), false);
+  eq('メールから4時間59分は出さない', m.storeShowsStall(k, new Map([[k, at(4.99)]]), now), false);
+  eq('メールから5時間で出す', m.storeShowsStall(k, new Map([[k, at(5)]]), now), true);
+  eq('別の止まりの印では出さない', m.storeShowsStall(k, new Map([['write:3:ekichika:1:never_sent', at(8)]]), now), false);
   eq('★ 第1768便: ログインできていない（problem・login）は、行が無くてもすぐ出す', m.storeShowsStall('problem:3:ekichika:1:login', new Map(), now), true);
   eq('★ ログイン以外の problem は待つ', m.storeShowsStall('problem:3:ekichika:1:not_reflected', new Map(), now), false);
   eq('時刻が読めない印では出さない', m.storeShowsStall(k, new Map([[k, 'x']]), now), false);

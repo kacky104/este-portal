@@ -21,7 +21,6 @@ const outcomeText = (o: string | null) => {
   if (o.startsWith('error')) return 'うまくいきませんでした（' + o.replace(/^error:\s*/, '') + '）';
   return o;
 };
-const SLOT_NOTE: Record<number, string> = { 1: 'ベンリーの無印', 2: 'ベンリーの「-B」', 3: 'ベンリーの「-C」' };
 
 type Pair = { main: string; ranking: string };
 
@@ -62,7 +61,6 @@ function SettingCard({ s, girls, onToast, reload, open, onToggle }: { s: ConecfE
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left">
         <span className={`inline-block w-4 text-violet-600 transition-transform ${open ? 'rotate-90' : ''}`}>▶</span>
         <h2 className={`text-[17px] font-bold ${s.auto ? 'conecf-glint' : 'text-violet-700'}`}>駅ちか（枠{s.slot}）</h2>
-        {SLOT_NOTE[s.slot] && <span className="text-[12px] text-slate-400">{SLOT_NOTE[s.slot]}</span>}
         <span className={`border px-2 py-0.5 text-[12px] font-bold ${s.auto ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-300 bg-slate-50 text-slate-500'}`}>{s.auto ? '自動 ON' : '自動 OFF'}</span>
         {!open && <span className="truncate text-[12px] text-slate-500">{s.intervalMin}分おき・{s.pairs.length}組 ／ 最後：{when(s.lastAt)}・{outcomeText(s.lastOutcome)}</span>}
       </button>

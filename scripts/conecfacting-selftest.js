@@ -92,8 +92,9 @@ eq('★★ 止めるのは、同意の検査（!consent.ok）より前', cred.in
 const shell = read('src', 'app', 'conecf', 'ConecfShell.tsx');
 eq('★★ 帯は運営にだけ出す', /access\.role === 'operator' && <OperatorBar access=\{access\} \/>/.test(shell), true);
 // ★ 第1956便（2026-11-12・総点検）: 今の決まりに合わせた。 フクエスの上位表示（第1927便）・ココアは運営でも使えるようになった
-eq('★ まだ使えない所（お知らせ・写真）は、運営として操作中だけ案内に替える',
-  [/a\.acting\s*\? <OperatorNotYet what="フクエスお知らせ" \/>/.test(read('src', 'app', 'conecf', 'announce', 'page.tsx')),
+// ★ 第2088便: お知らせは第1963便から運営でも使える（fukuX への同時投稿だけ出さない）。今の決まりに合わせた
+eq('★ お知らせは運営でも使える（同時投稿だけ止める）・写真はまだ案内に替える',
+  [/operator=\{!!a\.acting\}/.test(read('src', 'app', 'conecf', 'announce', 'page.tsx')),
    /if \(acting\) \{ onToast\(OPERATOR_NOT_YET_MESSAGE\); return; \}/.test(read('src', 'app', 'conecf', 'girls', '[id]', 'page.tsx'))], [true, true]);
 
 console.log(fail === 0 ? '\n★ すべて通った' : '\n★ NG ' + fail + ' 件');
