@@ -3,6 +3,7 @@
 // エラーは日本語メッセージに整形して返す。
 import { createClient } from '@/app/lib/supabase/client';
 import type { Session } from '@supabase/supabase-js';
+import { isCastIdEmail } from '@/lib/castLoginId';
 // ★ 第987便: 8 秒たってもブラウザから返事が無いときだけ使う、サーバーからの予備の道
 import { serverSignIn, serverSignUp, serverRequestPasswordReset, serverSignOut } from '@/app/actions/authFallback';
 
@@ -119,6 +120,8 @@ export async function requestPasswordReset(
   email: string,
   next: string = '/reset-password'
 ): Promise<{ ok: boolean; error?: string }> {
+  // ★ 第2079便: IDで登録したセラピスト（届かないアドレス）には再設定メールを送らない（お店が決め直す）
+  if (isCastIdEmail(email)) return { ok: false, error: 'IDで登録した方は、お店にパスワードの決め直しを頼んでください。' };
   const supabase = createClient();
   const redirectTo =
     typeof window !== 'undefined'

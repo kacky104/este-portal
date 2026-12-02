@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { requestPasswordReset } from '@/lib/auth';
+import { isCastIdEmail } from '@/lib/castLoginId';
 
 // セラピスト用パスワード再設定の入口（会員 /forgot-password のクローン）。
 // 会員版との違いは requestPasswordReset に next='/cast/reset-password' を渡す点だけ。
@@ -26,6 +27,8 @@ function CastForgotPasswordInner() {
     e.preventDefault();
     setError('');
     if (!email) { setError('メールアドレスを入力してください。'); return; }
+    // ★ 第2079便: IDで登録した方はメールが届かないので、お店に頼んでもらう
+    if (!email.includes('@') || isCastIdEmail(email)) { setError('IDで登録した方は、お店にパスワードの決め直しを頼んでください。'); return; }
     setLoading(true);
     try {
       // 結果に関わらず同じ案内を出す（メール列挙対策：登録の有無を分からせない）。
@@ -65,6 +68,7 @@ function CastForgotPasswordInner() {
           <form onSubmit={submit} className="space-y-4">
             <p className="text-[12px] text-slate-500 leading-relaxed">
               ご登録のメールアドレスに、パスワード再設定用のリンクをお送りします。
+              <span className="block mt-1">IDで登録した方は、お店にパスワードの決め直しを頼んでください。</span>
             </p>
             {error && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-100 text-rose-500 text-[12px] font-medium text-center">
@@ -75,7 +79,8 @@ function CastForgotPasswordInner() {
               <label htmlFor="cast-fp-email" className="text-[11px] font-bold text-slate-400 block px-1">メールアドレス</label>
               <input
                 id="cast-fp-email"
-                type="email"
+                type="text"
+                inputMode="email"
                 autoComplete="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}

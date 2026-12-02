@@ -6,6 +6,7 @@ import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
 import { createHash, randomBytes } from 'crypto';
 import { isConecfHost } from '@/lib/conecfHost';
+import { castIdToEmail, isCastIdEmail, makeCastTempPassword, normalizeCastLoginId, validateCastLoginId } from '@/lib/castLoginId';
 
 // キャスト（セラピスト本人）招待・本人化のサーバー専用処理。
 // - オーナー操作（招待/再送/紐付け解除）は assertOwner で「その salon のオーナー本人 or 管理者」を検証。
@@ -74,6 +75,8 @@ async function getTherapistInSalon(svc: Svc, therapistId: string, salonId: numbe
 
 // inviteUserByEmail を実行。既存ユーザー（Auth登録済み）は招待を送れないため warning で返す。
 async function sendInvite(svc: Svc, email: string): Promise<ActionResult> {
+  // ★ 第2079便: ID で登録したアカウント（届かないアドレス）には招待メールを送らない
+  if (isCastIdEmail(email)) return { ok: false, error: 'このアカウントはIDで登録されています（メールは届きません）。' };
   const origin = await getOrigin();
   const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(INVITE_NEXT)}`;
   const { error } = await svc.auth.admin.inviteUserByEmail(email, { redirectTo });
@@ -117,7 +120,7 @@ export async function inviteCast(input: { therapistId: string; salonId: number; 
   if ('error' in auth) return { ok: false, error: auth.error };
 
   const email = input.email.trim().toLowerCase();
-  if (!isValidEmail(email)) return { ok: false, error: 'メールアドレスの形式が正しくありません' };
+  if (!isValidEmail(email) || isCastIdEmail(email)) return { ok: false, error: 'メールアドレスの形式が正しくありません' };
 
   const svc = createServiceClient();
   const t = await getTherapistInSalon(svc, input.therapistId, input.salonId);
@@ -492,7 +495,7 @@ export async function acceptCastInviteLink(input: { token: string; email: string
   if (!c.ok) return { ok: false, error: c.error };
 
   const email = String(input.email ?? '').trim().toLowerCase();
-  if (!isValidEmail(email)) return { ok: false, error: 'メールアドレスの形式が正しくありません' };
+  if (!isValidEmail(email) || isCastIdEmail(email)) return { ok: false, error: 'メールアドレスの形式が正しくありません' };
 
   // ★ 同じメールが別のセラピストに使われていないか（inviteCast と同じ確かめ方）
   const { data: dupRows, error: dupErr } = await svc
@@ -570,4 +573,94 @@ export async function setCastPassword(password: string): Promise<SetCastPassword
     };
   }
   return { ok: true };
+}
+
+
+// ★★★ 第2079便（2026-12-03・カッキーさん／コネクト様）: メールアドレスの代わりに「自由なID」で登録する。
+// ★ 招待リンク（/cast/join/[token]）を開いた本人が、ID とパスワードを決める → その場でアカウントを作って連携（メールは飛ばない）。
+// ★ アカウントは ID@cast-id.fukues.com（届かないアドレス）。★ admin.createUser（email_confirm 済み）で作る。
+// ★ 大文字・小文字は同じIDとして扱う（小文字にそろえて保存）。同じIDはAuthのメール重複で弾かれる。
+export async function acceptCastInviteLinkWithId(input: { token: string; loginId: string; password: string }): Promise<
+  { ok: true; loginId: string } | { ok: false; error: string }
+> {
+  const { validatePassword, PASSWORD_ERROR } = await import('@/lib/password');
+  const svc = createServiceClient();
+  const c = await checkLink(svc, String(input.token ?? ''));
+  if (!c.ok) return { ok: false, error: c.error };
+
+  const idErr = validateCastLoginId(String(input.loginId ?? ''));
+  if (idErr) return { ok: false, error: idErr };
+  const loginId = normalizeCastLoginId(String(input.loginId));
+  const password = String(input.password ?? '');
+  if (validatePassword(password)) return { ok: false, error: PASSWORD_ERROR };
+  const email = castIdToEmail(loginId);
+
+  // ★ 使用済みにする（同時に2回押されても1回だけ通る）
+  const usedAt = new Date().toISOString();
+  const { data: claimed, error: useErr } = await svc
+    .from('cast_invite_links')
+    .update({ used_at: usedAt })
+    .eq('id', c.link.id)
+    .is('used_at', null)
+    .is('revoked_at', null)
+    .select('id');
+  if (useErr) return { ok: false, error: `受け付けできませんでした: ${useErr.message}` };
+  if (!claimed || claimed.length === 0) return { ok: false, error: 'この招待リンクはもう使われています。' };
+  const undo = async () => { await svc.from('cast_invite_links').update({ used_at: null }).eq('id', c.link.id); };
+
+  const { data: created, error: cErr } = await svc.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { cast_login_id: loginId },
+  });
+  if (cErr || !created?.user) {
+    await undo();
+    const code = (cErr as { code?: string } | null)?.code ?? '';
+    const m = (cErr?.message ?? '').toLowerCase();
+    if (code === 'email_exists' || m.includes('already been registered') || m.includes('already registered')) {
+      return { ok: false, error: 'このIDはもう使われています。別のIDにしてください。' };
+    }
+    if (code === 'weak_password') return { ok: false, error: PASSWORD_ERROR };
+    return { ok: false, error: `登録できませんでした: ${cErr?.message ?? '不明なエラー'}` };
+  }
+  const uid = created.user.id;
+
+  // ★ セラピストに結びつける（★ user_id が空のときだけ）。失敗したら作ったアカウントを消して元に戻す
+  const { data: linked, error: upErr } = await svc
+    .from('therapists')
+    .update({ user_id: uid, invited_email: email })
+    .eq('id', c.link.therapist_id)
+    .is('user_id', null)
+    .select('id');
+  if (upErr || !linked || linked.length === 0) {
+    await svc.auth.admin.deleteUser(uid).catch(() => {});
+    await undo();
+    return { ok: false, error: upErr ? `連携できませんでした: ${upErr.message}` : 'このセラピストは既に連携済みです。' };
+  }
+  return { ok: true, loginId };
+}
+
+// ★ 第2079便: お店が「パスワードを決め直す」（★ IDで登録したセラピストだけ。メールの方はご本人が「パスワードを忘れた方」から）。
+// ★ 新しいパスワードはここで作って1回だけ返す（★ どこにも保存しない）。オーナー（または管理者）だけ。
+export async function resetCastIdPassword(input: { therapistId: string; salonId: number }): Promise<
+  { ok: true; loginId: string; password: string } | { ok: false; error: string }
+> {
+  const auth = await assertOwner(input.salonId);
+  if ('error' in auth) return { ok: false, error: auth.error };
+  const svc = createServiceClient();
+  const t = await getTherapistInSalon(svc, input.therapistId, input.salonId);
+  if (!t) return { ok: false, error: 'セラピストが見つかりません' };
+  if (!t.user_id) return { ok: false, error: 'このセラピストはまだ連携していません' };
+
+  const { data: u, error: gErr } = await svc.auth.admin.getUserById(t.user_id);
+  if (gErr || !u?.user) return { ok: false, error: 'アカウントが見つかりません' };
+  const email = u.user.email ?? '';
+  if (!isCastIdEmail(email)) {
+    return { ok: false, error: 'メールアドレスで登録した方は、ご本人がログイン画面の「パスワードを忘れた方」から決め直せます。' };
+  }
+  const password = makeCastTempPassword((n) => randomBytes(4).readUInt32BE(0) % n);
+  const { error } = await svc.auth.admin.updateUserById(t.user_id, { password });
+  if (error) return { ok: false, error: `パスワードを決め直せませんでした: ${error.message}` };
+  return { ok: true, loginId: email.slice(0, email.lastIndexOf('@')), password };
 }

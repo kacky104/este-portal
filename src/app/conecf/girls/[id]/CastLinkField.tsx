@@ -1,14 +1,14 @@
 'use client';
 
 import { conecfConfirm } from '@/app/conecf/ConecfConfirm';
-import { maskEmail } from '@/lib/maskEmail';
 import { suggestEmailFix } from '@/lib/emailTypo';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useLoadOnMount } from '../../conecfClientUtil';
 import { CastInviteLinkButton } from '@/app/components/CastInviteLinkButton';
 import {
-  getCastLinkStatus, inviteCast, resendCastInvite, cancelCastInvite, unlinkCast,
+  getCastLinkStatus, inviteCast, resendCastInvite, cancelCastInvite, unlinkCast, resetCastIdPassword,
 } from '@/app/actions/castInvite';
+import { castIdFromEmail } from '@/lib/castLoginId';
 
 // ★ 第868便（カッキーさん）: コネックエフのセラピスト編集「基本情報」に /cast 連携用のメールアドレス。
 // ★ 中身はマイページのセラピスト一覧の「セラピストアカウントに招待」と同じ（★ 同じ server action を使う）。
@@ -80,7 +80,7 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
 
   const onCancel = async () => {
     if (!st?.email) return;
-    if (!(await conecfConfirm(`招待を取り消します（${maskEmail(st.email)}）。\nよろしいですか？`, { ok: '取り消す', danger: true }))) return;
+    if (!(await conecfConfirm(`招待を取り消します（${st.email}）。\nよろしいですか？`, { ok: '取り消す', danger: true }))) return;
     setBusy(true);
     const res = await cancelCastInvite({ therapistId: tid, salonId });
     setBusy(false);
@@ -97,6 +97,22 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
     if (!res.ok) { onToast(res.error); return; }
     await load();
     onToast('本人ログインの連携を解除しました');
+  };
+
+  // ★ 第2079便（カッキーさん・コネクト様）: IDで登録した方は、お店がパスワードを決め直す（新しいパスワードはこの場で1回だけ見える）
+  const [newPw, setNewPw] = useState<{ loginId: string; password: string } | null>(null);
+  const onResetPw = async () => {
+    if (!(await conecfConfirm('パスワードを決め直します。\n今のパスワードは使えなくなります。新しいパスワードはこの画面で1回だけ表示されます。', { ok: '決め直す' }))) return;
+    setBusy(true);
+    const res = await resetCastIdPassword({ therapistId: tid, salonId });
+    setBusy(false);
+    if (!res.ok) { onToast(res.error); return; }
+    setNewPw({ loginId: res.loginId, password: res.password });
+  };
+  const copyPw = async () => {
+    if (!newPw) return;
+    try { await navigator.clipboard.writeText(`ID：${newPw.loginId}\nパスワード：${newPw.password}`); onToast('コピーしました'); }
+    catch { onToast('コピーできませんでした。手で写してください'); }
   };
 
   if (loadErr) return <p className="pt-2 text-[13px] text-slate-400">{loadErr}</p>;
@@ -141,7 +157,16 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
       {st.status === 'linked' && (
         <div className="flex flex-wrap items-center gap-3 pt-1.5">
           <span className="text-[14px] font-bold text-emerald-600">✓ 連携済み</span>
-          {st.email && <span className="text-[14px] text-slate-700 break-all">{maskEmail(st.email)}</span>}
+          {/* ★ 第2079便: ログインIDをそのまま見せる（IDの方は ID、メールの方はメールアドレスを伏せずに） */}
+          {st.email && (castIdFromEmail(st.email)
+            ? <span className="text-[14px] text-slate-700 break-all">ID：<b className="font-mono">{castIdFromEmail(st.email)}</b></span>
+            : <span className="text-[14px] text-slate-700 break-all">{st.email}</span>)}
+          {st.email && castIdFromEmail(st.email) && (
+            <button type="button" disabled={busy} onClick={() => void onResetPw()}
+              className={`${BTN} ${T.secondary}`}>
+              パスワードを決め直す
+            </button>
+          )}
           {/* ★ 第1777便（カッキーさん）: セラピストページを見るだけで開く（別のタブ） */}
           {viewHref && (
             <a href={viewHref} target="_blank" rel="noopener noreferrer"
@@ -156,11 +181,23 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
         </div>
       )}
 
+      {newPw && (
+        <div className="border border-emerald-300 bg-emerald-50 px-3 py-2.5 space-y-1.5">
+          <p className="text-[13px] font-bold text-emerald-800">新しいパスワードを決めました（この表示は1回だけです）</p>
+          <p className="text-[14px] text-slate-800">ID：<b className="font-mono">{newPw.loginId}</b>　パスワード：<b className="font-mono tracking-wider">{newPw.password}</b></p>
+          <p className="text-[12px] text-slate-500">セラピストさんに伝えてください。また忘れたときは、ここで何度でも決め直せます。</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void copyPw()} className={`${BTN} ${T.primary}`}>コピー</button>
+            <button type="button" onClick={() => setNewPw(null)} className={`${BTN} ${T.secondary}`}>閉じる</button>
+          </div>
+        </div>
+      )}
+
       {st.status === 'invited' && (
         <>
           <div className="flex flex-wrap items-center gap-2 pt-1.5">
             <span className="text-[14px] font-bold text-amber-600">招待中</span>
-            <span className="text-[14px] text-slate-700 break-all">{maskEmail(st.email)}</span>
+            <span className="text-[14px] text-slate-700 break-all">{st.email}</span>
             <span className="text-[12.5px] text-slate-400">（本人のログイン待ち）</span>
             <div className="ml-auto flex gap-2">
               <button type="button" disabled={busy} onClick={() => void onResend()}
@@ -184,7 +221,7 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
       {note ?? (
         <p className="text-[12.5px] text-slate-400 leading-relaxed">
           {/* ★ 第874便 → 第1181便（カッキーさん）: 説明を1文に。メールで招待するか、QRコードをラインで送るかの2通り */}
-          セラピストページと連携するためのメールアドレスです。セラピストさんのメールアドレスを入力して「招待メールを送る」か、QRコードをラインで送って設定してください。
+          セラピストページと連携するためのメールアドレスです。セラピストさんのメールアドレスを入力して「招待メールを送る」か、QRコードをラインで送って設定してください（QRコードからは、メールの代わりにIDでも登録できます）。
           <span className="block">※ 下の「保存」とは別です（このボタンだけで送られます）。</span>
         </p>
       )}

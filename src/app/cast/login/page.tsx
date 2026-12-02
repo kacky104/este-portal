@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signInWithEmail, getSession, onAuthChange, signOut } from '@/lib/auth';
 import { claimCastTherapist } from '@/app/actions/castInvite';
+import { toCastLoginEmail, castIdFromEmail } from '@/lib/castLoginId';
 import { readInviteHash, establishSessionFromHash, clearAuthHash } from '@/app/lib/inviteHash';
 
 function CastLoginInner() {
@@ -41,7 +42,7 @@ function CastLoginInner() {
       const s = await getSession();
       if (!mounted) return;
       if (s) {
-        setCurrentEmail(s.user.email ?? null);
+        setCurrentEmail(castIdFromEmail(s.user.email) ?? s.user.email ?? null);
         const res = await claimCastTherapist();
         if (!mounted) return;
         // ハードナビゲーションで遷移（router.replace のソフト遷移だと、サーバーの
@@ -51,7 +52,7 @@ function CastLoginInner() {
       }
       setChecking(false);
     })();
-    const off = onAuthChange(s => { if (mounted) setCurrentEmail(s?.user.email ?? null); });
+    const off = onAuthChange(s => { if (mounted) setCurrentEmail(castIdFromEmail(s?.user.email) ?? s?.user.email ?? null); });
     return () => { mounted = false; off(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -59,10 +60,11 @@ function CastLoginInner() {
     e.preventDefault();
     setError('');
     setNotCast(false);
-    if (!email || !password) { setError('メールアドレスとパスワードを入力してください。'); return; }
+    if (!email || !password) { setError('メールアドレス（またはID）とパスワードを入力してください。'); return; }
     setLoading(true);
     try {
-      const res = await signInWithEmail(email.trim(), password);
+      // ★ 第2079便: @ が無ければ ID として（ID@cast-id.fukues.com で）ログイン
+      const res = await signInWithEmail(toCastLoginEmail(email), password);
       if (!res.ok) { setError(res.error ?? 'ログインに失敗しました。'); return; }
       const claim = await claimCastTherapist();
       if (claim.ok) {
@@ -129,16 +131,20 @@ function CastLoginInner() {
                 </p>
               )}
               <div>
-                <label htmlFor="cast-login-email" className="block text-sm font-medium text-slate-700 mb-1.5">メールアドレス</label>
+                <label htmlFor="cast-login-email" className="block text-sm font-medium text-slate-700 mb-1.5">メールアドレス または ID</label>
                 <input
                   id="cast-login-email"
-                  type="email"
-                  autoComplete="email"
+                  type="text"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoComplete="username"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   required
                   disabled={loading}
-                  placeholder="cast@example.com"
+                  placeholder="メールアドレス または ID"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:border-transparent transition"
                 />
               </div>
@@ -173,13 +179,14 @@ function CastLoginInner() {
 
             <div className="mt-5 text-center space-y-2">
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                初めての方は、オーナーから届いた招待メールのリンクからパスワードを設定してください。
+                初めての方は、お店から届いた招待のリンク（QRコード）から登録してください。
               </p>
               <p className="text-[12px]">
                 <Link href="/cast/forgot-password" className="text-pink-600 font-medium hover:underline">
                   パスワードをお忘れの方はこちら →
                 </Link>
               </p>
+              <p className="text-[11px] text-slate-400">IDで登録した方は、お店にパスワードの決め直しを頼んでください。</p>
             </div>
           </>
         )}
