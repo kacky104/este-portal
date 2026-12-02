@@ -264,7 +264,17 @@ function AccountCard({ a, templates, open, onToggle, guard, onToast, reload }: {
           <p className="text-[13px] font-bold text-slate-600">投稿する時刻とテンプレート</p>
           {rows.map((r, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2 text-[14px]">
-              <input value={r.time} onChange={(e) => setRows((rs) => rs.map((x, k) => (k === i ? { ...x, time: e.target.value } : x)))} placeholder="12:00" className="w-24 border border-slate-200 px-2 py-1.5" />
+              <input value={r.time} onChange={(e) => {
+                // ★ 第2071便（コネクト様・カッキーさん）: 「11:09 12:39 14:09 …」をまとめて貼ると、1つずつの行に分ける（上位表示の「まとめて貼り付け」と同じ）
+                const toks = e.target.value.split(/[\s,、，]+/).filter(Boolean);
+                if (toks.length <= 1) { setRows((rs) => rs.map((x, k) => (k === i ? { ...x, time: e.target.value } : x))); return; }
+                setRows((rs) => {
+                  const room = COCOA_SCHEDULE_MAX - rs.length + 1;
+                  const add = toks.slice(0, Math.max(1, room)).map((t) => ({ time: t, templateId: rs[i].templateId }));
+                  if (toks.length > add.length) onToast(`時刻は${COCOA_SCHEDULE_MAX}個までです。${add.length}個を入れました`);
+                  return [...rs.slice(0, i), ...add, ...rs.slice(i + 1)];
+                });
+              }} placeholder="12:00" className="w-24 border border-slate-200 px-2 py-1.5" />
               <select value={r.templateId} onChange={(e) => setRows((rs) => rs.map((x, k) => (k === i ? { ...x, templateId: e.target.value } : x)))} className="min-w-[220px] border border-slate-200 px-2 py-1.5">
                 <option value="">順番に（最後に投稿したのが古いもの）</option>
                 {templates.map((t) => <option key={t.id} value={t.id}>{(t.title || '（タイトルなし）') + (t.isActive ? '' : '（休み中）')}</option>)}
@@ -273,7 +283,7 @@ function AccountCard({ a, templates, open, onToggle, guard, onToast, reload }: {
             </div>
           ))}
           {rows.length < COCOA_SCHEDULE_MAX && <button type="button" onClick={() => setRows((rs) => [...rs, { time: '', templateId: '' }])} className="border border-dashed border-indigo-300 px-3 py-1 text-[13px] text-indigo-700">＋ 時刻を足す</button>}
-          <p className="text-[12px] text-slate-400">1日は朝6時はじまりです（翌朝は「翌1:00」）。残り回数は店長ブログ・動画投稿で共通です。</p>
+          <p className="text-[12px] text-slate-400">1日は朝6時はじまりです（翌朝は「翌1:00」）。「11:09 12:39 14:09」のように空白で区切って1つの欄に貼り付けると、行に分かれます。残り回数は店長ブログ・動画投稿で共通です。</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-[14px]">
           <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> 自動で投稿する</label>
