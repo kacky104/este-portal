@@ -7,6 +7,7 @@ import {
   getMediaOverview,
   getMediaAutoEligible,
   getMediaWorkPlan,
+  getMediaWorkCheckStop,
   setMediaLinkMode,
   setAllLinkModes,
   startMediaWorkDryRun,
@@ -128,6 +129,11 @@ export function WorkSend({ salonId, onToast }: { salonId: number | null; onToast
   const [tick, setTick] = useState(0);
   /** ★ 第207便: 10分待っても届かなかった枠。★ 黙って「まだ確かめていません」に戻さず、「いま見る」を出す */
   const [gaveUp, setGaveUp] = useState<Set<string>>(new Set());
+  /**
+   * ★★ 第2072便（カッキーさん）: 確認がログインで止まった枠。★ 「準備中」のまま待たせず、止まったことと直し方を出す。
+   *   kind … login（ログインできなかった）／stalled（次の段を積めなかった）。summary は記録の1行（店舗向け）
+   */
+  const [stopped, setStopped] = useState<Record<string, { kind: 'login' | 'stalled'; summary: string }>>({});
   /**
    * ★★★★ 第393便（2026-09-15・カッキーさんの指示）: 確認が届いたあと、続けて何をするか。
    *   'make_auto' … 「出勤を自動更新にする」から。★ 変わるところが0件なら、そのまま自動にする
@@ -270,6 +276,26 @@ export function WorkSend({ salonId, onToast }: { salonId: number | null; onToast
         for (const k of Object.keys(waiting)) {
           const [provider, slotStr] = k.split('#');
           const res = await getMediaWorkPlan({ salonId, provider, slot: Number(slotStr) });
+          const want = waiting[k] ?? '';
+          const arrived = res.ok && res.data != null
+            && (want.startsWith('flow:') ? res.data.flowId === want.slice(5) : res.data.createdAt !== want);
+          if (!arrived) {
+            // ★★ 第2072便: まだ届いていない。★ 途中のログインで止まっていたら、待つのをやめてそう言う
+            //   （ログインに失敗した流れは計画を保存しないので、待っていても届かない）
+            if (want.startsWith('flow:')) {
+              const st = await getMediaWorkCheckStop({ salonId, provider, slot: Number(slotStr), flowId: want.slice(5) });
+              if (st.ok && st.data.stopped) {
+                const info = { kind: st.data.kind, summary: st.data.summary };
+                setWaiting((w) => { const n = { ...w }; delete n[k]; return n; });
+                setStopped((m) => ({ ...m, [k]: info }));
+                delete afterCheck.current[k];
+                onToast(info.kind === 'login'
+                  ? 'ログインできませんでした。この画面に理由を出しています'
+                  : '確認を最後まで進められませんでした。この画面に理由を出しています');
+              }
+            }
+            continue;
+          }
           if (!res.ok || !res.data) continue;
           // ★★★ 第1280便（2026-10-07）: 「いま押した確認の結果」かどうかを、流れの番号で見分ける。
           //   ★ これまでは「画面が最後に読み込んだ計画と、作成時刻が違えば結果」としていた。
@@ -278,10 +304,7 @@ export function WorkSend({ salonId, onToast }: { salonId: number | null; onToast
           //     → 「変わるところはありませんでした」と出て終わる（本物の確認が終わるのは1〜2分後。送信も始まらない）。
           //     ラビリンス様の画面で実際に起きた（10/7 18:54 に押して、出た時刻は「18:36 に確認」のまま）。
           //   ★ 待っているのは「flow:<番号>」。番号が取れなかったとき（古い形）だけ、今までどおり作成時刻で見る。
-          const want = waiting[k] ?? '';
-          if (want.startsWith('flow:')) {
-            if (res.data.flowId !== want.slice(5)) continue;   // ★ まだ別の回の計画のまま
-          } else if (res.data.createdAt === want) continue;     // ★ まだ前の計画のまま
+          //   ★ 第2072便: 見分けは上の arrived でしている（届いていなければ、ログインで止まっていないかも見る）
           const got = res.data;
           setPlans((p) => ({ ...p, [k]: got }));
           setWaiting((w) => { const n = { ...w }; delete n[k]; return n; });
@@ -365,6 +388,7 @@ export function WorkSend({ salonId, onToast }: { salonId: number | null; onToast
       const flowId = res.data.flowId;
       setWaiting((w) => ({ ...w, [k]: flowId ? 'flow:' + flowId : (plans[k]?.createdAt ?? '') }));
       setGaveUp((g) => { const n = new Set(g); n.delete(k); return n; });
+      setStopped((m) => { const n = { ...m }; delete n[k]; return n; });   // ★ 第2072便: 押し直したら前の止まりは消す
       setTick(0);   // ★ 経過時間は押した瞬間から（effect の中で触らない・lint の作法）
       onToast(act === 'make_auto'
         ? '自動更新の準備をしています。この画面のまましばらくお待ちください'
@@ -614,6 +638,41 @@ export function WorkSend({ salonId, onToast }: { salonId: number | null; onToast
                   ほかの画面へ移ると止まります（ふつう1〜3分で終わります）。
                   {tick > 0 && `　待ち時間 ${Math.floor((tick * POLL_MS) / 60000)}分${Math.floor(((tick * POLL_MS) % 60000) / 1000)}秒`}
                 </p>
+              </div>
+            ) : stopped[k] ? (
+              /* ★★ 第2072便（カッキーさん）: 確認がログインで止まった。★ 「準備中」のまま待たせず、ここで言う。
+                  ★ 自動更新にはなっていない（押す前のまま）。直し方は ID・パスワードの入れ直し */
+              <div className="border border-rose-300 bg-rose-50 px-4 py-3 space-y-1.5">
+                <p className="text-[15px] font-bold text-rose-700">
+                  {stopped[k].kind === 'login'
+                    ? `${s.label}にログインできませんでした`
+                    : '確認を最後まで進められませんでした'}
+                </p>
+                {stopped[k].summary && (
+                  <p className="text-[14px] text-rose-700 leading-relaxed">{stopped[k].summary}</p>
+                )}
+                <p className="text-[13.5px] text-rose-900/80 leading-relaxed">
+                  {/* ★ 自動更新中の「いますぐ更新する」から来たときは、自動更新の話をしない */}
+                  {(s.autoOn ? '出勤は更新していません。' : '出勤はまだ自動更新になっていません。')
+                    + (stopped[k].kind === 'login'
+                      ? `${s.label}のID・パスワードが変わっていないかご確認のうえ、入れ直してから、もう一度押してください。`
+                      : '少し時間をおいて、もう一度押してください。')}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                  {stopped[k].kind === 'login' && (
+                    <Link href={brand.link('login')}
+                      className="text-[13.5px] font-bold text-indigo-600 underline underline-offset-4">
+                      {brand.isConecf ? 'ID・パスワード登録を開く' : 'ID・PWの画面を開く'}
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { setStopped((m) => { const n = { ...m }; delete n[k]; return n; }); void load(); }}
+                    className="text-[13.5px] font-bold px-3 py-1.5 border border-rose-300 bg-white text-rose-700 hover:bg-rose-100"
+                  >
+                    閉じる
+                  </button>
+                </div>
               </div>
             ) : gaveUp.has(k) ? (
               /* ★ 第207便: 10分待っても届かなかった。★ 黙って戻さず、その場で読み直せる道を出す */

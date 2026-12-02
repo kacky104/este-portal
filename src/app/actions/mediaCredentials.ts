@@ -727,6 +727,54 @@ export async function getMediaWorkPlan(input: {
 }
 
 /**
+ * ★★★ 第2072便（カッキーさん）: 「出勤を自動更新にする」の確認が、途中のログインで止まっていないか。
+ *   ★ ログインに失敗した流れは計画（media_work_plans）を保存しない。画面は届かない計画を10分待ち続け、
+ *     「自動更新の準備をしています」のまま何も知らせなかった（コネクト様のエステ魂・12/2）。
+ *   ★ 見るのは、この流れの番号（detail.flowId）が付いた記録のうち、ログインで止まったもの／次の段を積めなかったものだけ。
+ *     途中の1人ぶんの失敗などで「止まった」と言わない（流れは続いている）。
+ *   ★ 読むだけ（表は salon_media_audit・既存）。
+ */
+export type WorkCheckStop =
+  | { stopped: false }
+  | { stopped: true; kind: 'login' | 'stalled'; summary: string };
+
+export async function getMediaWorkCheckStop(input: {
+  salonId: string | number; provider: string; slot?: number; flowId: string;
+}): Promise<Result<WorkCheckStop>> {
+  const salonId = Number(input.salonId);
+  if (!Number.isFinite(salonId)) return { ok: false, error: '店舗の指定が不正です' };
+  const slot = Math.trunc(Number(input.slot ?? 1));
+  const ng = validTarget(input.provider, slot);
+  if (ng) return { ok: false, error: ng };
+  const flowId = String(input.flowId ?? '');
+  if (!/^[0-9a-f-]{8,64}$/i.test(flowId)) return { ok: false, error: '指定が不正です' };
+
+  const guard = await assertSalonOwner(salonId);
+  if (!guard.ok) return guard;
+
+  const svc = createServiceClient();
+  const { data, error } = await svc
+    .from('salon_media_audit')
+    .select('event, outcome, summary, created_at')
+    .eq('salon_id', salonId).eq('provider', input.provider).eq('slot', slot)
+    .filter('detail->>flowId', 'eq', flowId)
+    .in('event', ['login', 'flow_stalled'])
+    .in('outcome', ['failed', 'stopped'])
+    .order('created_at', { ascending: false })
+    .limit(1);
+  if (error) {
+    console.error('[media] 確認の止まりを読めなかった', error.message);
+    return { ok: false, error: '確認の状態を取得できませんでした' };
+  }
+  const row = (data ?? [])[0] as { event: string; summary: string | null } | undefined;
+  if (!row) return { ok: true, data: { stopped: false } };
+  return {
+    ok: true,
+    data: { stopped: true, kind: row.event === 'login' ? 'login' : 'stalled', summary: (row.summary ?? '').slice(0, 300) },
+  };
+}
+
+/**
  * ★★★ 連携の向きを変える（第46便・設計メモ §11-2）。
  *
  * ★ 'read' ↔ 'write' は【1つの列の別の値】なので、同時に立つことはない。
