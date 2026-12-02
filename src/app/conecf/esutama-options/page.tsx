@@ -24,10 +24,10 @@ const HOURS = Array.from({ length: 25 }, (_, i) => 360 + i * 60); // 6:00 〜 �
 const label = (m: number) => (m >= 1440 ? `翌${Math.floor((m - 1440) / 60)}:${String(m % 60).padStart(2, '0')}` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
 
 const DESC: Record<string, string> = {
-  job_now: '「本日体験入店できるお店」をいつも掲載中にします。1時間に1回見て、止まっていたら掲載開始を押します（毎日0時に止まるため）。',
-  shop_boost: '「◎今すぐご案内可」を表示し続けます（1回で1時間・1日24回まで。集客BOOSTER 契約で無制限）。押すたびに、出勤時間内のセラピストのご案内状況を「今すぐ」に、出勤時間が終わった方を「受付終了」にします（お店で選んだ「完売」などはそのまま）。',
-  cast_appeal: 'その日の出勤者のうち、最後のアピールがいちばん古い方から、出勤時間内にアピールします。「時間帯」は決めた時間の間に1時間に1回、「時刻指定」は入れた時刻に押します（1日10回・毎朝6時に戻ります）。',
-  job_appeal: '求人情報・お仕事体験談（残りがある行を両方）を、決めた時刻にアピールします。1日10回・毎朝6時に戻ります。',
+  job_now: '「本日体験入店できるお店」に載せ続けます（1時間ごとに確かめ、0時に止まったら押し直します）。',
+  shop_boost: '「◎今すぐご案内可」を出し続けます（1回1時間・1日24回まで）。押すたびに、出勤中の方を「今すぐ」、出勤が終わった方を「受付終了」にします。',
+  cast_appeal: '出勤中の方を、前回のアピールが古い順に押します。「時間帯」は1時間に1回、「時刻指定」は決めた時刻に押します（1日10回）。',
+  job_appeal: '求人情報・お仕事体験談を、決めた時刻にアピールします（1日10回）。',
 };
 const OUTCOME: Record<string, string> = { already: '掲載中でした（押していません）', ok: '押せました', no_remaining: '残り0回でした', no_cast: '出勤時間内のセラピストがいませんでした', not_ready: '準備中' };
 // ★ 'ok: ◯◯' の◯◯は、セラピストアピールは名前・求人ワンクリックアピールは行の名前（求人情報・お仕事体験談）
@@ -148,10 +148,10 @@ function OptionCard({ o, onToast, reload, open, onToggle }: { o: ConecfEsutamaOp
 
 // ★ 第1811便: 投稿（リアルタイム集客）。保存した文章を、決めた間隔で投稿する
 const POST_DESC: Record<string, string> = {
-  job_blog: '「店長の求人ブログ」に下の文章を決めた間隔で投稿します（1日10回まで）。画像は3枚まで、毎回1つずつずらします。',
-  mailmag: '「メールマガジン」を毎日決めた時刻に1通配信します（登録しているお客様へ本当に届きます）。3時間過ぎたらその日は送りません。',
-  job_realtime: '「リアルタイム求人」に下の文章を決めた間隔で投稿します。画像は投稿のたびに1枚ずつ替えます（無ければ今の画像のまま）。',
-  guest_realtime: '「リアルタイム集客」に下の文章を決めた間隔で投稿します。画像は投稿のたびに1枚ずつ替えます（無ければ今の画像のまま）。',
+  job_blog: '「店長の求人ブログ」に、決めた間隔で投稿します（1日10回まで）。',
+  mailmag: '「メールマガジン」を毎日決めた時刻に1通配信します（お客様に届きます）。3時間遅れたらその日は送りません。',
+  job_realtime: '「リアルタイム求人」に、決めた間隔で投稿します。',
+  guest_realtime: '「リアルタイム集客」に、決めた間隔で投稿します。',
 };
 const postOutcomeText = (o: string | null) => (!o ? '—' : o === 'ok' ? '送れました' : o.startsWith('ok: 画像は前のまま') ? '投稿できました（画像は前のまま）' + o.slice('ok: 画像は前のまま'.length) : o.startsWith('ok: 画像なし') ? '投稿できました（画像なし）' + o.slice('ok: 画像なし'.length) : o.startsWith('error') ? errorText(o) : o);
 
@@ -234,7 +234,7 @@ function PostCard({ p, onToast, reload, open, onToggle }: { p: ConecfEsutamaPost
       <div className="space-y-2 border-t border-slate-100 pt-3 text-[14px]">
         <div>
           <span className="font-bold">画像</span>
-          <span className="ml-2 text-[12px] text-slate-500">{p.images.length}/{ESUTAMA_POST_IMAGE_MAX}枚・{p.key === 'job_blog' ? '1回に3枚まで付け、投稿のたびに並びを1つずらします' : '投稿のたびに順番に替わります'}（正方形に切り抜いて送ります）</span>
+          <span className="ml-2 text-[12px] text-slate-500">{p.images.length}/{ESUTAMA_POST_IMAGE_MAX}枚・{p.key === 'job_blog' ? '1回3枚まで・毎回並びをずらす' : '毎回1枚ずつ順に替わる'}・正方形で送ります</span>
         </div>
         <div className="flex flex-wrap gap-3">
           {p.images.map((im, i) => (
@@ -317,7 +317,7 @@ export default function ConecfEsutamaOptionsPage() {
     <ConecfShell current="esutamaOpt" title="エステ魂オプション" toast={toast}>
       {() => (
       <div className="space-y-4">
-        <p className="text-[14px] leading-relaxed text-slate-600">エステ魂で契約中の有料オプションを、決めた時間に自動で押します。1日は朝6時はじまりです（回数は毎朝6時に戻ります）。</p>
+        <p className="text-[14px] leading-relaxed text-slate-600">エステ魂の有料オプションを、決めた時間に自動で押します（1日は朝6時はじまり・回数も6時に戻ります）。</p>
         {error && <div className={`${CARD} p-5 text-[14px] text-slate-500`}>読み込めませんでした（{error}）</div>}
         {!error && !opts && <div className={`${CARD} p-5 text-[14px] text-slate-400`}>読み込み中…</div>}
         {opts && opts.length === 0 && posts.length === 0 && !note && <div className={`${CARD} p-5 text-[14px] text-slate-500`}>使えるオプションはまだありません。運営事務局までご連絡ください。</div>}

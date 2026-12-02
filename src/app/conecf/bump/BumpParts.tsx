@@ -51,7 +51,7 @@ export const SITES: Record<'ekichika' | 'esutama', SiteTheme> = {
     provider: 'esutama', name: 'エステ魂', what: 'アピール',
     heading: 'の集客アピール', btnLabel: '⬆ アピールする',
     lead: <>エステ魂のトップページ・お店一覧でお店が<span className="font-bold text-violet-600">上位に表示</span>されます。</>,
-    details: ['エステ魂の「集客ワンクリックアピール」（店舗情報・クーポン・お店体験談）を押します。残りがある行だけです。', '残り回数は最後にエステ魂の画面を読んだときの値です。回数はプランで違い、毎朝6時に戻ります。'],
+    details: ['「集客ワンクリックアピール」の、残りがある行（店舗情報・クーポン・お店体験談）を押します。', '回数はプランで違い、毎朝6時に戻ります。'],
     defaultQuota: 10,   // ★ 第1314便の2: エステ魂は1日10回（画面に上限が出ないため、ここで持つ）
     border: 'border-violet-100', accent: 'text-violet-600', big: 'text-violet-500',
     btn: 'bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700',
@@ -149,7 +149,7 @@ export function SlotCard({ site, s, many, enabled, onToast, onSaved }: {
         <p className="text-center text-[13px] text-slate-500 py-2">まだ{site.name}の残り回数を読んでいません（押しに行ったときに読みます）</p>
       )}
       {s.readAt && (s.countStale
-        ? <p className="-mt-2 text-center text-[11px] text-slate-400 tabular-nums">{resetLabel ? `毎日${resetLabel}に` : ''}{site.name}の回数が戻るので、その分を足した見込みです（最後に読んだのは {hm(s.readAt)}・{site.name}で手で押した分は入っていません）</p>
+        ? <p className="-mt-2 text-center text-[11px] text-slate-400 tabular-nums">{resetLabel ? `${resetLabel}に戻った分を足した見込み` : '見込み'}（{hm(s.readAt)} に読んだ値から）</p>
         : <p className="-mt-2 text-center text-[11px] text-slate-400 tabular-nums">{hm(s.readAt)} 時点の{site.name}の回数</p>)}
 
       <button type="button" disabled={busy !== '' || remaining === 0} onClick={() => void runNow()}
@@ -239,7 +239,7 @@ export function SlotCard({ site, s, many, enabled, onToast, onSaved }: {
             この設定だと1日に最大 <b className="tabular-nums text-slate-700">{perDay}</b> 回押します。
             {quota != null && perDay > quota && <span className="text-rose-700">{site.name}は1日{quota}回までなので、超えた分は押しません。</span>}
             {!useTimes && startMin !== null && endMin !== null && startMin > endMin && <span>日をまたぐ時間帯として扱います。</span>}
-            {useTimes && <span>見回りは5分ごとなので、実際に押すのは指定の時刻の1〜6分あとです。時刻を30分以上過ぎた回は、あとから押しません。</span>}
+            {useTimes && <span>押すのは指定の時刻の1〜6分あとです（30分以上遅れた回は押しません）。</span>}
           </p>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -257,8 +257,8 @@ export function SlotCard({ site, s, many, enabled, onToast, onSaved }: {
             <li>手動のボタンはいつでも押せます。</li>
             <li>{site.name}で手で押した直後は、自動では押しません。</li>
             <li>{s.resetMin != null
-              ? `残りが0回になったら、${site.name}の回数が戻る${minuteLabel(s.resetMin)}まで自動は止まります（その時刻が時間帯の外なら、時間帯のはじめ ${start} から）。`
-              : `残りが0回になったら、次の日の時間帯のはじめ（${start}）まで自動は止まります。`}</li>
+              ? `残り0回になったら、${minuteLabel(s.resetMin)}に回数が戻るまで止まります。`
+              : `残り0回になったら、次の日の ${start} まで止まります。`}</li>
             <li>反映まで1〜2分かかります。</li>
           </ul>
         </div>

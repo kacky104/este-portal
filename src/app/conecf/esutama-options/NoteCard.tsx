@@ -88,8 +88,8 @@ export function EsutamaNoteCard({ n, onToast, reload, open, onToggle }: { n: Con
       </div>
       {open && (<>
         <p className="text-[13px] leading-relaxed text-slate-600">
-          並べた投稿内容を、決めた間隔で上から順に1件ずつ、選んだセラピストの写メNote に投稿します（最後まで行ったら1件目に戻ります）。
-          セラピスト本人のアカウントに代理ログインして投稿するので、エステ魂で魂セラピストを始めている方だけ送れます。
+          下の投稿内容を、決めた間隔で上から順に1件ずつ、選んだセラピストの写メNote に投稿します。
+          魂セラピストを始めている方だけ送れます。
         </p>
         <div className="grid gap-1 text-[13px] text-slate-600 sm:grid-cols-3">
           <div>最後に投稿できた：<b className="text-slate-800">{when(n.lastAt)}</b></div>
@@ -119,7 +119,7 @@ export function EsutamaNoteCard({ n, onToast, reload, open, onToggle }: { n: Con
             <input type="checkbox" className="mt-1" checked={dedupe} onChange={(e) => setDedupe(e.target.checked)} />
             <span>
               <b>同じ内容の前の写メNote を消す</b>
-              <span className="block text-[12.5px] text-slate-500">投稿できたあと、そのセラピストの写メNote から、題名も本文も同じ前の投稿を消します（いちばん新しい1件は残ります）。内容が少しでも違う日記は消しません。消した写メNote は元に戻せません。</span>
+              <span className="block text-[12.5px] text-slate-500">題名と本文が同じ前の投稿を消します（最新の1件は残ります・元に戻せません）。</span>
             </span>
           </label>
         )}
@@ -149,7 +149,7 @@ export function EsutamaNoteCard({ n, onToast, reload, open, onToggle }: { n: Con
                   <textarea value={r.body} onChange={(e) => set(i, { body: e.target.value })} rows={5} className="mt-1 w-full border border-slate-300 bg-white px-2 py-1.5" />
                 </label>
                 <div>
-                  <span className="font-bold">画像</span><span className="ml-2 text-[12px] text-slate-500">{r.images.length}/{ESUTAMA_NOTE_IMAGE_MAX}枚（入れないときは、セラピストのプロフィール写真から1枚を付けます）</span>
+                  <span className="font-bold">画像</span><span className="ml-2 text-[12px] text-slate-500">{r.images.length}/{ESUTAMA_NOTE_IMAGE_MAX}枚（無ければプロフィール写真を1枚付けます）</span>
                   <div className="mt-1 flex flex-wrap gap-2">
                     {r.images.map((im, k) => (
                       <div key={im.path} className="relative w-[84px] border border-slate-200 bg-white">

@@ -69,7 +69,7 @@ export function DeleteGirlsDialog({ girls, onClose, onDone, onToast }: {
           <input type="checkbox" checked={alsoSites} disabled={running} onChange={(e) => setAlsoSites(e.target.checked)} className="mt-0.5 accent-[#c62828]" />
           <span>
             <b>サイト全体から消す</b>（連携している駅ちか・エステ魂・全国エステランキングからも削除）
-            <span className="block text-[12px] text-slate-500">各サイトで削除した写真・情報は戻せません。そのほかのサイトや「反映しない」にしているサイトは、各サイトの管理画面で削除してください</span>
+            <span className="block text-[12px] text-slate-500">削除した写真・情報は戻せません。ほかのサイトは各サイトの管理画面で削除してください</span>
           </span>
         </label>
         {progress && <p className="border border-indigo-200 bg-indigo-50 px-3 py-2 text-[13px] text-indigo-800">{progress}<span className="block text-[12px] text-indigo-600">終わるまで、この画面を閉じないでください</span></p>}

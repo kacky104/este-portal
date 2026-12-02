@@ -58,8 +58,8 @@ function SettingCard({ s, onToast, reload, open, onToggle }: { s: ConecfEkichika
         {!open && <span className="truncate text-[12px] text-slate-500">{s.schedule.map((r) => magazineMinLabel(r.min)).join('・') || '—'} ／ 最後：{when(s.lastAt)}・{outcomeText(s.lastOutcome)}</span>}
       </button>
       {open && (<>
-        <p className="text-[13px] leading-relaxed text-slate-600">決めた時刻に、その行のタイトル・本文を投稿します。駅ちかの配信は10分刻みのため、<b>配信したい時刻の5分前</b>を入れてください（12:20 に配信 → 「12:15」）。</p>
-        <p className="text-[12.5px] leading-relaxed text-slate-500">本文は HTML です。駅ちかの管理画面でいまのマガジンを開き、本文の「HTMLタグを表示」で出てくる中身をそのまま貼り付けてください。</p>
+        <p className="text-[13px] leading-relaxed text-slate-600">駅ちかの配信は10分刻みなので、<b>配信したい時刻の5分前</b>を入れてください（12:20 配信なら「12:15」）。</p>
+        <p className="text-[12.5px] leading-relaxed text-slate-500">本文は HTML です。駅ちかの管理画面の「HTMLタグを表示」の中身を貼り付けてください。</p>
         <div className="text-[13px] text-slate-600">最後に送れた：<b>{when(s.lastAt)}</b> ／ 最後の結果：{outcomeText(s.lastOutcome)}</div>
         {rows.map((r, i) => (
           <div key={i} className="grid gap-2 border border-slate-200 p-3 text-[14px]">
@@ -81,7 +81,7 @@ function SettingCard({ s, onToast, reload, open, onToggle }: { s: ConecfEkichika
         {rows.length < EKICHIKA_MAGAZINE_ROWS_MAX && (
           <button type="button" onClick={() => setRows((rs) => [...rs, { time: '', title: rs[0]?.title ?? '', body: rs[0]?.body ?? '' }])} className="border border-dashed border-violet-400 px-3 py-1.5 text-[13px] text-violet-700">＋ 時刻を足す</button>
         )}
-        <p className="text-[12px] text-slate-400">「この行をいま1回」は保存してある内容で送ります（会員さんに1通届きます）。変えたら先に「保存」を押してください。</p>
+        <p className="text-[12px] text-slate-400">「この行をいま1回」は保存した内容で送ります（変えたら先に保存）。</p>
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-[14px]">
           <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> 自動で投稿する</label>
           <button type="button" disabled={busy} onClick={save} className="border border-violet-600 px-4 py-1.5 font-bold text-violet-700 disabled:opacity-40">保存</button>

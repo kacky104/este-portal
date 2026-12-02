@@ -135,7 +135,7 @@ export function GirlDiaryTab({ id, salonId, onToast }: { id: number; salonId: nu
         {loaded && (
           <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-1.5 sm:gap-3 items-start py-3 border-b border-slate-100">
             <div className="pt-1 text-[14px]">エステ魂</div>
-            <p className="pt-1 text-[13px] text-slate-600 leading-relaxed">登録は要りません。エステ魂の登録と結びついていれば、この方の「魂セラピスト」から送ります（魂セラピストを始めていないと送れません）。</p>
+            <p className="pt-1 text-[13px] text-slate-600 leading-relaxed">登録は要りません（魂セラピストを始めていれば送ります）。</p>
           </div>
         )}
         <p className="text-[12px] text-amber-700 bg-amber-50 border border-amber-100 rounded px-3 py-2 my-3 leading-relaxed">
@@ -169,7 +169,7 @@ export function GirlDiaryTab({ id, salonId, onToast }: { id: number; salonId: nu
             })}
           </ul>
         )}
-        <p className="text-[12px] text-slate-500 py-2 leading-relaxed">「送れませんでした」が続くとき、「投稿用アドレスが無い」と出るときは、上の「サイトへ登録」の画面で駅ちかとの連携をご確認ください。</p>
+        <p className="text-[12px] text-slate-500 py-2 leading-relaxed">「送れませんでした」が続くときは、「セラピスト登録状況一覧」で駅ちかとの連携をご確認ください。</p>
       </div>
     </div>
   );

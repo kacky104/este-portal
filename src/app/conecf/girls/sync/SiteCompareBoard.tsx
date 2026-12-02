@@ -251,7 +251,7 @@ export function SiteCompareBoard({ salonId, onToast }: { salonId: number | null;
           <li className="whitespace-nowrap"><b className="text-rose-500 font-black text-[15px] mr-1">×</b>サイトにいません</li>
           <li className="whitespace-nowrap"><b className="text-slate-500 font-black text-[15px] mr-1">◌</b>反映待ち（登録したばかり）</li>
         </ul>
-        <p className="text-slate-500"><b className="text-amber-600 font-black">△ 登録する</b>・<b className="text-rose-600 font-black">× 確認する</b> のボタンを押すと、その場で連携・登録できます（○ は押す必要がありません）。</p>
+        <p className="text-slate-500"><b className="text-amber-600 font-black">△ 登録する</b>・<b className="text-rose-600 font-black">× 確認する</b> を押すと、その場で連携・登録できます。</p>
       </div>
 
       <div className={`${CARD} p-3 flex flex-wrap items-center gap-3`}>
@@ -476,8 +476,7 @@ export function SiteCompareBoard({ salonId, onToast }: { salonId: number | null;
                     {p.readAt ? `${fmtAt(p.readAt)} に読んだ` : ''}{s.label}の名簿に、この方が見当たりません。<b className="font-bold text-slate-800">{s.label}側で削除された可能性が高いです。</b>
                   </p>
                   <p className="text-[13px] text-slate-500 leading-relaxed">
-                    {s.label}に出さない方なら「連携を外す」を押してください。外したあと「△ 登録する」から登録し直すこともできます。
-                    {s.label}の管理画面でこの方が表示されているなら、上の「再読込」を押して数分後に開き直してください。
+                    {s.label}に出さない方なら「連携を外す」。{s.label}にまだいるなら、上の「再読込」を押して数分後に開き直してください。
                   </p>
                   <button type="button" disabled={busy !== ''} onClick={() => void onUnlink(t, s)}
                     className="block w-full px-3 py-2 border border-rose-300 bg-white text-[13.5px] font-bold text-rose-700 disabled:opacity-40">連携を外す</button>
@@ -488,10 +487,10 @@ export function SiteCompareBoard({ salonId, onToast }: { salonId: number | null;
               {!preview && c === 'pending' && (
                 <>
                   <p className="text-[13px] text-slate-600 leading-relaxed">
-                    {s.label}への<b className="font-bold text-slate-800">登録・連携は済んでいます</b>。この表の元になる名簿をまだ読み直していないため、反映待ちになっています。
+                    {s.label}への<b className="font-bold text-slate-800">登録・連携は済んでいます</b>（名簿の読み直し待ち）。
                   </p>
                   <p className="text-[13px] text-slate-500 leading-relaxed">
-                    「名簿を読み直す」を押して、数分後にこの画面を開き直すと ○ になります。<b className="font-bold text-slate-700">連携は外さないでください。</b>
+                    数分後に開き直すと ○ になります。<b className="font-bold text-slate-700">連携は外さないでください。</b>
                   </p>
                   <p className="text-[13px] text-slate-500 leading-relaxed">
                     {s.label}で写真が付いていない（NOW PRINTING）ときは、

@@ -62,8 +62,8 @@ function RowBody({ rowKey, enabled, onToast }: { rowKey: string; enabled: boolea
   const todayN = week?.[todayKey]?.length ?? 0;
   const activeOverride = filledDays.length === 0 ? undefined : {
     label: todayN > 0 ? `曜日ごとの時刻指定・今日は${APPEAL_WEEK_LABEL[todayKey]}曜の${todayN}回` : `今日（${APPEAL_WEEK_LABEL[todayKey]}曜）は${row.times ? `時刻指定・${row.times.length}回` : 'タイマー'}`,
-    note: (filledDays.length === APPEAL_WEEK_KEYS.length ? '月〜日すべてに「曜日ごとの時刻指定」が入っているため、このタブの設定は使っていません（毎日「曜日ごとの時刻指定」で押しています）。'
-      : `「曜日ごとの時刻指定」が入っている曜日（${filledDays.map((k) => APPEAL_WEEK_LABEL[k]).join('・')}）は、このタブの設定は使わず、曜日ごとの時刻で押します。`),
+    note: (filledDays.length === APPEAL_WEEK_KEYS.length ? '毎日「曜日ごとの時刻指定」で押しているため、このタブの設定は使っていません。'
+      : `${filledDays.map((k) => APPEAL_WEEK_LABEL[k]).join('・')}曜は「曜日ごとの時刻指定」で押します（このタブは使いません）。`),
   };
   return (
     <div className="space-y-3">
@@ -105,8 +105,8 @@ function WeekTimesEditor({ rowKey, week, enabled, onToast, onSaved }: {
   return (
     <div className="space-y-3">
       <p className="text-[15px] text-slate-500 leading-relaxed">
-        曜日ごとに、押す時刻を{APPEAL_WEEK_TIMES_MAX}個まで入れられます。1日は朝6時はじまりです（月曜の深夜1:00に押すときは「月」に 01:00 を入れます）。
-        <br />時刻を入れていない曜日は、「タイマー更新」「時刻指定更新」のタブの設定で押します。
+        曜日ごとに{APPEAL_WEEK_TIMES_MAX}個まで入れられます（月曜の深夜1:00は「月」に 01:00）。
+        <br />入れていない曜日は、「タイマー更新」「時刻指定更新」の設定で押します。
       </p>
       <div className="flex flex-wrap gap-1">
         {APPEAL_WEEK_KEYS.map((k) => (
@@ -121,7 +121,7 @@ function WeekTimesEditor({ rowKey, week, enabled, onToast, onSaved }: {
         <span className="text-[15px] text-slate-500 tabular-nums">{count(tab)}/{APPEAL_WEEK_TIMES_MAX}個</span>
       </div>
       {cur.length === 0 ? (
-        <p className="text-[15px] text-slate-400">この曜日は時刻を入れていません（「タイマー更新」「時刻指定更新」のタブの設定で押します）。</p>
+        <p className="text-[15px] text-slate-400">時刻なし（「タイマー更新」「時刻指定更新」の設定で押します）。</p>
       ) : (
         <ol className="space-y-1.5">
           {cur.map((v, i) => (

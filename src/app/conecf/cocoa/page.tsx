@@ -113,10 +113,10 @@ function Editor({ tpl, onDone, onCancel, onToast }: {
             {inlineUp ? 'アップロード中…' : '🖼 本文に画像を入れる'}
             <input type="file" accept="image/*" className="hidden" disabled={inlineUp} onChange={(e) => void onInlineImage(e)} />
           </label>
-          <span className="text-[12px] text-slate-400">本文のカーソルの位置に画像が入ります（何枚でも）。消すときは &lt;img …&gt; の行を消してください。</span>
+          <span className="text-[12px] text-slate-400">カーソルの位置に入ります。消すときは &lt;img …&gt; の行を消します。</span>
         </div>
         <textarea ref={bodyRef} className={`${INPUT} min-h-[160px]`} value={body} onChange={(e) => setBody(e.target.value)} />
-        <p className={`text-[12px] mt-1 ${bOver ? 'text-rose-600 font-bold' : 'text-slate-400'}`}>全角{COCOA_BODY_MAX}文字まで。改行と絵文字はそのままココアに反映されます。外部リンクは載りません。</p>
+        <p className={`text-[12px] mt-1 ${bOver ? 'text-rose-600 font-bold' : 'text-slate-400'}`}>全角{COCOA_BODY_MAX}文字まで（改行・絵文字はそのまま。外部リンクは載りません）</p>
         <TextMarkPreview value={body} label="ココアでの見え方（めやす）" />
         {inlineImages.length > 0 && (
           <div className="mt-1.5">
@@ -189,7 +189,7 @@ function MovieSection({ a, guard, onToast, reload }: { a: CocoaAccountRow; guard
   return (
     <div className="space-y-1.5 border-t border-slate-100 pt-3">
       <p className="text-[13px] font-bold text-slate-600">動画の記事</p>
-      <p className="text-[12px] text-slate-400">決めた時刻に、{a.label}のいちばん新しい動画の記事を複製して出し、前の同じ記事は消します（動画ファイルは送りません）。動画の記事が1本も無いときは、ココアの「動画投稿」で1本出してください。</p>
+      <p className="text-[12px] text-slate-400">決めた時刻に、{a.label}の最新の動画の記事を出し直します（前の記事は消します）。先にココアで動画を1本投稿しておいてください。</p>
       {times.map((t, i) => (
         <div key={i} className="flex items-center gap-2 text-[14px]">
           <input value={t} onChange={(e) => setTimes((ts) => ts.map((x, k) => (k === i ? e.target.value : x)))} placeholder="13:12" className="w-24 border border-slate-200 px-2 py-1.5" />
@@ -258,7 +258,7 @@ function AccountCard({ a, templates, open, onToggle, guard, onToast, reload }: {
         <div>
           <label className="block text-[13px] font-bold text-slate-600 mb-1">投稿用メールアドレス</label>
           <input className={`${INPUT} max-w-[420px]`} value={postEmail} onChange={(e) => setPostEmail(e.target.value)} placeholder="ココアの店長ブログ「アドレス管理」に出るアドレス" />
-          <p className="text-[12px] text-slate-400 mt-1">{a.label}の管理画面 → 店長ブログ → アドレス管理 に出ている投稿用アドレスを入れてください。</p>
+          <p className="text-[12px] text-slate-400 mt-1">{a.label}の管理画面「店長ブログ → アドレス管理」に出ているアドレスです。</p>
         </div>
         <div className="space-y-1.5">
           <p className="text-[13px] font-bold text-slate-600">投稿する時刻とテンプレート</p>
@@ -283,7 +283,7 @@ function AccountCard({ a, templates, open, onToggle, guard, onToast, reload }: {
             </div>
           ))}
           {rows.length < COCOA_SCHEDULE_MAX && <button type="button" onClick={() => setRows((rs) => [...rs, { time: '', templateId: '' }])} className="border border-dashed border-indigo-300 px-3 py-1 text-[13px] text-indigo-700">＋ 時刻を足す</button>}
-          <p className="text-[12px] text-slate-400">1日は朝6時はじまりです（翌朝は「翌1:00」）。「11:09 12:39 14:09」のように空白で区切って1つの欄に貼り付けると、行に分かれます。残り回数は店長ブログ・動画投稿で共通です。</p>
+          <p className="text-[12px] text-slate-400">1日は朝6時はじまり（夜中は「翌1:00」）。「11:09 12:39」のようにまとめて貼ると行に分かれます。回数は動画の記事と共通です。</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-[14px]">
           <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> 自動で投稿する</label>
@@ -365,10 +365,8 @@ function Body({ enabled, onToast }: { enabled: boolean; onToast: (m: string) => 
       )}
 
       {/* 説明 */}
-      <div className={`${CARD} p-4 text-[13.5px] text-slate-500 leading-relaxed`}>
-        ココアの「店長ブログ」へ、テンプレートを決めた時刻に自動投稿します。
-        投稿は3ヶ月で消えるので、定期的に投稿して新しく保てます。投稿・編集の回数にはココア側の上限があります。
-      </div>
+      {/* ★ 第2077便: ほかのサイト自動更新のページと同じ書式（枠なしの1行） */}
+      <p className="text-[14px] leading-relaxed text-slate-600">ココアの「店長ブログ」へ、テンプレートを決めた時刻に自動で投稿します（投稿は3ヶ月で消えるため、新しく保てます）。</p>
 
       {/* ★ 第1833便: A・B・C の3アカウント（表が無いときは下の今までの1つの画面） */}
       {data.accounts && !data.hasEkichika && (
@@ -405,7 +403,7 @@ function Body({ enabled, onToast }: { enabled: boolean; onToast: (m: string) => 
             <input className={`${INPUT} max-w-[420px]`} value={postEmail} onChange={(e) => setPostEmail(e.target.value)} placeholder="ココアの店長ブログ「アドレス管理」に出るアドレス" />
             <button type="button" disabled={busy !== ''} onClick={() => void saveSettings({ enabled: data.enabled, postEmail })} className="px-4 py-2 bg-indigo-600 text-white text-[14px] font-bold disabled:opacity-50">保存</button>
           </div>
-          <p className="text-[12px] text-slate-400 mt-1">ココアの管理画面 → 店長ブログ → アドレス管理 に出ている投稿用アドレスを入れてください。</p>
+          <p className="text-[12px] text-slate-400 mt-1">ココアの管理画面「店長ブログ → アドレス管理」に出ているアドレスです。</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[12.5px] text-slate-400">
           <span>テンプレ {activeCount}/{data.max}本（公開中）</span>

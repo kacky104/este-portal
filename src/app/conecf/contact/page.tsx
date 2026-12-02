@@ -62,10 +62,10 @@ function Form({ onToast }: { onToast: (m: string) => void }) {
       <div className="border border-amber-300 bg-amber-50 px-4 py-3 space-y-1.5">
         <p className="text-[15px] font-black text-rose-600">ご注意</p>
         <ul className="text-[13.5px] text-rose-600 leading-relaxed list-disc pl-5 space-y-1">
-          <li>不具合の場合は、<b className="font-bold">発生した日時・画面・サイト・セラピスト名・行った操作・表示されたメッセージ</b>を、できるだけ詳しくご記入ください。詳しいほど早く直せます。</li>
-          <li>早期改善のため、運営がお客様の管理画面（コネックエフ・各サイトの管理画面）に<b className="font-bold">ログインし、設定の確認や直接の修正</b>を行うことがあります。</li>
-          <li>調査のため、テスト用のデータや出勤時刻などを一時的に登録する場合があります。調査が終わりしだい、すみやかに元の状態に戻します。</li>
-          <li>ご都合の悪いことがある場合（触ってほしくない設定・時間帯など）は、お問い合わせ内容にお書き添えください。</li>
+          <li>不具合は、<b className="font-bold">日時・画面・サイト・セラピスト名・操作・出たメッセージ</b>をお書きください。</li>
+          <li>運営が管理画面（コネックエフ・各サイト）に<b className="font-bold">ログインして確認・修正</b>することがあります。</li>
+          <li>調査で一時的にテスト用のデータを入れることがあります（終わりしだい戻します）。</li>
+          <li>触ってほしくない設定・時間帯があればお書き添えください。</li>
         </ul>
       </div>
 

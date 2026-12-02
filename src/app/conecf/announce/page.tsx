@@ -341,9 +341,7 @@ function Body({ salonId, enabled, operator, onToast }: { salonId: number; enable
         </div>
       )}
 
-      <div className={`${CARD} p-4 text-[13.5px] text-slate-500 leading-relaxed`}>
-        フクエスの店舗ページと新着に出る「お知らせ」です。自動投稿にすると、順番に新着の先頭へ出します（はじめは1日1回。時刻を設定すると、手動と合わせて1日10回まで）。
-      </div>
+      <p className="text-[14px] leading-relaxed text-slate-600">フクエスの店舗ページと新着に出る「お知らせ」です。自動投稿にすると、順番に新着の先頭へ出します（手動と合わせて1日10回まで）。</p>
 
       {/* ★ 第775便: 写真の箱（画像なしのお知らせにランダムで1枚） */}
       <AnnouncePhotoPool salonId={salonId} enabled={enabled} onToast={onToast} />
@@ -372,7 +370,7 @@ function Body({ salonId, enabled, operator, onToast }: { salonId: number; enable
               <span className="text-[13.5px] font-bold text-slate-600">公開する（オフにすると非公開で保存）</span>
             </label>
             <CrosspostChecks linked={!!xProfileId} operator={operator} on={newX} setOn={setNewX} noReplies={newNoReplies} setNoReplies={setNewNoReplies} />
-            <p className="text-[12.5px] text-slate-500 bg-slate-50 px-3 py-2">公開して新規投稿すると、フクエスで店舗を保存している会員に通知されます。内容を確かめてから追加してください。</p>
+            <p className="text-[12.5px] text-slate-500 bg-slate-50 px-3 py-2">公開して投稿すると、お店を保存している会員に通知が届きます。</p>
             <div className="flex justify-end">
               <button type="button" onClick={() => void onAdd()} disabled={busy !== '' || uploading !== ''} className={SAVE_BTN}>
                 {busy === 'new' ? '追加しています…' : '追加する'}

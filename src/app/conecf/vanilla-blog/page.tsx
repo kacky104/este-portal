@@ -108,7 +108,7 @@ function Editor({ v, onToast, reload }: { v: ConecfVanillaBlog; onToast: (m: str
     <div className="space-y-4">
       {!v.hasLogin && (
         <div className="border border-amber-300 bg-amber-50 p-4 text-[14px] leading-relaxed text-amber-900">
-          バニラのログインID・パスワードがまだ登録されていません。先に<Link href={href('/sites')} className="mx-1 font-bold underline">ID・パスワード登録</Link>で「バニラ」を登録してください。
+          先に<Link href={href('/sites')} className="mx-1 font-bold underline">ID・パスワード登録</Link>で「バニラ」を登録してください。
         </div>
       )}
       <section className={`${CARD} space-y-3 p-5`}>
@@ -122,7 +122,7 @@ function Editor({ v, onToast, reload }: { v: ConecfVanillaBlog; onToast: (m: str
           <div>最後の結果：{outcomeText(v.lastOutcome)}</div>
         </div>
         <p className="text-[13px] leading-relaxed text-slate-600">
-          決めた時刻が来るたびに、下の記事を上から順に1本ずつ投稿します（最後まで行ったら1本目へ戻ります）。1日は朝6時はじまりです（夜中の0時〜5時台は「翌0時」〜「翌5時」で選びます）。
+          決めた時刻に、下の記事を上から順に1本ずつ投稿します。夜中の時刻は「翌0時」〜「翌5時」で選びます。
         </p>
         <div className="text-[13px] font-bold text-slate-700">時刻（{times.length}個・{VANILLA_BLOG_TIMES_MAX}個まで）</div>
         <div className="flex flex-wrap gap-1.5">
@@ -153,13 +153,13 @@ function Editor({ v, onToast, reload }: { v: ConecfVanillaBlog; onToast: (m: str
         </div>
         <label className="flex items-start gap-2 text-[13px] text-slate-700">
           <input type="checkbox" checked={deleteOld} onChange={(e) => setDeleteOld(e.target.checked)} className="mt-1" />
-          <span>新しく投稿できたら、前にコネックエフが投稿した記事を消す（ベンリーと同じ。記事の画像も消えます）</span>
+          <span>投稿できたら、前に出した記事を消す（画像も消えます）</span>
         </label>
       </section>
 
       <section className={`${CARD} space-y-3 p-5`}>
         <h2 className="text-[17px] font-bold text-violet-700">記事（{VANILLA_BLOG_ITEMS_MAX}本まで）</h2>
-        <p className="text-[13px] leading-relaxed text-slate-600">タイトルは{VANILLA_BLOG_TITLE_MAX}文字まで、本文は{VANILLA_BLOG_BODY_MAX}文字までです。本文の改行はそのまま改行で載ります。画像は1枚（バニラでは正方形 300×300 に切って載ります）。</p>
+        <p className="text-[13px] leading-relaxed text-slate-600">タイトル{VANILLA_BLOG_TITLE_MAX}文字・本文{VANILLA_BLOG_BODY_MAX}文字まで。画像は1枚（正方形で載ります）。</p>
         {rows.map((r, i) => (
           <div key={i} className="grid gap-2 border border-slate-200 p-3 sm:grid-cols-[1fr_130px]">
             <div className="space-y-2">
@@ -215,6 +215,7 @@ export default function ConecfVanillaBlogPage() {
     <ConecfShell current="vanillaBlog" title="バニラ店長ブログ" toast={toast}>
       {() => (
         <div className="space-y-4 pb-24">
+          <p className="text-[14px] leading-relaxed text-slate-600">求人サイト「バニラ」の店長ブログへ、記事を決めた時刻に順番に投稿します。</p>
           {error && <div className={`${CARD} p-5 text-[14px] text-slate-500`}>読み込めませんでした（{error}）</div>}
           {!error && v === undefined && <div className={`${CARD} p-5 text-[14px] text-slate-400`}>読み込み中…</div>}
           {v === null && <div className={`${CARD} p-5 text-[14px] text-slate-500`}>バニラ店長ブログは、まだ使えるようになっていません。「運営お問い合わせ」からご連絡ください。</div>}

@@ -254,7 +254,7 @@ function Body({ enabled, onToast }: { enabled: boolean; onToast: (m: string) => 
   return (
     <div className="space-y-3 pb-24">
       <div className={`${CARD} space-y-3 p-4`}>
-        <p className="text-[13.5px] leading-relaxed text-slate-600">写真を<b>長押し</b>して動かします。並べ終わったら下の「保存する」を押してください。フクエスのお店ページなども同じ順になります。</p>
+        <p className="text-[13.5px] leading-relaxed text-slate-600">写真を<b>長押し</b>して動かし、最後に「保存する」を押します。</p>
         <div className="flex flex-wrap items-center gap-2 text-[14px]">
           <span className="font-bold text-slate-600">並び順：</span>
           <select value={preset} onChange={(e) => setPreset(e.target.value as Preset)} className="min-w-[13rem] border border-slate-300 bg-white px-2 py-1.5">
@@ -311,7 +311,7 @@ function Body({ enabled, onToast }: { enabled: boolean; onToast: (m: string) => 
                 : (
                   <div data-sort-zone="fixed" className="min-h-[150px] border-2 border-dashed border-amber-300 bg-amber-50/60 p-2">
                     {head.length === 0
-                      ? <p className="p-3 text-[13px] leading-relaxed text-amber-800">ここへ運ぶか、写真の📌を押すと固定できます。固定した方はいつも先頭に並び、並び順を変えても動きません。</p>
+                      ? <p className="p-3 text-[13px] leading-relaxed text-amber-800">ここへ運ぶか📌を押すと、いつも先頭に固定されます。</p>
                       : <ul className={GRID}>{head.map((g, i) => card(g, i + 1))}</ul>}
                   </div>
                 )}

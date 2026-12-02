@@ -158,8 +158,9 @@ export function DiaryTargets({ salonId, onToast, esutamaPanel, therapistEditOrig
   const manualAddress = findMediaSite(picked)?.diaryAddressSource === 'manual';
   // ★ そのサイトに投稿先が何人ぶん入っているか（★ タブに出す）。
   //   ★ 読めていないときは 0 と書かない——このページは自分のDBを見ているので 0 は 0 でよい
+  //   ★ 第2077便: 枠2のアドレスも数えて在籍数を超えていた（コネクト様 64/47名）。人で数える
   const countOf = (provider: string) =>
-    (data?.forwards ?? []).filter((f) => f.provider === provider && f.addressMask.length > 0).length;
+    new Set((data?.forwards ?? []).filter((f) => f.provider === provider && f.addressMask.length > 0).map((f) => f.therapistId)).size;
 
   return (
     <div className="space-y-3">

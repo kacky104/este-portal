@@ -117,7 +117,7 @@ function Body({ salonId, enabled }: { salonId: number | null; enabled: boolean }
   return (
     <div className="space-y-5 pb-40">
       <ShineStyle />
-      <p className="text-[14px] text-slate-400">行を押すと、その上位表示の設定（自動の時間・間隔、時刻指定）と「いま1回上位表示する」が開きます。</p>
+      <p className="text-[14px] text-slate-400">行を押すと、設定と「いま1回上位表示する」が開きます。</p>
       <p className="text-[13.5px] text-slate-600 leading-relaxed">
         フクエス・駅ちか・エステ魂の上位表示を、今すぐ押す・時間帯と間隔で自動で押す、のどちらでも設定できます。
       </p>

@@ -58,7 +58,7 @@ function BadgePicker({ badges, onChange }: { badges: string[]; onChange: (v: str
   return (
     <div className="space-y-3">
       <p className="text-[12px] text-pink-700 bg-pink-50 border border-pink-100 rounded px-3 py-2 leading-relaxed">
-        設定すると特徴検索・特徴別ページに載り、お客様に見つけてもらいやすくなります。（最大{MAX_BADGES}つ・{badges.length} / {MAX_BADGES} 選択中）
+        特徴検索・特徴別ページに載ります（{badges.length} / {MAX_BADGES}）。
       </p>
       {BADGE_CATEGORY_ORDER.map((cat) => {
         const colors = BADGE_CATEGORY_COLORS[cat];
@@ -328,7 +328,7 @@ export function GirlExtraTab({
               )}
             </div>
             <p className="text-[12px] text-violet-900/70 leading-relaxed">
-              年齢・サイズ・特徴バッジ（と写真）から作ります。できた文は下の欄に入るだけなので、確かめてから「保存」を押してください。回数はマイページの「AIで下書き」と同じ枠で、毎月1日にリセットされます。
+              年齢・サイズ・特徴バッジ・写真から作ります。下の欄に入るので、確かめてから「保存」してください（回数は毎月1日に戻ります）。
             </p>
             <label className="flex items-center gap-2 text-[12px] font-bold text-violet-900/80 cursor-pointer">
               <input type="checkbox" className="accent-violet-600 w-4 h-4" checked={aiUseImage} onChange={(e) => setAiUseImage(e.target.checked)} disabled={aiLoading} />
@@ -418,7 +418,7 @@ export function GirlExtraTab({
             </label>
             <p className="mt-1 text-[12.5px] text-slate-600">
               {sameAs
-                ? '優先タグ・ジャンル・キャッチコピー・お店からのメッセージ・可能オプション・新人・星座は、駅ちか（枠1）のタブの内容を送ります。枠1を直せば、この枠も同じになります。'
+                ? 'タグ・ジャンル・キャッチコピー・メッセージ・オプション・新人・星座は、枠1と同じ内容を送ります（枠1で直してください）。'
                 : 'この枠だけ別の内容を送ります。下の欄に入れてください（チェックを外したときは、枠1の内容を写してあります）。'}
             </p>
           </div>

@@ -62,7 +62,7 @@ function Editor({ v, onToast, reload }: { v: ConecfJob109Bump; onToast: (m: stri
     <div className="space-y-4">
       {!v.hasLogin && (
         <div className="border border-amber-300 bg-amber-50 p-4 text-[14px] leading-relaxed text-amber-900">
-          はじめての風俗アルバイトのメールアドレス・パスワードがまだ登録されていません。先に<Link href={href('/sites')} className="mx-1 font-bold underline">ID・パスワード登録</Link>で「はじめての風俗アルバイト」を登録してください。
+          先に<Link href={href('/sites')} className="mx-1 font-bold underline">ID・パスワード登録</Link>で「はじめての風俗アルバイト」を登録してください。
         </div>
       )}
       <section className={`${CARD} space-y-3 p-5`}>
@@ -77,8 +77,7 @@ function Editor({ v, onToast, reload }: { v: ConecfJob109Bump; onToast: (m: stri
           {v.lastRemaining !== null && <div>最後に見た本日の残り：<b className="text-slate-800">{v.lastRemaining}回</b></div>}
         </div>
         <p className="text-[13px] leading-relaxed text-slate-600">
-          決めた時刻が来るたびに、はじめての風俗アルバイトの「本日の上位表示可能数」を確かめ、残っていれば1回押します（残りが0回なら押しません）。
-          回数は午前0時に戻ります。押したあと10分は押せません（はじめての風俗アルバイトの決まり）。1日は朝6時はじまりです（夜中の0時〜5時台は「翌0時」〜「翌5時」で選びます）。
+          決めた時刻に、本日の残り回数を確かめて1回押します（残り0回なら押しません）。回数は0時に戻り、押したあと10分は押せません。夜中の時刻は「翌0時」〜「翌5時」で選びます。
         </p>
         <div className="text-[13px] font-bold text-slate-700">時刻（{times.length}個・{JOB109_BUMP_TIMES_MAX}個まで）</div>
         <div className="flex flex-wrap gap-1.5">
@@ -97,7 +96,7 @@ function Editor({ v, onToast, reload }: { v: ConecfJob109Bump; onToast: (m: stri
           <button type="button" onClick={addTime} className="border border-violet-400 px-3 py-1 text-violet-700">足す</button>
         </div>
         <p className="text-[12.5px] leading-relaxed text-slate-500">
-          ベンリーでも押している場合は、二重に押さないよう、ベンリー側の上位表示を止めてから自動を ON にしてください。
+          ほかのツールでも押している場合は、そちらを止めてから自動を ON にしてください。
         </p>
       </section>
 
@@ -123,6 +122,7 @@ export default function ConecfJob109BumpPage() {
     <ConecfShell current="job109Bump" title="はじ風 上位表示" toast={toast}>
       {() => (
         <div className="space-y-4 pb-24">
+          <p className="text-[14px] leading-relaxed text-slate-600">求人サイト「はじめての風俗アルバイト」の上位表示ボタンを、決めた時刻に押します。</p>
           {error && <div className={`${CARD} p-5 text-[14px] text-slate-500`}>読み込めませんでした（{error}）</div>}
           {!error && v === undefined && <div className={`${CARD} p-5 text-[14px] text-slate-400`}>読み込み中…</div>}
           {v === null && <div className={`${CARD} p-5 text-[14px] text-slate-500`}>はじめての風俗アルバイトの上位表示は、まだ使えるようになっていません。「運営お問い合わせ」からご連絡ください。</div>}

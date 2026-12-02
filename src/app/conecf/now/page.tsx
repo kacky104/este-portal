@@ -174,7 +174,7 @@ function Body({ enabled, onToast }: { enabled: boolean; onToast: (m: string) => 
           </button>
         </div>
         <p className="text-[12px] text-slate-400">
-          設定中 {liveCount}/{data.max}名{st.lastRunAt ? `　／　最後の自動更新 ${hm(st.lastRunAt)}` : ''}。今すぐ・即ヒメ・即セラへ数分以内に反映されます。
+          設定中 {liveCount}/{data.max}名{st.lastRunAt ? `　／　最後の自動更新 ${hm(st.lastRunAt)}` : ''}（各サイトへ数分で反映）
         </p>
       </div>
 
