@@ -78,7 +78,7 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
       {shown.length === 0 ? (
         <p className="py-10 text-center text-[14px] text-slate-400">当てはまるセラピストはいません</p>
       ) : (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
           {shown.map((r) => (
             <button key={r.id} type="button" onClick={() => setOpen(r)}
               className={`group border border-slate-200 bg-white p-1.5 text-left hover:border-indigo-400 hover:shadow ${r.isActive ? '' : 'opacity-60'}`}>
