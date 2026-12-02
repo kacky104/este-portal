@@ -2442,7 +2442,7 @@ function afterSokuhimeCheck(
   }
   const working = j.obj?.['is_working'];
   if (!(working === true || working === 1 || working === '1')) {
-    return skip('not_working', name + 'さんは駅ちかで出勤中になっていないため、即ヒメにできませんでした', '駅ちかが is_working=false を返した');
+    return skip('not_working', name + 'さんは駅ちかの即ヒメの対象に出ていませんでした。待機中・接客中の表示が付いている方は即ヒメにできません（駅ちかで出勤中でない方も同じです）', '駅ちかが is_working=false を返した');
   }
   return {
     kind: 'next',
