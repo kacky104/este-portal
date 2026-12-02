@@ -71,15 +71,13 @@ export function decideSokuseraTarget(input: SokuseraTargetInput, now: Date): Sok
   if (!input.imasuguLive) {
     return { ok: false, reason: 'not_imasugu', message: 'いま「今すぐ」ではありません' };
   }
-  if (input.consent !== 'agreed') {
-    const v = canSendDiary({ consent: input.consent, account: input.account });
-    if (!v.ok) return { ok: false, reason: v.reason, message: v.message };
-  }
+  // ★★ 第2076便（カッキーさんの決定 12/2）: ご本人の了承は見ない（写メ日記と同じ・写メNote 第1941便と同じ「了承は見ずに送る」）。
+  //   input.consent は受け取るが使わない。了承の欄が0人のままで、即セラが1度も押されていなかった（コネクト様）
   const id = String(input.castId ?? '').trim();
   if (!/^\d{1,12}$/.test(id)) {
     return { ok: false, reason: 'no_cast_id', message: 'エステ魂の登録と結びついていないため送れません' };
   }
-  const v = canSendDiary({ consent: input.consent, account: input.account });
+  const v = canSendDiary({ consent: 'agreed', account: input.account });
   if (!v.ok) return { ok: false, reason: v.reason, message: v.message };
 
   // ★★ 打ったばかりなら間を置く。★ 相手は60分で勝手にOFFになる

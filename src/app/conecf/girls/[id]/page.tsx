@@ -312,7 +312,7 @@ function EditBody({ id, enabled, onToast, initialTab = 'basic', autoInvite = fal
             </li>
             <li>
               <b className="font-bold">写メ日記を書いてもらうなら、本人をセラピストページに招待</b>（下の「リンク・QRで招待」）
-              <span className="block text-[13px] text-slate-500">エステ魂へも送るなら、本人が「魂セラピスト」を始めてから「写メ日記」タブで「了承あり」に。</span>
+              <span className="block text-[13px] text-slate-500">エステ魂へは、本人が「魂セラピスト」を始めていれば送れます（了承の登録は要りません）。</span>
             </li>
             <li>
               <b className="font-bold">出勤を入れる</b> →

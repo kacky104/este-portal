@@ -22,8 +22,9 @@ const r = (o) => T.decideDiaryTarget({ ...OK, ...o });
 console.log('── 1. ★★★ 送ってよいのは全部そろったときだけ ──');
 eq('★ 全部そろえば送れる', r({}), { ok: true });
 // ★★★ 既定は送らない。★ 1つでも欠けたら断る
-eq('★★★ 了承が無ければ送らない', r({ consent: 'unknown' }).reason, 'not_agreed');
-eq('★★★ 断られていたら送らない', r({ consent: 'declined' }).reason, 'not_agreed');
+// ★★★ 第2076便（カッキーさんの決定 12/2）: ご本人の了承は見ない。未確認・送らないでも、ほかがそろえば送る
+eq('★★★ 第2076便: 了承が未確認でも送る', r({ consent: 'unknown' }), { ok: true });
+eq('★★★ 第2076便: 了承の記録が「送らない」でも送る（了承の仕組みをなくした）', r({ consent: 'declined' }), { ok: true });
 eq('★★★ 魂セラピスト未開始なら送らない', r({ account: 'not_started' }).reason, 'not_started');
 eq('★★★ 利用状況が読めていなければ送らない', r({ account: 'unknown' }).reason, 'account_unknown');
 eq('★★★ 名簿が結びついていなければ送らない', r({ castId: null }).reason, 'no_cast_id');
@@ -40,14 +41,9 @@ eq('★★ 送信済みの文面は「もうお送りしています」',
    r({ alreadySent: true }).message, 'この日記はもうお送りしています');
 
 console.log('\n── 3. ★★★ 理由を混ぜない（次の行動が違う）──');
-// ★ 了承していない人に「名簿を結んでください」と言わない（要らない作業を増やさない）
-eq('★★★ 了承が無い人には名簿の話をしない',
-   r({ consent: 'unknown', castId: null }).reason, 'not_agreed');
-// ★ 「まだ聞いていない」と「断られた」で文面が違う
-eq('★★ 未確認と辞退で文面が違う',
-   r({ consent: 'unknown' }).message !== r({ consent: 'declined' }).message, true);
-eq('★ 辞退の文面はご本人の意思を尊重する',
-   r({ consent: 'declined' }).message, 'ご本人が希望されていないため送りません');
+// ★ 第2076便: 了承は見ないので、了承が無くても結びの話をする
+eq('★★★ 第2076便: 了承が無くても、結びが無ければ結びの話',
+   r({ consent: 'unknown', castId: null }).reason, 'no_cast_id');
 
 // ★★★ 第133便で順番を入れ替えた（名簿の結び → 利用状況）。
 //   ★ 利用状況は「魂セラピスト一覧に cast_id があるか」で決まる。
@@ -57,31 +53,26 @@ eq('★★★ 結びが無いときは利用状況より先に「結びがあり
    r({ account: 'not_started', castId: null }).reason, 'no_cast_id');
 eq('★★★ 利用状況が不明でも、結びが無ければそちらを先に言う',
    r({ account: 'unknown', castId: null }).reason, 'no_cast_id');
-// ★ ただし了承はさらに前。★ 了承していない人に「結んでください」と言わない
-eq('★★ 了承が無ければ、結びが無くても了承の話が先',
-   r({ consent: 'declined', account: 'unknown', castId: null }).reason, 'not_agreed');
 
 console.log('\n── 4. ★★ 数える ──');
 const rows = [
   { ...OK },                                   // 送れる
   { ...OK },                                   // 送れる
   { ...OK, alreadySent: true },                // 送信済み
-  { ...OK, consent: 'unknown' },               // 了承なし
-  { ...OK, consent: 'declined' },              // 了承なし
+  { ...OK, consent: 'unknown' },               // 送れる（第2076便: 了承は見ない）
+  { ...OK, consent: 'declined' },              // 送れる（同上）
   { ...OK, account: 'not_started' },           // 未開始
   { ...OK, account: 'unknown' },               // 利用状況が不明
   { ...OK, castId: null },                     // 名簿未結び
 ];
 eq('★ 理由ごとに数える', T.tallyDiaryTargets(rows),
-   { 母数: 8, 送れる: 2, 送信済み: 1, 了承なし: 2, 未開始: 1, 利用状況が不明: 1, 名簿未結び: 1 });
+   { 母数: 8, 送れる: 4, 送信済み: 1, 了承なし: 0, 未開始: 1, 利用状況が不明: 1, 名簿未結び: 1 });
 eq('★ 空でも落ちない', T.tallyDiaryTargets([]).母数, 0);
 
 console.log('\n── 5. ★★ 0件のときこそ理由が読める ──');
 // ★★★ 「送れる」は0でも必ず出す（第35便の反省6）
 eq('★★★ 送れる0でも数を出す',
-   T.diaryTargetSummary(T.tallyDiaryTargets([{ ...OK, consent: 'unknown' }])).startsWith('送れる 0名'), true);
-eq('★★ 0件の理由が同じ行に出る',
-   T.diaryTargetSummary(T.tallyDiaryTargets([{ ...OK, consent: 'unknown' }])).includes('ご了承がまだ 1名'), true);
+   T.diaryTargetSummary(T.tallyDiaryTargets([{ ...OK, account: 'not_started' }])).startsWith('送れる 0名'), true);
 // ★ 0のものは出さない（読む量を増やさない）
 eq('★ 0のものは並べない',
    T.diaryTargetSummary(T.tallyDiaryTargets([{ ...OK }])).includes('名簿'), false);

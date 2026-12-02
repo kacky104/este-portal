@@ -52,11 +52,12 @@ eq('★ 日記ゼロは no_diary のまま',
 eq('★★★ 日記が1件も無ければ no_diary',
    one({ unsentDiaryIds: [], hasAnyDiary: false }).reason, 'no_diary');
 eq('★ no_diary のときは日記を選ばない', one({ hasAnyDiary: false }).diaryId, null);
-eq('★ 送らないときは必ず diaryId が null', one({ consent: 'unknown' }).diaryId, null);
+eq('★ 送らないときは必ず diaryId が null', one({ castId: null }).diaryId, null);
 
 console.log('\n── 3. ★★★ 送れない理由を混ぜない ──');
-eq('★ 了承なし', one({ consent: 'unknown' }).reason, 'not_agreed');
-eq('★ 断られた', one({ consent: 'declined' }).reason, 'not_agreed');
+// ★★★ 第2076便（カッキーさんの決定 12/2）: ご本人の了承は見ない
+eq('★ 第2076便: 了承が未確認でも送る', one({ consent: 'unknown' }).ok, true);
+eq('★ 第2076便: 記録が「送らない」でも送る', one({ consent: 'declined' }).ok, true);
 eq('★★★ 結びが無い', one({ castId: null }).reason, 'no_cast_id');
 eq('★★ 一覧に居ない（未開始）', one({ castId: '123456' }).reason, 'not_started');
 // ★★★ 一覧を読めていないなら、始めていないと言わない
@@ -72,23 +73,23 @@ const rows = P.planEsutamaDiaries({
     { ...OK, therapistId: 3, unsentDiaryIds: [] },                    // 送信済み
     { ...OK, therapistId: 8, unsentDiaryIds: [], hasOlderUnsent: true },// ★ 古い日記のみ
     { ...OK, therapistId: 4, unsentDiaryIds: [], hasAnyDiary: false },// 日記がまだ
-    { ...OK, therapistId: 5, consent: 'unknown' },                    // 了承なし
+    { ...OK, therapistId: 5, consent: 'unknown' },                    // 送れる（第2076便: 了承は見ない）
     { ...OK, therapistId: 6, castId: '123456' },                      // 未開始
     { ...OK, therapistId: 7, castId: null },                          // 名簿未結び
   ],
   activeCastIds: ACTIVE, listRead: true,
 });
 eq('★ 理由ごとに数える', P.tallyDiaryPlan(rows), {
-  母数: 8, 送れる: 2, 送信済み: 1, 日記がまだ: 1, 古い日記のみ: 1,
-  了承なし: 1, 未開始: 1, 利用状況が不明: 0, 名簿未結び: 1,
+  母数: 8, 送れる: 3, 送信済み: 1, 日記がまだ: 1, 古い日記のみ: 1,
+  了承なし: 0, 未開始: 1, 利用状況が不明: 0, 名簿未結び: 1,
 });
 eq('★ 空でも落ちない', P.tallyDiaryPlan([]).母数, 0);
 // ★★★ 「送れる」は0でも必ず出す（第35便の反省6）
 const zero = P.tallyDiaryPlan(P.planEsutamaDiaries({
-  candidates: [{ ...OK, consent: 'unknown' }], activeCastIds: ACTIVE, listRead: true,
+  candidates: [{ ...OK, castId: null }], activeCastIds: ACTIVE, listRead: true,
 }));
 eq('★★★ 送れる0でも数を出す', P.diaryPlanSummary(zero).startsWith('送れる 0名'), true);
-eq('★★ 0件の理由が同じ行に出る', P.diaryPlanSummary(zero).includes('ご了承がまだ 1名'), true);
+eq('★★ 0件の理由が同じ行に出る', P.diaryPlanSummary(zero).includes('1名'), true);
 eq('★ 0のものは並べない', P.diaryPlanSummary(zero).includes('未開始'), false);
 eq('★ 在籍の数は必ず出る', P.diaryPlanSummary(P.tallyDiaryPlan(rows)).includes('在籍 8名'), true);
 eq('★★ 古い日記のみも1行に出る',
@@ -101,8 +102,8 @@ eq('★ その人の日記を送る', P.pickOneToSend(rows, 2).row.diaryId, 'd1'
 eq('★★★ 居ない人なら断る', P.pickOneToSend(rows, 999).ok, false);
 eq('★★ 断る理由が読める', P.pickOneToSend(rows, 999).message.includes('999'), true);
 // ★★★ 送れない人を指定されたら、その理由を返す
-eq('★★★ 送れない人なら断る', P.pickOneToSend(rows, 5).ok, false);
-eq('★★ 誰のどの理由かが分かる', P.pickOneToSend(rows, 5).message.includes('さら'), true);
+eq('★★★ 送れない人なら断る', P.pickOneToSend(rows, 6).ok, false);
+eq('★★ 誰のどの理由かが分かる', P.pickOneToSend(rows, 6).message.includes('さら'), true);
 eq('★★ 送信済みの人も断る', P.pickOneToSend(rows, 3).ok, false);
 
 console.log('\n── 6. ★★★ 正本がフクエスの店舗にしか送らない（第133-3便）──');

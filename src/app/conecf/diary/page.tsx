@@ -1,9 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import { ConecfShell } from '../ConecfShell';
 import { DiaryTargets } from '@/app/mypage/media/DiaryTargets';
-import { DiaryConsent } from '@/app/mypage/media/DiaryConsent';
 import { useToast } from '@/app/components/useToast';
 import { useConecfHref } from '../ConecfBase';
 import { DiaryMixedPanel } from './DiaryMixedPanel';
@@ -14,7 +12,6 @@ import { DiaryMixedPanel } from './DiaryMixedPanel';
 export default function ConecfDiaryPage() {
   const { toast, showToast } = useToast();
   const href = useConecfHref();
-  const [consentVersion, setConsentVersion] = useState(0);
   return (
     <ConecfShell current="diary" title="写メ日記転送" toast={toast}>
       {(a) => (
@@ -29,12 +26,18 @@ export default function ConecfDiaryPage() {
           <DiaryTargets
             salonId={a.salonId}
             onToast={showToast}
-            consentVersion={consentVersion}
             therapistEditOrigin="https://fukues.com"
             therapistEditHref={(tid) => href(`/girls/${tid}?tab=diary`)}
             showCastLink
             notSwitched={!a.enabledAt}
-            esutamaPanel={<DiaryConsent salonId={a.salonId} onToast={showToast} showCastLink onChanged={() => setConsentVersion((v) => v + 1)} />}
+            esutamaPanel={
+              /* ★ 第2076便（カッキーさん 12/2・オイルクエスト様／コネクト様の声）: ご本人の了承を1人ずつ記録する欄をなくした。
+                 エステ魂の管理画面から魂セラピストに入れる＝店舗様が管理するもの。了承は見ずに、結びついている方へ送る（写メNote と同じ） */
+              <div className="border border-slate-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed text-slate-600 space-y-1">
+                <p>エステ魂へは、フクエスで投稿した写メ日記を、エステ魂の登録と結びついている方の「魂セラピスト」から送ります。<b className="font-bold text-slate-800">1人ずつの登録や了承の記録は要りません。</b></p>
+                <p>魂セラピストをまだ始めていない方には送れません（エステ魂の管理画面から始められます）。即セラも同じ方が対象です。</p>
+              </div>
+            }
           />
         </div>
       )}

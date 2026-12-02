@@ -30,16 +30,16 @@ eq('★★★ 今すぐでなければ他の理由より先',
    d({ imasuguLive: false, consent: 'unknown', castId: null }).reason, 'not_imasugu');
 
 console.log('\n── 2. 送れない理由を混ぜない ──');
-eq('★ 了承なし', d({ consent: 'unknown' }).reason, 'not_agreed');
-eq('★ 断られた', d({ consent: 'declined' }).reason, 'not_agreed');
+// ★★★ 第2076便（カッキーさんの決定 12/2）: ご本人の了承は見ない
+eq('★ 第2076便: 了承が未確認でもONにする', d({ consent: 'unknown' }), { ok: true });
+eq('★ 第2076便: 記録が「送らない」でもONにする', d({ consent: 'declined' }), { ok: true });
 eq('★★★ 名簿の結びが無い', d({ castId: null }).reason, 'no_cast_id');
 eq('★ 未開始', d({ account: 'not_started' }).reason, 'not_started');
 eq('★ 利用状況が不明', d({ account: 'unknown' }).reason, 'account_unknown');
 // ★★★ 第133便の教訓: 結びが無いと利用状況はそもそも決められない。★ 結びが先
 eq('★★★ 結びが無ければ利用状況より先',
    d({ castId: null, account: 'not_started' }).reason, 'no_cast_id');
-// ★ ただし了承はさらに前
-eq('★★ 了承が無ければ結びより先', d({ consent: 'declined', castId: null }).reason, 'not_agreed');
+eq('★★ 第2076便: 了承が無くても結びの話', d({ consent: 'declined', castId: null }).reason, 'no_cast_id');
 
 console.log('\n── 3. ★★★ 打ちすぎない ──');
 // ★ 相手は60分で勝手にOFFになる。★ その手前で打ち直しても意味が薄い
@@ -77,7 +77,7 @@ const rows = [
   { ...OK, lastCheckedAt: minAgo(5) },
 ];
 eq('★ 理由ごとに数える', T.tallySokusera(rows, NOW), {
-  母数: 8, ONにする: 2, 今すぐでない: 1, 了承なし: 1,
+  母数: 8, ONにする: 3, 今すぐでない: 1, 了承なし: 0,
   未開始: 1, 利用状況が不明: 0, 名簿未結び: 1, 打ったばかり: 1, 確かめたばかり: 1,
 });
 eq('★ 空でも落ちない', T.tallySokusera([], NOW).母数, 0);

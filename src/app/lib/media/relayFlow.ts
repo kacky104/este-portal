@@ -4543,12 +4543,9 @@ export async function hasDiarySendCandidate(params: {
     .from('therapist_media_consent').select('therapist_id, state')
     .eq('provider', params.provider).eq('kind', 'diary').in('therapist_id', ids);
   if (csErr) return { ok: true, count: -1 };
-  const agreed = new Set(
-    ((cs ?? []) as Array<{ therapist_id: number; state: string | null }>)
-      .filter((r) => toConsentState(r.state) === 'agreed')
-      .map((r) => Number(r.therapist_id)),
-  );
-  if (agreed.size === 0) return { ok: false, why: 'ご了承をいただいている方がいません' };
+  // ★★ 第2076便: ご本人の了承は見ない（在籍の全員が対象。読み取りは残す＝表が読めないときは今までどおり「分からない」）
+  void cs;
+  const agreed = new Set(ids);
 
   const { maps, error: castErr } = await loadCastIds(supabase, {
     therapists: trows, provider: params.provider, slot: params.slot,

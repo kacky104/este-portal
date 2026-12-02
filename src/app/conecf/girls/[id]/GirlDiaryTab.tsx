@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getDiaryForwards, saveDiaryForward, getSalonDiaryConsents, setDiaryConsent, getDiaryForwardHistory } from '@/app/actions/diaryForward';
-import { toConsentState, consentLabel, type ConsentState } from '@/lib/therapistMediaConsent';
+import { getDiaryForwards, saveDiaryForward, getDiaryForwardHistory } from '@/app/actions/diaryForward';
 import { diaryForwardLabel } from '@/lib/diaryForwardLabel';
 import { findMediaSite } from '@/lib/mediaSites';
 import { CastLinkField } from './CastLinkField';
@@ -19,16 +18,13 @@ const SITES = [{ p: 'ekichika', label: '駅ちか' }, { p: 'esulove', label: '�
 
 type Row = { provider: string; slot: number; address: string; saved: string };
 
-// ★ 第767便（カッキーさん）: エステ魂は宛先ではなく【本人の了承】（写メ日記転送のエステ魂タブと同じ記録・同じ action）
-const CONSENT_BTNS: Array<[ConsentState, string]> = [['agreed', '了承あり'], ['declined', '送らない'], ['unknown', '未確認']];
+// ★ 第2076便（カッキーさん 12/2）: エステ魂の「ご本人の了承」の欄はなくした（了承は見ずに送る）
 
 export function GirlDiaryTab({ id, salonId, onToast }: { id: number; salonId: number; onToast: (m: string) => void }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState<string | null>(null);
-  const [consent, setConsent] = useState<ConsentState | null>(null);
-  const [consentBusy, setConsentBusy] = useState(false);
   // ★ 第1496便: 直近の送信の記録（宛先は入っていない）
   type HistRow = { at: string; provider: string; slot: number; status: string; title: string };
   const [hist, setHist] = useState<HistRow[] | null>(null);
@@ -43,25 +39,7 @@ export function GirlDiaryTab({ id, salonId, onToast }: { id: number; salonId: nu
     return () => { alive = false; };
   }, [id]);
 
-  useEffect(() => {
-    let alive = true;
-    getSalonDiaryConsents({ salonId, provider: 'esutama' }).then((r) => {
-      if (!alive || !r.ok) return;
-      const c = r.data.consents.find((x) => String(x.therapistId) === String(id));
-      setConsent(c ? toConsentState(c.state) : 'unknown');
-    }).catch(() => { /* ★ 読めなければ行を出さない */ });
-    return () => { alive = false; };
-  }, [id, salonId]);
 
-  const onConsent = async (state: ConsentState) => {
-    setConsentBusy(true);
-    try {
-      const r = await setDiaryConsent({ therapistId: id, provider: 'esutama', state });
-      if (!r.ok) { onToast(r.error); return; }
-      setConsent(state);
-      onToast(state === 'agreed' ? 'エステ魂を「了承あり」にしました' : state === 'declined' ? 'エステ魂を「送らない」にしました' : 'エステ魂を「まだ確認していません」に戻しました');
-    } finally { setConsentBusy(false); }
-  };
 
   useEffect(() => {
     let alive = true;
@@ -154,25 +132,10 @@ export function GirlDiaryTab({ id, salonId, onToast }: { id: number; salonId: nu
             );
           });
         })}
-        {loaded && consent && (
+        {loaded && (
           <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-1.5 sm:gap-3 items-start py-3 border-b border-slate-100">
             <div className="pt-1 text-[14px]">エステ魂</div>
-            <div>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className={`text-[13.5px] font-bold ${consent === 'agreed' ? 'text-emerald-700' : consent === 'declined' ? 'text-slate-500' : 'text-amber-700'}`}>
-                  {consentLabel(consent)}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  {CONSENT_BTNS.map(([st, label]) => (
-                    <button key={st} type="button" onClick={() => void onConsent(st)} disabled={consentBusy || consent === st} aria-pressed={consent === st}
-                      className={`text-[13px] font-bold px-2.5 py-1 border disabled:opacity-40 ${consent === st ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>
-                      {label}
-                    </button>
-                  ))}
-                </span>
-              </div>
-              <p className="text-[12px] text-slate-500 mt-1.5 leading-relaxed">エステ魂はセラピスト本人のアカウントから投稿するため、ご本人の了承を記録します。了承ありでも「魂セラピスト」を始めていないと転送できません。</p>
-            </div>
+            <p className="pt-1 text-[13px] text-slate-600 leading-relaxed">登録は要りません。エステ魂の登録と結びついていれば、この方の「魂セラピスト」から送ります（魂セラピストを始めていないと送れません）。</p>
           </div>
         )}
         <p className="text-[12px] text-amber-700 bg-amber-50 border border-amber-100 rounded px-3 py-2 my-3 leading-relaxed">

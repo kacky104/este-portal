@@ -62,12 +62,9 @@ export function decideDiaryTarget(input: DiaryTargetInput): DiaryTargetVerdict {
   if (input.alreadySent) {
     return { ok: false, reason: 'already_sent', message: 'この日記はもうお送りしています' };
   }
-  // ★ 了承（こちらの記録）。★ 結びが無くても、了承が無いことは言える
-  if (input.consent !== 'agreed') {
-    const v = canSendDiary({ consent: input.consent, account: input.account });
-    // ★ ここは必ず ok:false（consent !== 'agreed' なので canSendDiary は not_agreed を返す）
-    if (!v.ok) return { ok: false, reason: v.reason, message: v.message };
-  }
+  // ★★ 第2076便（カッキーさんの決定 12/2・オイルクエスト様／コネクト様の声）: ご本人の了承は見ない。
+  //   エステ魂の管理画面から魂セラピストに入れる＝店舗様が管理するもの。写メNote（第1941便）と同じ「了承は見ずに送る」。
+  //   ★ input.consent は受け取るが使わない（記録の表は残してある。戻すときはこの便を引く）
 
   // ★★★ 名簿が結びついていないと【誰として送るか】も【利用状況】も決まらない
   const id = String(input.castId ?? '').trim();
@@ -75,8 +72,8 @@ export function decideDiaryTarget(input: DiaryTargetInput): DiaryTargetVerdict {
     return { ok: false, reason: 'no_cast_id', message: 'エステ魂の登録と結びついていないため送れません' };
   }
 
-  // ★ 相手の状態（started / not_started / unknown）
-  const v = canSendDiary({ consent: input.consent, account: input.account });
+  // ★ 相手の状態（started / not_started / unknown）。★ 第2076便: 了承は見ない＝agreed として渡す
+  const v = canSendDiary({ consent: 'agreed', account: input.account });
   if (!v.ok) return { ok: false, reason: v.reason, message: v.message };
   return { ok: true };
 }

@@ -8,8 +8,6 @@ import {
   startMediaMailImport,
 } from '@/app/actions/mediaCredentials';
 // ★ 第370便: エステ魂のタブに「了承あり／在籍」の人数を出すため（DiaryConsent と同じ読み口）
-import { getSalonDiaryConsents } from '@/app/actions/diaryForward';
-import { toConsentState } from '@/lib/therapistMediaConsent';
 // ★ 店舗全体の「どこで書くか」（第128便でセラピスト個人画面からここへ移した）
 // ★ サイトごとの「投稿先アドレスをどう手に入れるか」は mediaSites.ts が正本（第84便）
 import { findMediaSite } from '@/lib/mediaSites';
@@ -55,7 +53,7 @@ type Data = {
 // ★ 第371便: 日時を整える fmt() は消した（「◯名ぶん 登録済み」のブロックでしか使っていなかった）。
 //   ★ 読み取った日時は【連携の記録】が出す。★ Data.lastRead は受け口の戻り値の形なので型には残してある
 
-export function DiaryTargets({ salonId, onToast, esutamaPanel, consentVersion = 0, therapistEditOrigin = '', therapistEditHref, showCastLink = false, onlyEkichika = false, notSwitched = false }: {
+export function DiaryTargets({ salonId, onToast, esutamaPanel, therapistEditOrigin = '', therapistEditHref, showCastLink = false, onlyEkichika = false, notSwitched = false }: {
   /** ★ 第1750便（2026-11-06・カッキーさん）: コネックエフに切り替えていない店（赤い「転送不可」ではなく、駅ちかから取り込んでいる案内を出す） */
   notSwitched?: boolean;
   salonId: number | null;
@@ -92,7 +90,6 @@ export function DiaryTargets({ salonId, onToast, esutamaPanel, consentVersion = 
   //       同じ形の括弧なのに母数が違う＝読む人が数を比べられない。
   //     ★ そのため分子も全員から数える（非公開の方の了承も1名として数える）。★ 分母と揃える
   //   ★ 下の了承パネルの見出しは「在籍 26名」（公開中）のまま。★ あちらは"送る相手"の話、ここは"サイトの比較"。
-  const [esutamaAgreed, setEsutamaAgreed] = useState<number | null>(null);
   // ★ 第370便: siteFacts（全サイトの向き・鍵・同意）は消した。★ 「どこで書くか」のブロックと一緒に用済み
   const [picked, setPicked] = useState<string>('ekichika');
   const [error, setError] = useState('');
@@ -125,22 +122,7 @@ export function DiaryTargets({ salonId, onToast, esutamaPanel, consentVersion = 
 
   useEffect(() => { void load(); }, [load]);
 
-  // ★ 第370便: エステ魂の了承の人数。★ 投稿先（forwards）とは別に読む——了承を押すたびにこちらだけ読み直す。
-  //   ★ 読めなかったときは null のまま＝タブに人数を出さない（★ 0/40 と書かない。読めていないことと0名は違う）
-  useEffect(() => {
-    // ★ 第1121便: 駅ちかだけの画面（フクエスリンク）ではエステ魂のタブを出さないので、人数も読まない
-    if (salonId == null || onlyEkichika) return;
-    let live = true;
-    void (async () => {
-      const res = await getSalonDiaryConsents({ salonId, provider: 'esutama' });
-      if (!live) return;
-      if (!res.ok) { setEsutamaAgreed(null); return; }
-      const of = new Map(res.data.consents.map((c) => [c.therapistId, toConsentState(c.state)]));
-      // ★ 全員から数える（isActive で絞らない）。★ 母数を駅ちか・エステラブに揃えるため（上の★★★）
-      setEsutamaAgreed(res.data.therapists.filter((t) => (of.get(t.id) ?? 'unknown') === 'agreed').length);
-    })();
-    return () => { live = false; };
-  }, [salonId, consentVersion, onlyEkichika]);
+  // ★ 第2076便: エステ魂の「了承の人数」は出さない（了承の仕組みをなくした・カッキーさん 12/2）
 
   const onImport = async (apply: boolean) => {
     if (salonId == null) return;
@@ -229,11 +211,6 @@ export function DiaryTargets({ salonId, onToast, esutamaPanel, consentVersion = 
                       ★ 第201便では「投稿先が無いので出さない」としていたが、了承ありの人がいるのに
                         駅ちか・エステラブだけ人数が付いていると「エステ魂は誰も送れない」と読める。
                       ★ 数えるものだけ違う（投稿先の数／了承の数）。★★ 母数は3つとも同じ `total` に揃える */}
-                  {s.provider === 'esutama' && esutamaAgreed != null && (
-                    <span className="ml-1 font-medium text-slate-400 tabular-nums">
-                      （{esutamaAgreed}/{total}名）
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -248,7 +225,7 @@ export function DiaryTargets({ salonId, onToast, esutamaPanel, consentVersion = 
             ★ 第370便（2026-09-15・カッキーさん）: 上のタブに3つとも人数が付いたので、この行は短く。
               ★ 「投稿先が要らず」を落としたのは、直前の「投稿先メールアドレスを登録」との対比で読めるため */}
         <p className="mt-3 text-[13px] text-slate-400 leading-relaxed">
-          駅ちか・エステラブは、セラピストの投稿先メールアドレスを登録。エステ魂はご本人の了承を記録。
+          駅ちか・エステラブは、セラピストの投稿先メールアドレスを登録。エステ魂は登録が結びついている方へ送ります（登録は要りません）。
         </p>
       </div>
       )}
