@@ -124,7 +124,7 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
             <div className="p-4">
               <CastLinkField therapistId={Number(open.id)} salonId={salonId} onToast={onToast} therapistName={open.name}
                 viewHref={href(`/cast-view/${open.id}`)}
-                note={<p className="text-[12px] text-slate-400">「ページを見る」で、このセラピストさんのセラピストページを見られます（見るだけ）。</p>} />
+                note={false} />
             </div>
           </div>
         </div>
