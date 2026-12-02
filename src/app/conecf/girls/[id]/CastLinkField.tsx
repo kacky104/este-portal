@@ -118,18 +118,6 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
   if (loadErr) return <p className="pt-2 text-[13px] text-slate-400">{loadErr}</p>;
   if (!st) return <p className="pt-2 text-[13px] text-slate-400">読み込み中…</p>;
 
-  // ★ 第887便: メールが分からないときは「リンク・QRで招待」（本人が自分でメールを入れる）
-  const linkRow = (
-    <div className="flex flex-wrap items-center gap-2">
-      {/* ★ 第1181便（カッキーさん）: 「メールアドレスが分からないときは」→「QRコードを送って設定。」 */}
-      <span className="text-[12.5px] text-slate-500">QRコードを送って設定。</span>
-      <CastInviteLinkButton therapistId={therapistId} salonId={salonId} onToast={onToast} tone={tone} onClosed={() => { void load(); onAutoClosed?.(); }}
-        therapistName={therapistName}
-        defaultOpen={autoOpenLink && st?.status === 'none'}
-        lead={autoOpenLink ? `${therapistName ? therapistName + 'さんを' : ''}登録しました。続けてセラピストページに招待しましょう。` : undefined} />
-    </div>
-  );
-
   const inviteRow = (placeholder: string, label: string) => (
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
@@ -152,77 +140,125 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
     </div>
   );
 
+  // ★ 第2080便（カッキーさん・コネクト様）: 駅ちかの「女の子マイページ」のように、登録状況・ログインID・パスワード・登録URLを表で見せる
+  const TH = tone === 'pink'
+    ? 'w-[7.5rem] flex-none bg-pink-50 px-3 py-2.5 text-[12.5px] font-bold text-pink-800 sm:w-36'
+    : 'w-[7.5rem] flex-none bg-indigo-50 px-3 py-2.5 text-[12.5px] font-bold text-indigo-800 sm:w-36';
+  const ROW = 'flex border-t border-slate-200 first:border-t-0';
+  const TD = 'min-w-0 flex-1 px-3 py-2.5 text-[14px] text-slate-800';
+  const NONE = <span className="text-slate-400">-----</span>;
+  const loginIdOf = castIdFromEmail(st.email);
+
   return (
     <div className="space-y-1.5">
-      {st.status === 'linked' && (
-        <div className="flex flex-wrap items-center gap-3 pt-1.5">
-          <span className="text-[14px] font-bold text-emerald-600">✓ 連携済み</span>
-          {/* ★ 第2079便: ログインIDをそのまま見せる（IDの方は ID、メールの方はメールアドレスを伏せずに） */}
-          {st.email && (castIdFromEmail(st.email)
-            ? <span className="text-[14px] text-slate-700 break-all">ID：<b className="font-mono">{castIdFromEmail(st.email)}</b></span>
-            : <span className="text-[14px] text-slate-700 break-all">{st.email}</span>)}
-          {st.email && castIdFromEmail(st.email) && (
-            <button type="button" disabled={busy} onClick={() => void onResetPw()}
-              className={`${BTN} ${T.secondary}`}>
-              パスワードを決め直す
-            </button>
-          )}
-          {/* ★ 第1777便（カッキーさん）: セラピストページを見るだけで開く（別のタブ） */}
-          {viewHref && (
-            <a href={viewHref} target="_blank" rel="noopener noreferrer"
-              className={`${BTN} ml-auto inline-flex items-center border bg-white`}>
-              ページを見る
-            </a>
-          )}
-          <button type="button" disabled={busy} onClick={() => void onUnlink()}
-            className={`${BTN} ${viewHref ? '' : 'ml-auto '}border-slate-300 bg-white text-slate-500 hover:border-rose-300 hover:text-rose-600`}>
-            {busy ? '処理中…' : '連携を解除'}
-          </button>
-        </div>
-      )}
-
-      {newPw && (
-        <div className="border border-emerald-300 bg-emerald-50 px-3 py-2.5 space-y-1.5">
-          <p className="text-[13px] font-bold text-emerald-800">新しいパスワードを決めました（この表示は1回だけです）</p>
-          <p className="text-[14px] text-slate-800">ID：<b className="font-mono">{newPw.loginId}</b>　パスワード：<b className="font-mono tracking-wider">{newPw.password}</b></p>
-          <p className="text-[12px] text-slate-500">セラピストさんに伝えてください。また忘れたときは、ここで何度でも決め直せます。</p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => void copyPw()} className={`${BTN} ${T.primary}`}>コピー</button>
-            <button type="button" onClick={() => setNewPw(null)} className={`${BTN} ${T.secondary}`}>閉じる</button>
+      <div className={`border border-slate-200 bg-white ${tone === 'pink' ? 'rounded-xl overflow-hidden' : ''}`}>
+        {/* 登録状況 */}
+        <div className={ROW}>
+          <div className={TH}>登録状況</div>
+          <div className={`${TD} flex flex-wrap items-center gap-2`}>
+            {st.status === 'linked' && <span className="font-bold text-emerald-600">✓ 連携済み</span>}
+            {st.status === 'invited' && <><span className="font-bold text-amber-600">招待中</span><span className="text-[12.5px] text-slate-400">（本人の登録待ち）</span></>}
+            {st.status === 'none' && <span className="font-bold text-slate-500">未登録</span>}
+            {st.status === 'linked' && (
+              <span className="ml-auto flex flex-wrap gap-2">
+                {/* ★ 第1777便（カッキーさん）: セラピストページを見るだけで開く（別のタブ） */}
+                {viewHref && (
+                  <a href={viewHref} target="_blank" rel="noopener noreferrer" className={`${BTN} inline-flex items-center border bg-white`}>ページを見る</a>
+                )}
+                <button type="button" disabled={busy} onClick={() => void onUnlink()}
+                  className={`${BTN} border-slate-300 bg-white text-slate-500 hover:border-rose-300 hover:text-rose-600`}>
+                  {busy ? '処理中…' : '連携を解除'}
+                </button>
+              </span>
+            )}
           </div>
         </div>
-      )}
 
-      {st.status === 'invited' && (
-        <>
-          <div className="flex flex-wrap items-center gap-2 pt-1.5">
-            <span className="text-[14px] font-bold text-amber-600">招待中</span>
-            <span className="text-[14px] text-slate-700 break-all">{st.email}</span>
-            <span className="text-[12.5px] text-slate-400">（本人のログイン待ち）</span>
-            <div className="ml-auto flex gap-2">
-              <button type="button" disabled={busy} onClick={() => void onResend()}
-                className={`${BTN} ${T.secondary}`}>
-                {busy ? '処理中…' : '招待を再送'}
-              </button>
-              <button type="button" disabled={busy} onClick={() => void onCancel()}
-                className={`${BTN} border-rose-200 bg-white text-rose-600 hover:bg-rose-50`}>
-                招待を取り消す
-              </button>
+        {/* ログインID（★ 第2079便: IDの方は ID、メールの方はメールアドレスを伏せずに） */}
+        <div className={ROW}>
+          <div className={TH}>ログインID</div>
+          <div className={`${TD} break-all`}>
+            {st.status === 'linked' && st.email
+              ? (loginIdOf ? <b className="font-mono">{loginIdOf}</b> : st.email)
+              : st.status === 'invited' && st.email
+                ? <span className="text-slate-600">{st.email}<span className="text-[12px] text-slate-400">（招待メールを送った先）</span></span>
+                : NONE}
+          </div>
+        </div>
+
+        {/* パスワード（★ 保存していないので見せられない。IDの方はお店が決め直す） */}
+        <div className={ROW}>
+          <div className={TH}>パスワード</div>
+          <div className={`${TD} space-y-2`}>
+            {st.status !== 'linked' ? NONE : loginIdOf ? (
+              newPw ? (
+                <div className="border border-emerald-300 bg-emerald-50 px-3 py-2 space-y-1.5">
+                  <p className="text-[12.5px] font-bold text-emerald-800">新しいパスワード（この表示は1回だけです）</p>
+                  <p className="font-mono text-[16px] font-bold tracking-wider text-slate-900">{newPw.password}</p>
+                  <p className="text-[12px] text-slate-500">セラピストさんに伝えてください。また忘れたときは、ここで何度でも決め直せます。</p>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => void copyPw()} className={`${BTN} ${T.primary}`}>IDとパスワードをコピー</button>
+                    <button type="button" onClick={() => setNewPw(null)} className={`${BTN} ${T.secondary}`}>閉じる</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[12.5px] text-slate-500">表示しません（忘れたときは決め直します）</span>
+                  <button type="button" disabled={busy} onClick={() => void onResetPw()} className={`${BTN} ml-auto ${T.secondary}`}>
+                    パスワードを決め直す
+                  </button>
+                </div>
+              )
+            ) : (
+              <span className="text-[12.5px] text-slate-500">表示しません（メールで登録した方は、ご本人がログイン画面の「パスワードを忘れた方」から決め直せます）</span>
+            )}
+          </div>
+        </div>
+
+        {/* 登録URL（★ 本人がメールかIDかを選んで登録する） */}
+        {st.status !== 'linked' && (
+          <div className={ROW}>
+            <div className={TH}>登録URL</div>
+            <div className={`${TD} space-y-1`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[12.5px] text-slate-500">QRコード・URLをLINEで送ると、本人がメールかIDで登録します。</span>
+                <CastInviteLinkButton therapistId={therapistId} salonId={salonId} onToast={onToast} tone={tone} onClosed={() => { void load(); onAutoClosed?.(); }}
+                  therapistName={therapistName}
+                  defaultOpen={autoOpenLink && st.status === 'none'}
+                  lead={autoOpenLink ? `${therapistName ? therapistName + 'さんを' : ''}登録しました。続けてセラピストページに招待しましょう。` : undefined} />
+              </div>
             </div>
           </div>
-          {inviteRow('別のメールアドレスで招待し直す', '招待し直す')}
-          {linkRow}
-        </>
-      )}
+        )}
 
-      {st.status === 'none' && inviteRow('例）sample@example.com', '招待メールを送る')}
-      {st.status === 'none' && linkRow}
+        {/* メールで招待（今までどおり） */}
+        {st.status !== 'linked' && (
+          <div className={ROW}>
+            <div className={TH}>メールで招待</div>
+            <div className={`${TD} space-y-2`}>
+              {st.status === 'invited' && (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy} onClick={() => void onResend()} className={`${BTN} ${T.secondary}`}>
+                    {busy ? '処理中…' : '招待を再送'}
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => void onCancel()}
+                    className={`${BTN} border-rose-200 bg-white text-rose-600 hover:bg-rose-50`}>
+                    招待を取り消す
+                  </button>
+                </div>
+              )}
+              {st.status === 'invited'
+                ? inviteRow('別のメールアドレスで招待し直す', '招待し直す')
+                : inviteRow('例）sample@example.com', '招待メールを送る')}
+            </div>
+          </div>
+        )}
+      </div>
 
       {note ?? (
         <p className="text-[12.5px] text-slate-400 leading-relaxed">
           {/* ★ 第874便 → 第1181便（カッキーさん）: 説明を1文に。メールで招待するか、QRコードをラインで送るかの2通り */}
-          セラピストページと連携するためのメールアドレスです。セラピストさんのメールアドレスを入力して「招待メールを送る」か、QRコードをラインで送って設定してください（QRコードからは、メールの代わりにIDでも登録できます）。
-          <span className="block">※ 下の「保存」とは別です（このボタンだけで送られます）。</span>
+          ※ 下の「保存」とは別です（この欄のボタンだけで送られます）。
         </p>
       )}
     </div>
