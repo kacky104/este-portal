@@ -192,7 +192,9 @@ export function BookingFlow({
 
   // ── 表示用ヘルパー ──
   const brandGrad = 'linear-gradient(to right,#FB923C,#DB2777)';
-  const cardCls = 'rounded-2xl border border-slate-100 shadow-sm p-5 bg-white';
+  // ★ 第2078便（コネクト様）: カードは白なので文字色を固定する。ページの文字色はお店のテーマ（暗いテーマは白に近い色）で、
+  //   色を指定していない文字・入力欄に打った文字が白いカードの上で見えなかった
+  const cardCls = 'rounded-2xl border border-slate-100 shadow-sm p-5 bg-white text-slate-800';
   const selectedSlotLabel = selectedSlot
     ? (() => {
         const day = selectedDate ? formatDateTab(selectedDate, false) : null;
