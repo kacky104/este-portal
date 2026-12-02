@@ -134,6 +134,8 @@ export async function POST(req: Request) {
         bump: { setting },
         // ★ 第1929便: 時刻指定の回は、同じ枠で別の流れが走っていたら順番待ち（終わりしだい始まる・15分まで）
         ...(dueAt ? { whenBusy: 'wait' as const } : {}),
+        // ★ 第2089便: 順番待ちのまま取りやめになったら、この印を戻して次の見回りでやり直す
+        ...(dueAt ? { waitUndo: { rows: [{ rowKey: null, wrote: dueAt, timesDoneAt: r.bump_times_done_at ?? null, autoAt: r.bump_auto_at ?? null }] } } : {}),
       }),
     }));
   }
@@ -190,6 +192,8 @@ export async function POST(req: Request) {
           esutamaAppeal: { rows: due.map((d) => String(d.x.row_key)) },
           // ★ 第2053便（オイルクエスト様 11/29 11:11 の回が抜けた）: 時刻指定の回は、別の流れが走っていたら順番待ち（終わりしだい始まる・15分まで）
           ...(due.some((d) => !!d.dueAt) ? { whenBusy: 'wait' as const } : {}),
+          // ★ 第2089便: 順番待ちのまま取りやめになったら、時刻指定の行の印を戻して次の見回りでやり直す
+          ...(due.some((d) => !!d.dueAt) ? { waitUndo: { rows: due.filter((d) => !!d.dueAt).map((d) => ({ rowKey: String(d.x.row_key), wrote: String(d.dueAt), timesDoneAt: d.x.times_done_at ?? null, autoAt: d.x.auto_at ?? null })) } } : {}),
         }),
       }));
     }

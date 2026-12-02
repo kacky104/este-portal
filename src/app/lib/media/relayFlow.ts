@@ -443,6 +443,8 @@ export async function startRelayFlow(params: {
    *   rows … 押す行（'shop,guest_appeal' など）。★ 結果は conecf_esutama_appeal_rows に書く
    */
   esutamaAppeal?: { rows: string[] };
+  /** ★ 第2089便: 時刻指定の回の「済み」の印の控え。順番待ちのまま取りやめになったら、これで元に戻す（rowKey が null＝salon_import_sources の枠／文字＝集客アピールの行） */
+  waitUndo?: { rows: Array<{ rowKey: string | null; wrote: string; timesDoneAt: string | null; autoAt: string | null }> };
   /**
    * ★ 第1811便: エステ魂【オプション】の投稿（リアルタイム集客）。intent は bump_push / bump_auto・provider='esutama'。
    *   ★ 結果は conecf_esutama_posts に書く
@@ -777,6 +779,7 @@ export async function startRelayFlow(params: {
     ...(params.bump?.force === true ? { bumpForce: true } : {}),
     // ★ 第1930便: 集客ワンクリックアピールの行ごと。★ 渡されたときだけ入れる
     ...(params.esutamaAppeal && params.esutamaAppeal.rows.length > 0 ? { esutamaAppealOnly: [...params.esutamaAppeal.rows] } : {}),
+    ...(params.waitUndo && params.waitUndo.rows.length > 0 ? { waitUndo: params.waitUndo } : {}),
     // ★ 第1799便: エステ魂【オプション】。★ 渡されたときだけ入れる
     ...(params.esutamaOpt ? { esutamaOpt: { key: params.esutamaOpt.key, ...(params.esutamaOpt.force === true ? { force: true } : {}) } } : {}),
     ...(params.zenkokuWait ? { zenkokuWait: { dateISO: params.zenkokuWait.dateISO } } : {}),
@@ -966,13 +969,33 @@ export async function recordWaitExpired(params: {
 }): Promise<void> {
   let intent = '';
   let flowId = '';
+  let waitUndo: RelayFlowContext['waitUndo'];
   if (params.contextEnc) {
     try {
       const context = openContext<RelayFlowContext>(params.contextEnc, params.jobId);
       intent = String(context.intent ?? '');
       flowId = String(context.flowId ?? '');
+      waitUndo = context.waitUndo;
     } catch (e) {
       console.error('[relay] 順番待ちの文脈を開けなかった（操作の名前なしで記録する）', params.jobId, e instanceof Error ? e.message : 'unknown');
+    }
+  }
+  // ★★ 第2089便（2026-12-03・カッキーさん）: 時刻指定の上位表示・集客アピールが、順番待ちのまま取りやめになったら「済み」の印を戻す。
+  //   戻さないと、その回は押されないまま終わっていた（12/3 0:38〜1:11 オイルクエスト様で4回）。戻すと、5分ごとの見回りが同じ回をやり直す（時刻から30分まで）。
+  //   ★ 印が【この流れが書いた値のまま】のときだけ戻す（あとの回の印を巻き戻さない）。
+  let retried = false;
+  if (intent === 'bump_auto' && waitUndo && Array.isArray(waitUndo.rows)) {
+    const svc = createServiceClient();
+    for (const u of waitUndo.rows) {
+      if (!u || typeof u.wrote !== 'string' || u.wrote === '') continue;
+      const q = u.rowKey === null
+        ? svc.from('salon_import_sources').update({ bump_times_done_at: u.timesDoneAt ?? null, bump_auto_at: u.autoAt ?? null })
+            .eq('salon_id', params.salonId).eq('provider', params.provider).eq('slot', params.slot).eq('bump_times_done_at', u.wrote).select('salon_id')
+        : svc.from('conecf_esutama_appeal_rows').update({ times_done_at: u.timesDoneAt ?? null, auto_at: u.autoAt ?? null })
+            .eq('salon_id', params.salonId).eq('row_key', u.rowKey).eq('times_done_at', u.wrote).select('salon_id');
+      const { data: back, error: uErr } = await q;
+      if (uErr) console.error('[relay] 取りやめた時刻指定の印を戻せなかった', params.jobId, uErr.message);
+      else if ((back ?? []).length > 0) retried = true;
     }
   }
   await recordMediaAudit({
@@ -981,8 +1004,10 @@ export async function recordWaitExpired(params: {
     slot: params.slot,
     event: 'flow_stalled',
     outcome: 'stopped',   // ★ 始めなかった。店舗様の画面に出す（押した操作が行われていないので）
-    summary: waitExpiredSummary(targetLabel(params.provider, params.slot), intent),
-    detail: { reason: WAIT_REASON_EXPIRED, ...(intent ? { intent } : {}), ...(flowId ? { flowId } : {}) },
+    summary: retried
+      ? `${targetLabel(params.provider, params.slot)}の前の更新が終わらなかったため、この回の上位表示はまだ押せていません。次の見回り（5分ごと）でもう一度試します`
+      : waitExpiredSummary(targetLabel(params.provider, params.slot), intent),
+    detail: { reason: WAIT_REASON_EXPIRED, ...(intent ? { intent } : {}), ...(flowId ? { flowId } : {}), ...(retried ? { retry: true } : {}) },
     actor: 'system:relay-wait',
     jobId: params.jobId,
   });

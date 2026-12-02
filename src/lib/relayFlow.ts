@@ -980,6 +980,8 @@ export type RelayFlowContext = {
    *   入っていれば「店舗情報で決めてほかを続けて押す」作りは使わず、ここの行（残りがあるもの）だけを順に押す
    */
   esutamaAppealOnly?: string[];
+  /** ★ 第2089便: 時刻指定の上位表示・集客アピールが順番待ちのまま取りやめになったとき、「済み」の印を元に戻すための控え（書いた値 → 戻す値） */
+  waitUndo?: { rows: Array<{ rowKey: string | null; wrote: string; timesDoneAt: string | null; autoAt: string | null }> };
   /** その流れで押した行の結果（行ごと） */
   esutamaAppealResults?: Record<string, { ok: boolean; remaining: number | null; lastAt: string | null }>;
   // ── ここから下は エステ魂【オプション】（第1799便）のときだけ入る（intent は bump_push / bump_auto）──
