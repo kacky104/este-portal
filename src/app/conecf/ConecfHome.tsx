@@ -388,8 +388,10 @@ export function ConecfHome({ salonId, enabled = true, stopped = false, onToast }
                 : s.problem
                 ? {
                     // ★ 第1700便（B-3）: 自動が止まったときは、いつ止まったかも添える
-                    text: workProblemShort(s.problem) + (s.problem.kind === 'auto_off' && fmtWhen(s.problem.at) ? `（${fmtWhen(s.problem.at)}）` : ''), tone: 'text-rose-700',
-                    link: s.problem.kind === 'login'
+                    text: workProblemShort(s.problem) + (s.problem.kind === 'auto_off' && fmtWhen(s.problem.at) ? `（${fmtWhen(s.problem.at)}）` : ''),
+                    // ★ 第2083便: 相手サイトのメンテナンス等は赤にしない（お店の方に直すことが無い）
+                    tone: s.problem.kind === 'site_down' ? 'text-amber-700' : 'text-rose-700',
+                    link: s.problem.kind === 'site_down' ? null : s.problem.kind === 'login'
                       ? { href: href('/sites'), label: 'ID・パスワードを確認する' }
                       : { href: href('/schedule/sync') + `?site=${s.provider}_${s.slot ?? 1}`, label: s.problem.kind === 'auto_off' ? '再開する' : '確認する' },
                   }

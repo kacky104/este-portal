@@ -69,6 +69,12 @@ console.log('\n── 4. ★★★ ログイン ──');
   eq('★★★ ID・パスワードを保存し直した → 消える（数え直し）', kind([R(25, 'credential_saved', 'ok'), L(20, 'failed'), L(10, 'failed')]), null);
   eq('★★ 出勤ページを読めた回があれば、それより古い失敗は数えない', kind([L(30, 'failed'), R(25, 'read_work', 'ok', { shopVisible: false }), L(20, 'failed')]), null);
   eq('★★★ ログインの失敗が続いていれば、出勤の失敗より先に言う（直す場所が違う）', kind([L(40, 'failed'), L(30, 'failed'), R(20, 'write_work', 'failed')]), 'login');
+  // ★ 第2083便: 相手サイトのメンテナンス等（http_error・maintenance）は「ログイン」ではなく「サイト側」（黄色）
+  const S = (min, reason) => R(min, 'login', 'failed', { reason });
+  eq('★★★ 第2083便: メンテナンスで2回 → site_down', m.workProblemOf([S(20, 'maintenance'), S(10, 'http_error'), L(5, 'ok')]), { kind: 'site_down', at: at(20) });
+  eq('★★ 第2083便: メンテナンス1回だけ → 出さない', kind([S(20, 'maintenance'), L(5, 'ok')]), null);
+  eq('★★★ 第2083便: ID・パスワード違いが混じったら今までどおり login', kind([S(30, 'maintenance'), R(20, 'login', 'failed', { reason: 'rejected' }), R(10, 'login', 'failed', { reason: 'rejected' })]), 'login');
+  eq('★★ 第2083便: 通ったら消える', kind([L(40, 'ok'), S(20, 'maintenance'), S(10, 'maintenance')]), null);
   eq('★★ 出勤の失敗より古いログインの失敗は数えない', kind([R(40, 'write_work', 'failed'), L(30, 'failed'), L(20, 'failed')]), 'not_reflected');
 }
 

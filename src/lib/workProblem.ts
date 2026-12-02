@@ -17,6 +17,7 @@
 
 export type WorkProblemKind =
   | 'login'          // ログインに続けて失敗している
+  | 'site_down'      // ★ 第2083便: 相手サイトがメンテナンス中・つながらない（ログイン画面が開かない）。自動で戻る＝お店の方は何もしなくてよい
   | 'not_reflected'  // 送ったが、読み直したら合わなかった／保存できなかった／相手の画面を読めなかった
   | 'not_sent'       // 送らずに止めた（内容が新しくなっていた など）
   | 'held'           // ★ 第1277便: 自動が、送る前に止めている（減り方・変更が大きい）。人が「いますぐ更新する」を押すと送れる
@@ -40,6 +41,13 @@ export type WorkProblemRow = {
 /** ログインの失敗を「続いている」と見なす回数。★ 1回きりの失敗（相手サイトの一時的な不調）で赤くしない */
 export const WORK_PROBLEM_LOGIN_STREAK = 2;
 
+/**
+ * ★ 第2083便（カッキーさん・2026-12-03）: 相手サイトの都合（メンテナンス・サーバーの不調）でログインできなかった回の理由。
+ *   エステ魂の 0:00〜3:00 のメンテナンスで、オイルクエスト様のホームに「ログインできていません（赤）」が出ていた。
+ *   ID・パスワードの問題ではない（お店の方に直せることが無い）ので、別の札（黄色・自動で戻ります）にする。
+ */
+const SITE_SIDE_REASONS: readonly string[] = ['http_error', 'maintenance'];
+
 /** 自動が送る前に止めたとき、ホームにも出す理由の種類（lib/workPlan.ts の blockers の kind） */
 const HELD_KINDS: readonly string[] = ['shrink_too_much', 'change_too_large'];
 
@@ -57,6 +65,8 @@ export function workProblemOf(rows: ReadonlyArray<WorkProblemRow>): WorkProblem 
   let loginFails = 0;
   let loginFailAt: string | null = null;
   let loginSettled = false;   // ★ 通った回より古い失敗は数えない
+  let siteFails = 0;          // ★ 第2083便: 相手サイトの都合で開けなかった回
+  let siteFailAt: string | null = null;
   // ── 出勤 ──
   let found: WorkProblem | null = null;
 
@@ -70,8 +80,14 @@ export function workProblemOf(rows: ReadonlyArray<WorkProblemRow>): WorkProblem 
       if (loginSettled) continue;
       if (r.outcome === 'ok') { loginSettled = true; continue; }
       if (r.outcome === 'failed') {
-        if (loginFailAt === null) loginFailAt = r.createdAt;
-        loginFails += 1;
+        // ★ 第2083便: 相手サイトの都合（メンテナンス等）は別に数える。★ ID・パスワード違いが1回でも混じったら、今までどおり「ログイン」
+        if (SITE_SIDE_REASONS.includes(String(d['reason'] ?? ''))) {
+          if (siteFailAt === null) siteFailAt = r.createdAt;
+          siteFails += 1;
+        } else {
+          if (loginFailAt === null) loginFailAt = r.createdAt;
+          loginFails += 1;
+        }
       }
       continue;
     }
@@ -135,6 +151,8 @@ export function workProblemOf(rows: ReadonlyArray<WorkProblemRow>): WorkProblem 
   // ★ ログインの失敗が続いているなら、そちらを先に言う（出勤が反映できない理由そのもの。直す場所も違う）。
   //   ★ ここまでに数えた失敗は、見つけた出勤の行より【新しい】ものだけ。
   if (loginFails >= WORK_PROBLEM_LOGIN_STREAK && loginFailAt !== null) return { kind: 'login', at: loginFailAt };
+  // ★ 第2083便: ID・パスワード違いは無く、相手サイトの都合だけが続いているときは「サイト側がつながらない」（黄色）
+  if (loginFails === 0 && siteFails >= WORK_PROBLEM_LOGIN_STREAK && siteFailAt !== null) return { kind: 'site_down', at: siteFailAt };
   return found;
 }
 
@@ -157,6 +175,12 @@ export function workProblemText(
           '「' + names.loginScreen + '」で、いまの ID・パスワードをご確認ください。' +
           '保存し直すと、すぐに試します。直るまで、自動の更新は1時間に1回だけ試します。',
         link: 'login',
+      };
+    case 'site_down':
+      return {
+        title: label + 'がメンテナンス中か、つながりにくくなっています（' + when + '〜）',
+        body: label + '側の都合です。ID・パスワードはそのままで大丈夫です。つながるようになると、次の自動更新から元に戻ります。',
+        link: null,
       };
     case 'not_reflected':
       return {
@@ -199,6 +223,7 @@ export function workProblemText(
 export function workProblemShort(p: WorkProblem): string {
   switch (p.kind) {
     case 'login': return 'ログインできていません';
+    case 'site_down': return 'サイトがメンテナンス中・つながりにくい（自動で戻ります）';
     case 'not_reflected': return '出勤の更新が反映できていません';
     case 'not_sent': return '出勤の更新を送らずに止めました';
     case 'held': return '出勤の自動更新を止めています（変わる量が大きいため）';

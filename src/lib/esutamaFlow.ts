@@ -101,6 +101,13 @@ function redirectedToLogin(input: Input): boolean {
 
 export function afterEsutamaLoginPage(input: Input, ctx: RelayFlowContext): FlowOutcome {
   const flowId = ctx.flowId;
+  // ★ 第2083便（カッキーさん）: メンテナンス中は、その画面（「エステ魂は現在メンテナンス中です」）が返る。分かるように書く（ID・パスワードの問題ではない）
+  if (input.status === 503 || /メンテナンス中/.test(String(input.body ?? ''))) {
+    return stop(
+      [{ event: 'login', outcome: 'failed', summary: 'エステ魂がメンテナンス中のため、ログインできませんでした（終わると次の自動更新から元に戻ります）', detail: { httpStatus: input.status, reason: 'maintenance', stage: 'login_page', flowId } }],
+      'エステ魂がメンテナンス中（' + input.status + '）',
+    );
+  }
   if (input.status >= 400) {
     return stop(
       [{ event: 'login', outcome: 'failed', summary: 'エステ魂のログイン画面を開けませんでした', detail: { httpStatus: input.status, reason: 'http_error', stage: 'login_page', flowId } }],

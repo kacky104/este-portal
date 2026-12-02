@@ -53,6 +53,8 @@ type Site = {
 function siteTabStatus(x: Site): { text: string; tone: string; dot: string } {
   if (x.direction === 'read') return { text: '取り込み中', tone: 'text-amber-700', dot: 'bg-amber-500' };
   if (x.direction !== 'write') return { text: x.direction === 'off' ? '反映しない' : '未設定', tone: 'text-slate-500', dot: 'bg-slate-400' };
+  // ★ 第2083便: 相手サイトのメンテナンス等は「待っています」（黄色）
+  if (x.problem?.kind === 'site_down') return { text: 'サイト側の都合で待っています', tone: 'text-amber-700', dot: 'bg-amber-500' };
   if (x.problem) return { text: '止まっています', tone: 'text-rose-700', dot: 'bg-rose-500' };
   if (x.autoOn) return { text: '自動更新中', tone: 'text-emerald-700', dot: 'bg-emerald-500' };
   return { text: '自動更新が未設定', tone: 'text-rose-700', dot: 'bg-rose-500' };
@@ -703,10 +705,11 @@ export function WorkSend({ salonId, onToast }: { salonId: number | null; onToast
                     logScreen: brand.isConecf ? '更新結果' : '連携の記録',
                     autoOn: s.autoOn,
                   });
+                  const amber = s.problem.kind === 'site_down';   // ★ 第2083便: サイト側の都合は黄色
                   return (
-                    <div className="border border-rose-300 bg-rose-50 px-3 py-2.5 space-y-1">
-                      <p className="text-[14.5px] font-bold text-rose-700 leading-relaxed">{t.title}</p>
-                      <p className="text-[14px] text-rose-700 leading-relaxed">{t.body}</p>
+                    <div className={'px-3 py-2.5 space-y-1 border ' + (amber ? 'border-amber-300 bg-amber-50' : 'border-rose-300 bg-rose-50')}>
+                      <p className={'text-[14.5px] font-bold leading-relaxed ' + (amber ? 'text-amber-800' : 'text-rose-700')}>{t.title}</p>
+                      <p className={'text-[14px] leading-relaxed ' + (amber ? 'text-amber-800' : 'text-rose-700')}>{t.body}</p>
                       {t.link && (
                         <Link href={brand.link(t.link === 'login' ? 'login' : 'log')}
                           className="inline-block text-[13.5px] font-bold text-indigo-600 underline underline-offset-4">
