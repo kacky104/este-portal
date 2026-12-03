@@ -75,7 +75,7 @@ import type { EkichikaGirlCreateValues } from '@/lib/ekichikaGirlCreate';
 import type { EkichikaGirlEditValues } from '@/lib/ekichikaGirlEdit';
 import { planEsutamaWork, pickEsutamaTargets, shouldHoldEsutamaClears } from '@/lib/esutamaPlan';
 import { markAlreadyListedLinked } from '@/lib/mediaLinkPairs';
-import { isAutomaticActor, loginBackoff, LOGIN_BACKOFF_MIN } from '@/lib/loginBackoff';
+import { isAutomaticActor, loginBackoff, LOGIN_BACKOFF_MIN, LOGIN_BACKOFF_SITE_MIN } from '@/lib/loginBackoff';
 import { loginRejectStreak, decideLoginAutoPause, loginRejectPauseSummary, loginRejectPauseNote, LOGIN_REJECT_PAUSE_STREAK, LOGIN_REJECT_REASON, LOGIN_GUARD_ACTOR } from '@/lib/loginAutoPause';
 import { loadLoginPauseFacts } from '@/app/lib/media/loginAutoPause';
 import { syncDiarySource } from '@/app/lib/media/diarySourceSync';
@@ -619,14 +619,16 @@ export async function startRelayFlow(params: {
         }
       }
       const bo = loginBackoff({
-        rows: (logins ?? []).map((r) => ({ event: String(r.event), outcome: String(r.outcome), createdAt: String(r.created_at) })),
+        rows: (logins ?? []).map((r) => ({ event: String(r.event), outcome: String(r.outcome), createdAt: String(r.created_at), reason: r.detail && typeof r.detail === 'object' ? String((r.detail as Record<string, unknown>)['reason'] ?? '') : '' })),
         nowMs: Date.now(),
       });
       if (bo.hold) {
         const name = findMediaSite(params.provider)?.name ?? 'このサイト';
         return {
           ok: false, reason: 'login_backoff',
-          note: `${name}へのログインに続けて失敗しているため、自動の更新は間をあけています（${LOGIN_BACKOFF_MIN}分に1回だけ試します）。ID・パスワードをご確認ください`,
+          note: bo.siteSide
+            ? `${name}がメンテナンス中か、つながりにくいため、自動の更新は間をあけています（${LOGIN_BACKOFF_SITE_MIN}分に1回だけ試します）`
+            : `${name}へのログインに続けて失敗しているため、自動の更新は間をあけています（${LOGIN_BACKOFF_MIN}分に1回だけ試します）。ID・パスワードをご確認ください`,
         };
       }
     }

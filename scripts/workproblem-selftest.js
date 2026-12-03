@@ -103,6 +103,12 @@ console.log('\n── 7. ★★★ ログインに続けて失敗したら、自
   const now = (min) => Date.parse(at(min));
   const three = [L(30, 'failed'), L(20, 'failed'), L(10, 'failed')];
   eq('★★★ 3回続けて失敗 → 最後の失敗から60分は行かない', b.loginBackoff({ rows: three, nowMs: now(45) }), { hold: true, streak: 3, untilISO: at(90) });
+  // ★ 第2093便: 相手サイトの都合（メンテナンス等）だけが続いたときは10分
+  { const M = (min, reason) => ({ event: 'login', outcome: 'failed', createdAt: at(min), reason });
+    const site = [M(30, 'maintenance'), M(20, 'http_error'), M(10, 'maintenance')];
+    eq('★★★ 第2093便: メンテナンスだけ3回 → 10分だけあける', b.loginBackoff({ rows: site, nowMs: now(35) }), { hold: true, streak: 3, untilISO: at(40), siteSide: true });
+    eq('★★★ 第2093便: 10分たったら試す', b.loginBackoff({ rows: site, nowMs: now(40) }).hold, false);
+    eq('★★ 第2093便: ID・パスワード違いが混じったら60分', b.loginBackoff({ rows: [M(30, 'maintenance'), M(20, 'rejected'), M(10, 'maintenance')], nowMs: now(45) }), { hold: true, streak: 3, untilISO: at(90) }); }
   eq('★★★ 60分たったら1回試す（永久には止めない）', b.loginBackoff({ rows: three, nowMs: now(90) }).hold, false);
   eq('★★ 2回では止めない', b.loginBackoff({ rows: [L(30, 'failed'), L(20, 'failed'), L(10, 'ok')], nowMs: now(31) }).hold, false);
   eq('★★ 間に通った回があれば止めない', b.loginBackoff({ rows: [L(30, 'failed'), L(25, 'ok'), L(20, 'failed'), L(10, 'failed')], nowMs: now(31) }).hold, false);

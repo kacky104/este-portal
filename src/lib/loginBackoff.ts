@@ -22,6 +22,14 @@
 export const LOGIN_BACKOFF_STREAK = 3;
 /** 最後の失敗から何分あけるか */
 export const LOGIN_BACKOFF_MIN = 60;
+/**
+ * ★ 第2093便（2026-12-03・カッキーさん）: 続いた失敗が【相手サイトの都合だけ】（メンテナンス・画面が開かない）のときは、あける時間を短くする。
+ *   60分のままだと、メンテナンスが明けても最大1時間戻らない。10分なら、明けてから10分以内に戻る。
+ *   ★ 0 にはしない（落ちているサイトへ、5〜10分ごとの周が全部打ち続けないように）。
+ *   ★ ID・パスワード違いが1回でも混じっていたら、今までどおり60分。
+ */
+export const LOGIN_BACKOFF_SITE_MIN = 10;
+const SITE_SIDE_REASONS: readonly string[] = ['http_error', 'maintenance'];
 
 /**
  * 自動の周から始まった流れか。
@@ -40,6 +48,8 @@ export type LoginBackoffRow = {
   outcome: string;
   /** ISO */
   createdAt: string;
+  /** ★ 第2093便: 失敗の理由（記録の detail.reason）。無ければ今までどおり60分 */
+  reason?: string | null;
 };
 
 /**
@@ -52,9 +62,12 @@ export function loginBackoff(input: { rows: ReadonlyArray<LoginBackoffRow>; nowM
   streak: number;
   /** いつまで見送るか（ISO）。hold でなければ null */
   untilISO: string | null;
+  /** ★ 第2093便: 相手サイトの都合だけで見送っているとき true（文を変える） */
+  siteSide?: boolean;
 } {
   let streak = 0;
   let newestFailMs: number | null = null;
+  let siteOnly = true;
   for (const r of input.rows) {
     if (r.event === 'credential_saved') break;          // ★ 保存し直した＝数え直す
     if (r.event !== 'login') continue;
@@ -63,11 +76,12 @@ export function loginBackoff(input: { rows: ReadonlyArray<LoginBackoffRow>; nowM
     const t = Date.parse(r.createdAt);
     if (!Number.isFinite(t)) continue;
     if (newestFailMs === null) newestFailMs = t;
+    if (!SITE_SIDE_REASONS.includes(String(r.reason ?? ''))) siteOnly = false;
     streak += 1;
     if (streak >= LOGIN_BACKOFF_STREAK) break;
   }
   if (streak < LOGIN_BACKOFF_STREAK || newestFailMs === null) return { hold: false, streak, untilISO: null };
-  const untilMs = newestFailMs + LOGIN_BACKOFF_MIN * 60 * 1000;
+  const untilMs = newestFailMs + (siteOnly ? LOGIN_BACKOFF_SITE_MIN : LOGIN_BACKOFF_MIN) * 60 * 1000;
   if (input.nowMs >= untilMs) return { hold: false, streak, untilISO: null };
-  return { hold: true, streak, untilISO: new Date(untilMs).toISOString() };
+  return { hold: true, streak, untilISO: new Date(untilMs).toISOString(), ...(siteOnly ? { siteSide: true } : {}) };
 }
