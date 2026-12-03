@@ -99,6 +99,7 @@ VIDEO_TYPES = {"video/mp4", "video/quicktime"}
 VIDEO_CACHE = "/root/relay-video-cache"
 VIDEO_CACHE_DAYS = 7
 MAX_TIME_VIDEO = 300   # 動画を送る1リクエストの上限（秒）
+BACKOFF_HOST = "ranking-deli.jp"   # ★ 第2092便: relay 全体を止めるのは、このホストの 429／5xx だけ
 BACKOFF_SEC = 1800     # 429（多すぎる）を見たら30分引く
 BACKOFF_SEC_5XX = 600  # 5xx（駅ちか側の不調）は10分（第636便・import.sh と揃えた）
 IDLE_SLEEP = 5         # ジョブが無いときの待ち
@@ -322,7 +323,15 @@ while time.time() < deadline:
         log("result 受け取り拒否: %s" % str(res.get("note") or res.get("error"))[:200])
 
     # ★ 相手が「重い」と言ってきたら引く（禁則273）。結果は返したうえで止める。
-    if status == 429 or 500 <= status <= 599:
+    # ★★★ 第2092便（2026-12-03）: 引くのは【駅ちか（ranking-deli.jp）】の 429／5xx のときだけ。
+    #   12/3 0:00〜2:20、エステ魂のメンテナンス（503）を受けるたびに relay が10分止まり、全店・全サイトの更新が20〜35分遅れた
+    #   （オイルクエスト様の時刻指定の上位表示が4回抜け、コネクト様のはじめての風俗アルバイトは 0:01 の回が 01:33）。
+    #   ★ この止め方は、import.sh（駅ちかの取り込み）と同じ印（import.backoff）を使う【駅ちか向け】のもの。
+    #   ★ ほかのサイトの不調は、そのサイトの流れだけが止まればよい（フクエス側が、ログイン失敗の続いたサイトだけ間をあける）。
+    host = urlparse(job["request"]["url"]).hostname
+    if (status == 429 or 500 <= status <= 599) and host != BACKOFF_HOST:
+        log("job %s: %s が %d を返した（駅ちか以外なので relay は止めない）" % (jid, host, status))
+    elif status == 429 or 500 <= status <= 599:
         with open(BACKOFF_FILE, "w") as f:
             f.write(str(int(time.time()) + (BACKOFF_SEC if status == 429 else BACKOFF_SEC_5XX)))
         # ★★★★★ 【第256便】目印 [BACKOFF] を入れる。★ import.sh と揃えた（同じことを別の言葉で書かない）。
