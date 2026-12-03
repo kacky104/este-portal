@@ -1410,7 +1410,7 @@ export async function getMediaAuditRows(input: { salonId: string | number; limit
 
   try {
     // ★ 第1830便: サイトで絞るときは DB で先に絞る（駅ちかの自動登録の行が多いと、全国の行が窓の外に押し出されて「まだありません」になっていた）
-    const prov = typeof input.provider === 'string' && /^[a-z]{2,20}$/.test(input.provider) ? input.provider : undefined;
+    const prov = typeof input.provider === 'string' && /^[a-z][a-z0-9]{1,19}$/.test(input.provider) ? input.provider : undefined;
     const rows = await listMediaAudit({ salonId, limit: scan, ...(prov ? { provider: prov } : {}) });
 
     // ★★★ 出す・出さないの物差しはここで1回だけ通す（src/lib/mediaAudit.ts）。
