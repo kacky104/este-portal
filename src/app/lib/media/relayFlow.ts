@@ -984,6 +984,7 @@ export async function recordWaitExpired(params: {
   //   戻さないと、その回は押されないまま終わっていた（12/3 0:38〜1:11 オイルクエスト様で4回）。戻すと、5分ごとの見回りが同じ回をやり直す（時刻から30分まで）。
   //   ★ 印が【この流れが書いた値のまま】のときだけ戻す（あとの回の印を巻き戻さない）。
   let retried = false;
+  let tooLate = false;
   if (intent === 'bump_auto' && waitUndo && Array.isArray(waitUndo.rows)) {
     const svc = createServiceClient();
     for (const u of waitUndo.rows) {
@@ -995,7 +996,9 @@ export async function recordWaitExpired(params: {
             .eq('salon_id', params.salonId).eq('row_key', u.rowKey).eq('times_done_at', u.wrote).select('salon_id');
       const { data: back, error: uErr } = await q;
       if (uErr) console.error('[relay] 取りやめた時刻指定の印を戻せなかった', params.jobId, uErr.message);
-      else if ((back ?? []).length > 0) retried = true;
+      // ★ 第2090便: やり直すのは、指定の時刻から30分まで（見回りの決まり）。過ぎていたら「もう一度試します」とは書かない
+      else if ((back ?? []).length > 0 && Date.now() - Date.parse(u.wrote) < 30 * 60 * 1000) retried = true;
+      else if ((back ?? []).length > 0) tooLate = true;
     }
   }
   await recordMediaAudit({
@@ -1006,7 +1009,9 @@ export async function recordWaitExpired(params: {
     outcome: 'stopped',   // ★ 始めなかった。店舗様の画面に出す（押した操作が行われていないので）
     summary: retried
       ? `${targetLabel(params.provider, params.slot)}の前の更新が終わらなかったため、この回の上位表示はまだ押せていません。次の見回り（5分ごと）でもう一度試します`
-      : waitExpiredSummary(targetLabel(params.provider, params.slot), intent),
+      : tooLate
+        ? `${targetLabel(params.provider, params.slot)}の前の更新が終わらなかったため、この回の上位表示は押せませんでした（指定の時刻から30分を過ぎたため、次の回から続けます）`
+        : waitExpiredSummary(targetLabel(params.provider, params.slot), intent),
     detail: { reason: WAIT_REASON_EXPIRED, ...(intent ? { intent } : {}), ...(flowId ? { flowId } : {}), ...(retried ? { retry: true } : {}) },
     actor: 'system:relay-wait',
     jobId: params.jobId,
