@@ -12,20 +12,24 @@ export function XDragScroll({ children, className = '' }: { children: ReactNode;
     if (e.pointerType !== 'mouse' || e.button !== 0) return; // 指はブラウザのスクロールに任せる
     const el = ref.current;
     if (!el) return;
+    // ★ 第2097便: 押した瞬間にはつかまない（つかむとクリックが枠に取られて、リンクに飛ばなくなる）。動いてからつかむ。
     drag.current = { x: e.clientX, left: el.scrollLeft, moved: false };
-    el.setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     const el = ref.current;
     if (!d || !el) return;
     const dx = e.clientX - d.x;
-    if (Math.abs(dx) > 4) d.moved = true;
+    if (!d.moved) {
+      if (Math.abs(dx) <= 4) return; // ここまではクリックとして扱う
+      d.moved = true;
+      try { el.setPointerCapture(e.pointerId); } catch { /* 取れなくても横には動かせる */ }
+    }
     el.scrollLeft = d.left - dx;
   };
   const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = ref.current;
-    if (el && drag.current) {
+    if (el && drag.current?.moved) {
       try { el.releasePointerCapture(e.pointerId); } catch { /* 取れていないときは無視 */ }
     }
     // ★ ドラッグしたあとの「離した瞬間のクリック」でリンクに飛ばないようにする
