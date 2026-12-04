@@ -162,7 +162,9 @@ export async function GET(req: Request) {
   //   → ★ 取りに来た口で、その1回ぶんだけ直す。★ 元の写真は触らない
   //
   // ★★★ 直せなかったら【送らない】。★ PNG のまま返して駅ちかに断られる形にしない
-  if (url.searchParams.get('as') === 'jpeg' && contentType !== 'image/jpeg') {
+  // ★ 第2100便: 置き場の Content-Type だけでなく中身の先頭（FF D8）でも見る（★ 名前や種類の札が jpg でも中身が WebP のものを直す）
+  const isJpegBytes = buf.byteLength > 2 && buf[0] === 0xff && buf[1] === 0xd8;
+  if (url.searchParams.get('as') === 'jpeg' && (contentType !== 'image/jpeg' || !isJpegBytes)) {
     try {
       const sharp = (await import('sharp')).default;
       // ★ 透過は白で埋める（★ 黒くなると顔が沈む）。★ 大きさは変えない

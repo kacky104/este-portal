@@ -5326,11 +5326,16 @@ function afterBumpSet(
  */
 function ekichikaUploadFile(file: { bucket: string; path: string; filename: string; contentType: string; width: number; height: number }) {
   const sz = ekichikaPhotoSendSize(file.width, file.height);
+  // ★★ 第2100便: jpg / png 以外（WebP）は、取り出し口で JPEG に直してから渡す（★ 駅ちかは jpg / png しか受け付けない）
+  const plain = file.contentType === 'image/jpeg' || file.contentType === 'image/png';
+  if (!sz.shrunk && !plain) {
+    return { field: 'upfile', url: relayFileUrl(file.bucket, file.path, 'jpeg'), filename: file.filename.replace(/\.(png|jpe?g|webp)$/i, '') + '.jpg', contentType: 'image/jpeg' };
+  }
   if (!sz.shrunk) return { field: 'upfile', url: relayFileUrl(file.bucket, file.path), filename: file.filename, contentType: file.contentType };
   return {
     field: 'upfile',
     url: relayFileUrl(file.bucket, file.path, { shrink: { w: sz.w, h: sz.h } }),
-    filename: file.filename.replace(/\.(png|jpe?g)$/i, '') + '.jpg',
+    filename: file.filename.replace(/\.(png|jpe?g|webp)$/i, '') + '.jpg',
     contentType: 'image/jpeg',
   };
 }

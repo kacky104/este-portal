@@ -48,3 +48,34 @@ export function readImageSize(buf: Uint8Array): ImageSize | null {
 function be32(b: Uint8Array, o: number): number {
   return ((b[o] << 24) >>> 0) + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3];
 }
+
+// ★★★ 第2100便（2026-12-04・カッキーさん）: WebP の寸法をヘッダから読む（★ readImageSize は jpg / png のままにして、別の関数にする）。
+//   ★ 駅ちかへは WebP のまま送れないので、送るときに取り出し口（/api/relay/file の as=jpeg）で JPEG に直す。そのための寸法。
+//   ★ 読めるのは VP8（非可逆）・VP8L（可逆）・VP8X（拡張）の3つ。★ それ以外は null（推測で埋めない）。
+export type WebpSize = { width: number; height: number; type: 'image/webp' };
+
+export function readWebpSize(buf: Uint8Array): WebpSize | null {
+  if (!buf || buf.length < 30) return null;
+  const tag = (o: number) => String.fromCharCode(buf[o], buf[o + 1], buf[o + 2], buf[o + 3]);
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WEBP') return null;
+  const chunk = tag(12);
+  let width = 0;
+  let height = 0;
+  if (chunk === 'VP8X') {
+    width = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+    height = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+  } else if (chunk === 'VP8L') {
+    if (buf[20] !== 0x2f) return null;
+    const b0 = buf[21], b1 = buf[22], b2 = buf[23], b3 = buf[24];
+    width = 1 + (((b1 & 0x3f) << 8) | b0);
+    height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
+  } else if (chunk === 'VP8 ') {
+    if (buf[23] !== 0x9d || buf[24] !== 0x01 || buf[25] !== 0x2a) return null;
+    width = (buf[26] | (buf[27] << 8)) & 0x3fff;
+    height = (buf[28] | (buf[29] << 8)) & 0x3fff;
+  } else {
+    return null;
+  }
+  if (width <= 0 || height <= 0) return null;
+  return { width, height, type: 'image/webp' };
+}
