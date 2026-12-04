@@ -4856,7 +4856,10 @@ function photoSyncLoop(c: RelayFlowContext, page: PhotoPage, audits: FlowAudit[]
     //   ★ 照合は verifyPhotoReplaced（その枠が変わり、ほかは変わっていない）
     // ★★★ 第426便: 記録の無い枠に駅ちかの写真が入っていたら【触らない】（★ 駅ちかにしか無い写真を守る）
     //   ★ 毎回の更新で出るので「うまくいかなかった」には数えない（★ 最後のまとめに「残した枠」として書く）
-    if (t.hasImage && op.recorded !== true) {
+    // ★★★ 第2098便（2026-12-04・カッキーさん）: コネックエフに写真がある枠（put）は、記録が無くても【上書きする】
+    //   （オイルクエスト様のひめのさん: コネックエフで1・2枚目を変えても、連携前から駅ちかにあった写真が残り続けた）。
+    //   ★ 残すのは「コネックエフに写真が無い枠」だけ（remove は記録のある枠にしか作られないので、ここに来るのは記録の無い put 以外）
+    if (t.hasImage && op.recorded !== true && op.action !== 'put') {
       c = { ...c, photoSyncOps: ops, photoKept: [...(c.photoKept ?? []), op.slot] };
       continue;
     }

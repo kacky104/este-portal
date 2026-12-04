@@ -8,7 +8,8 @@
 //
 // ★★ 決めごと（駅ちか 第426・428便と同じ考え方）
 //   ・触ってよいのは【コネックエフから送った記録のある写真】だけ
-//   ・消し直す範囲にエステ魂にしか無い写真（記録なし）があれば、写真は合わせない（★ 消さない）
+//     ★ 第2098便: 記録の無い写真でも、同じ番号にコネックエフの写真があれば入れ替える
+//   ・消し直す範囲で、コネックエフの写真より後ろにエステ魂にしか無い写真（記録なし）があれば、写真は合わせない（★ 消さない）
 //   ・コネックエフで減らした写真を消すのは、押す前の確認で「消して更新」を選んだときだけ
 
 export const ESUTAMA_SYNC_MAX = 6;
@@ -53,9 +54,11 @@ export function planEsutamaPhotoSync(input: {
   while (i < k && i < want.length && had(i + 1) && had(i + 1) === want[i]) i++;
   const tail: number[] = [];
   for (let n = i + 1; n <= k; n++) tail.push(n);
-  const unrecorded = tail.filter((n) => !had(n));
+  // ★★★ 第2098便（2026-12-04・カッキーさん）: 記録の無い写真でも、同じ番号にコネックエフの写真があれば【入れ替える】。
+  //   残すのは、コネックエフの写真の枚数より後ろにある記録の無い写真だけ（★ エステ魂にしか無い写真を消さない）。
+  const unrecorded = tail.filter((n) => !had(n) && n > want.length);
   if (unrecorded.length > 0) return { kind: 'kept', slots: unrecorded };
-  const notInWant = tail.filter((n) => !want.includes(had(n)));
+  const notInWant = tail.filter((n) => had(n) && !want.includes(had(n)));
   if (notInWant.length > 0 && !input.allowRemove) return { kind: 'blocked_remove', slots: notInWant };
   const addCount = Math.max(0, want.length - i);
   if (tail.length === 0 && addCount === 0) return { kind: 'noop' };

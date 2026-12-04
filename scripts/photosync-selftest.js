@@ -111,14 +111,16 @@ console.log('── 7. 送れない写真の理由だけ ──');
 const r8 = run('girl_edit_form', base({ editPhotoSkipped: ['枠3：小さい'] }), { status: 500 });
 eq('★ 写真なしでも理由を残して終わる', [r8.kind, r8.audits[r8.audits.length - 1].detail.reason], ['stop', 'not_ready']);
 
-console.log('── 8. ★★ 第426便: 駅ちかにしか無い写真は触らない ──');
+console.log('── 8. ★★ 第426便→第2098便: コネックエフに写真がある枠は上書き・無い枠は駅ちかの写真を残す ──');
 const keep = run('read_photo_page', base({ photoSync: true, photoGirlId: GIRL, photoStage: 'sync', photoRemoved: [], photoPut: [], photoKept: [], editQueue: [], photoSyncOps: [
-  { slot: 2, action: 'put', sourceUrl: 'https://x/2.jpg', file: FILE(2) },
-  { slot: 3, action: 'put', sourceUrl: 'https://x/3.jpg', recorded: false, file: FILE(3) },
   { slot: 4, action: 'remove', sourceUrl: null },
 ] }), { body: editPage({ occupied: [1, 2, 3, 4] }) });
-eq('★★ 記録の無い埋まった枠は上書きも削除もしない', [keep.kind, keep.next && keep.next.purpose, keep.photoSynced], ['done', undefined, undefined]);
-eq('★ まとめに「残した枠」', keep.audits.map((a) => [a.outcome, a.summary]).pop(), ['ok', 'るうさんの駅ちかの写真は変えていません（駅ちかの写真を残した枠 2・3・4）']);
+eq('★★ 記録の無い埋まった枠は削除しない', [keep.kind, keep.next && keep.next.purpose, keep.photoSynced], ['done', undefined, undefined]);
+eq('★ まとめに「残した枠」', keep.audits.map((a) => [a.outcome, a.summary]).pop(), ['ok', 'るうさんの駅ちかの写真は変えていません（駅ちかの写真を残した枠 4）']);
+const over = run('read_photo_page', base({ photoSync: true, photoGirlId: GIRL, photoStage: 'sync', photoRemoved: [], photoPut: [], photoKept: [], editQueue: [], photoSyncOps: [
+  { slot: 2, action: 'put', sourceUrl: 'https://x/2.jpg', recorded: false, file: FILE(2) },
+] }), { body: editPage({ occupied: [1, 2, 3] }) });
+eq('★★★ 第2098便: 記録の無い埋まった枠でも、コネックエフの写真で上書きする', [over.kind, over.next && over.next.purpose], ['next', 'upload_photo']);
 const empty = run('read_photo_page', base({ photoSync: true, photoGirlId: GIRL, photoStage: 'sync', photoRemoved: [], photoPut: [], photoKept: [], editQueue: [], photoSyncOps: [
   { slot: 3, action: 'put', sourceUrl: 'https://x/3.jpg', file: FILE(3) },
 ] }), { body: editPage({ occupied: [1, 2] }) });
