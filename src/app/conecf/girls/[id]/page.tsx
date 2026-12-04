@@ -11,6 +11,7 @@ import { OPERATOR_NOT_YET_MESSAGE } from '@/lib/conecfActing';
 import { useToast } from '@/app/components/useToast';
 import { createClient } from '@/app/lib/supabase/client';
 import { STORAGE_CACHE_CONTROL } from '@/app/lib/storage';
+import { toTherapistPhoto, THERAPIST_PHOTO_FORMAT_ERROR } from '@/app/lib/compressImage';
 import { revalidateSalon, revalidateTherapist } from '@/app/lib/revalidateTop';
 import { cleanupTherapistPhotos, setTherapistActive } from '@/app/actions/therapistAdmin';
 import { listConecfFreshPhotoSites } from '@/app/actions/conecfGirls';
@@ -166,9 +167,11 @@ function EditBody({ id, enabled, onToast, initialTab = 'basic', autoInvite = fal
     // ★ 第1399便: 写真のアップロードはブラウザから直接。運営がほかの人の店を操作中は、まだ使えない（次の便で対応）
     if (acting) { onToast(OPERATOR_NOT_YET_MESSAGE); return; }
     setUploading(slot);
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-    const path = uploadFileName(id, ext);
-    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: STORAGE_CACHE_CONTROL });
+    // ★★ 第2099便: 必ず jpg / png にしてから保存する（WebP・HEIC は駅ちか・エステ魂へ送れない）
+    const photo = await toTherapistPhoto(file);
+    if (!photo) { setUploading(null); onToast(THERAPIST_PHOTO_FORMAT_ERROR); return; }
+    const path = uploadFileName(id, photo.ext);
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, photo.blob, { cacheControl: STORAGE_CACHE_CONTROL, contentType: photo.contentType });
     setUploading(null);
     if (upErr) { onToast('アップロードに失敗しました: ' + upErr.message); return; }
     const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;

@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { loadOwnerTherapistForEdit, createOwnerTherapistPhotoUploadUrl, updateOwnerTherapist } from '@/app/actions/ownerTherapist'; // ★ 第988便
 import { putToSignedUrl } from '@/app/lib/signedUpload';
-import { compressImage } from '@/app/lib/compressImage'; // ★ 第999便: 送る前にスマホ側で縮める
+import { toTherapistPhoto, THERAPIST_PHOTO_FORMAT_ERROR } from '@/app/lib/compressImage'; // ★ 第2099便: jpg / png にしてから送る（第999便の WebP は駅ちか等へ送れなかった）
 import { revalidateSalon, revalidateTherapist } from '@/app/lib/revalidateTop';
 import {
   BADGE_CATEGORY_ORDER,
@@ -204,8 +204,16 @@ export default function TherapistEditPage() {
 
     setUploadingSlot(slot);
 
-    const c = await compressImage(file); // ★ 第999便: 長辺1600px・WebP に縮めてから送る
-    const ext = c.ext;
+    // ★★ 第2099便: 必ず jpg / png にしてから送る（★ 第999便の WebP は、駅ちか・エステ魂へ「jpg / png として寸法を読めない」で送れなかった）
+    const photo = await toTherapistPhoto(file);
+    if (!photo) {
+      showToast(THERAPIST_PHOTO_FORMAT_ERROR);
+      setUploadingSlot(null);
+      e.target.value = '';
+      return;
+    }
+    const c = { blob: photo.blob };
+    const ext = photo.ext;
     // ★ 第988便: 置き場所はサーバーが作り、画像はそこへ直接送る（写メ日記と同じやり方）
     let prep: Awaited<ReturnType<typeof createOwnerTherapistPhotoUploadUrl>>;
     try { prep = await createOwnerTherapistPhotoUploadUrl(String(therapist.id), ext); } catch { prep = { ok: false, error: '通信できませんでした。電波のよい場所で、もう一度選んでください。' }; }

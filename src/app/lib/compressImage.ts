@@ -79,3 +79,49 @@ export async function compressImage(file: File, opts?: { maxEdge?: number; quali
   if (out.size >= file.size && scale === 1) return asIs; // 縮めて大きくなるなら元のまま
   return { blob: out, ext: outExt, changed: true };
 }
+
+// ★★★ 第2099便（2026-12-04・カッキーさん）: セラピストの写真は【必ず jpg か png】で保存する。
+//   ★ 駅ちか・エステ魂などへ送れるのは jpg / png だけ。WebP・HEIC などで保存すると「jpg / png として寸法を読めない」で送れなかった
+//     （オイルクエスト様のひめのさん）。★ 上の compressImage は WebP を作るので、セラピストの写真には使わない。
+//   ★ 長い辺は 2000px まで（駅ちかへ送るときに縮める大きさと同じ）。jpg / png で小さいものはそのまま。
+//   ★ 開けない形式（パソコンの Chrome で HEIC など）は null ＝ 画面で「jpg / png の写真を選んでください」と出す。
+export type TherapistPhotoBlob = { blob: Blob; ext: 'jpg' | 'png'; contentType: 'image/jpeg' | 'image/png' };
+const THERAPIST_MAX_EDGE = 2000;
+const THERAPIST_SKIP_UNDER_BYTES = 3 * 1024 * 1024;
+
+export async function toTherapistPhoto(file: File): Promise<TherapistPhotoBlob | null> {
+  const t = (file.type || '').toLowerCase();
+  const isJpg = t === 'image/jpeg' || t === 'image/jpg';
+  const isPng = t === 'image/png';
+  if (typeof window === 'undefined') return null;
+
+  const src = await loadBitmap(file);
+  if (!src) return null; // ★ 開けない形式（拡張子が jpg でも中身が違うものも含む）
+  const w = 'width' in src ? src.width : 0;
+  const h = 'height' in src ? src.height : 0;
+  if (!w || !h) { if ('close' in src) src.close(); return null; }
+
+  const longest = Math.max(w, h);
+  if ((isJpg || isPng) && longest <= THERAPIST_MAX_EDGE && file.size <= THERAPIST_SKIP_UNDER_BYTES) {
+    if ('close' in src) src.close();
+    return isPng ? { blob: file, ext: 'png', contentType: 'image/png' } : { blob: file, ext: 'jpg', contentType: 'image/jpeg' };
+  }
+  const scale = longest > THERAPIST_MAX_EDGE ? THERAPIST_MAX_EDGE / longest : 1;
+  const tw = Math.max(1, Math.round(w * scale));
+  const th = Math.max(1, Math.round(h * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = tw;
+  canvas.height = th;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) { if ('close' in src) src.close(); return null; }
+  ctx.fillStyle = '#fff'; // ★ 透過は白にする（jpg は透過を持てない）
+  ctx.fillRect(0, 0, tw, th);
+  ctx.drawImage(src, 0, 0, tw, th);
+  if ('close' in src) src.close();
+  const out = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+  if (!out || out.type !== 'image/jpeg') return null;
+  return { blob: out, ext: 'jpg', contentType: 'image/jpeg' };
+}
+
+/** ★ 第2099便: 開けない形式のときに出す一文 */
+export const THERAPIST_PHOTO_FORMAT_ERROR = 'この写真は使えない形式でした。jpg か png の写真を選んでください（iPhone の写真は、スクリーンショットにすると使えます）';
