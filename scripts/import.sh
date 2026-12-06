@@ -130,6 +130,22 @@ UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Ge
 #   ★ 05:59→前日 / 06:00→当日 / 月またぎも正しい（GNU date で実測）
 TODAY="$(TZ=Asia/Tokyo date -d '6 hours ago' +%F)"
 
+# ★★★ 第2101便（2026-12-07）: 週間の周（full）が終わらなかった日は、そのあとの list の周を full に格上げして取り直す。
+#   ★ 2026-12-06・12-07 の2日続けて、06:10 の full が途中で駅ちかの 502 を1回受け、
+#     BACKOFF で【全店ぶん何も書かずに】終わっていた（full は1日1回なので、次は翌朝まで来ない）。
+#     → 複数の店で週間出勤予定が2日止まった（見張りのメールで気づいた）。
+#   ★ full が最後まで終わった日だけ /root/import.full_done に営業日を書く（下の最後の行）。
+#   ★ 06:20〜11:59 の list の周で、その日の full_done が無ければ full として走る（★ crontab は変えない）。
+#     ★ 失敗が続いても、BACKOFF（10〜30分）で間が空くので、駅ちかを叩き続けることはない。正午を過ぎたら諦めて翌朝に任せる。
+FULL_DONE_FILE=/root/import.full_done
+if [ "$MODE" = "list" ]; then
+  NOW_HM="$(TZ=Asia/Tokyo date +%H%M)"
+  if [ "$NOW_HM" -ge 0620 ] && [ "$NOW_HM" -lt 1200 ] && [ "$(cat "$FULL_DONE_FILE" 2>/dev/null || true)" != "$TODAY" ]; then
+    echo "=== $(TZ=Asia/Tokyo date '+%F %T') 今日（$TODAY）の週間の周（full）がまだ終わっていないので、この周を full にする ==="
+    MODE=full
+  fi
+fi
+
 # ★ set -e の下で `[ ... ] && Q=...` と書くと、条件が偽のときに終了コード1でスクリプトごと落ちる。
 #   if 文にしてあるのはそのため。
 Q=""
@@ -153,10 +169,20 @@ BACKOFF_SEC_5XX=600     # 5xx（駅ちか側の不調）のとき
 
 # 駅ちかから1ページ取る。429/5xx が返ったら30分の停止を書いて即座に終わる（禁則273）。
 # ★ 200 以外（404など）はその店だけスキップする。全体は止めない。
-def fetch(u):
+def get(u):
     out=subprocess.run(["curl","-s","-A",UA,"-w","\n%{http_code}",u],capture_output=True,text=True).stdout
     i=out.rfind("\n")
-    body,code=(out[:i],out[i+1:].strip()) if i>=0 else ("","000")
+    return (out[:i],out[i+1:].strip()) if i>=0 else ("","000")
+
+def fetch(u):
+    body,code=get(u)
+    # ★★ 第2101便（2026-12-07）: 5xx は【1回だけ】20秒おいて取り直す（429 は取り直さず、すぐ引く）。
+    #   ★ 駅ちかは 502 を単発で返すことがある（第636便）。full は1日1回なので、単発の 502 で周ごと終わると翌朝まで戻らない
+    #     （12/6・12/7 に実際に起きた）。★ 取り直しても 5xx なら、今までどおり BACKOFF で引く。
+    if code.startswith("5"):
+        print("★ %s が %s を返した。20秒おいて1回だけ取り直す" % (u,code),flush=True)
+        time.sleep(20)
+        body,code=get(u)
     if code=="429" or code.startswith("5"):
         sec = BACKOFF_SEC if code=="429" else BACKOFF_SEC_5XX
         with open(BACKOFF_FILE,"w") as f: f.write(str(int(time.time())+sec))
@@ -223,3 +249,9 @@ for t in data.get("targets",[]):
         r=subprocess.run(["curl","-s","-X","POST","-H","Authorization: Bearer "+SECRET,"-H","Content-Type: application/json","--data-binary","@-",BASE+"/api/import/ingest"],input=body,capture_output=True,text=True)
         print("source",sid,"chunk",i//CHUNK+1,"of",n,"casts",len(part),"->",r.stdout,flush=True)
 ' "$BASE" "$SECRET" "$UA" "$TODAY" "$MODE"
+
+# ★ 第2101便: full が最後まで終わった日だけ印を書く（★ set -euo pipefail なので、途中で BACKOFF で抜けたらここには来ない）
+if [ "$MODE" = "full" ]; then
+  echo "$TODAY" > "$FULL_DONE_FILE"
+  echo "=== $(TZ=Asia/Tokyo date '+%F %T') 週間の周（full）が最後まで終わった（$TODAY）==="
+fi
