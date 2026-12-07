@@ -8,6 +8,7 @@ import { SET_PLAN_PRICE_LABEL } from '@/lib/setPlan';
 //   ・置き場所はご案内（fukuescrm.com/about ・マイページの未契約の案内）のいちばん上。今の画像（crm-intro.webp）はこの下に残す。
 //   ・中身: 顧客管理／コネックエフ（外部サービス）無料／同意書のペーパーレス化／QR コードスタンドの無料配布／
 //     フクエスポイント加盟店に参加できる／はじめの3ヶ月無料・4ヶ月目の前に解約すれば費用ゼロ。
+// ★ 第2104便（2026-12-08・カッキーさん）: 「はじめの3ヶ月無料」のキャンペーンを終了。札・項目・「4ヶ月目から」・ボタンの文言から外した。
 //   ・★ 店舗様に見える文に「セット」と書かない（lib/setPlan.ts の決まり）。料金は SET_PLAN_PRICE_LABEL。
 // ★ 第1657便（2026-10-25・カッキーさん）: 「予約確認の自動電話」を足す（Twilio・11月初旬に実装予定と告知）。
 //   ・まだ使えない機能なので、赤の札（無料など）とは別の色の札 soon で「11月初旬 実装予定」と出す。実装したら soon を外す。
@@ -65,12 +66,6 @@ const MERITS: Merit[] = [
     more: '/points/shop',
     icon: ic(<><circle cx="12" cy="12" r="8.5" /><path d="M9.5 16V8h3.2a2.4 2.4 0 0 1 0 4.8H9.5" /></>),
   },
-  {
-    title: 'はじめの3ヶ月無料',
-    tag: '解約OK',
-    body: '4ヶ月目の前に解約すれば、費用はかかりません。まずはお試しください。',
-    icon: ic(<><rect x="3.5" y="5" width="17" height="15" rx="1.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4" /></>),
-  },
 ];
 
 export function CrmMerits() {
@@ -81,9 +76,6 @@ export function CrmMerits() {
       <div className="relative px-4 pb-5 pt-6 text-center text-white sm:px-6" style={{ background: `linear-gradient(135deg, ${NAVY}, ${BLUE})` }}>
         <p className="text-[13px] font-bold tracking-wider text-indigo-200">フクエスCRM を契約すると</p>
         <p className="mt-1 text-[24px] font-black leading-tight sm:text-[28px]">これだけ付いてきます</p>
-        <p className="mt-3 inline-block -rotate-2 border-2 border-white bg-gradient-to-r from-amber-300 to-yellow-300 px-4 py-1 text-[18px] font-black tracking-wide text-rose-700 shadow-md">
-          はじめの3ヶ月無料
-        </p>
       </div>
 
       {/* 付いてくるもの */}
@@ -108,7 +100,6 @@ export function CrmMerits() {
 
       {/* 料金とお申し込み */}
       <div className="px-4 py-5 text-center sm:px-6">
-        <p className="text-[13px] text-slate-500">4ヶ月目から</p>
         <p className="text-[18px] font-black sm:text-[20px]" style={{ color: NAVY }}>フクエスCRM <span className="whitespace-nowrap">{SET_PLAN_PRICE_LABEL}</span></p>
         <p className="mt-1 text-[12px] text-slate-500">コネックエフ・QR コードスタンド・フクエスポイント加盟店への参加は、この中に含まれます。</p>
         <a
@@ -116,7 +107,7 @@ export function CrmMerits() {
           className="mt-4 block py-3.5 text-[17px] font-black text-white shadow-md hover:opacity-95"
           style={{ background: `linear-gradient(to right, ${NAVY}, ${BLUE})` }}
         >
-          3ヶ月無料で始める（運営に申し込む）
+          運営に申し込む
         </a>
       </div>
     </section>

@@ -176,7 +176,6 @@ export default function PointsShopGuidePage() {
         <section className="mt-8 rounded-3xl border border-blue-100 bg-white p-6 text-center shadow-sm">
           <p className="text-[13px] font-bold text-slate-400">まだフクエスCRM をご契約でないお店</p>
           <p className="mt-1 text-[17px] font-black text-slate-800">ご契約で、加盟店になれます</p>
-          <p className="mt-1 text-[13px] text-slate-500">はじめの3ヶ月は無料です</p>
           <Link
             href="/mypage?tab=support"
             className="mt-4 block rounded-xl py-3.5 text-[16px] font-black text-white shadow-md hover:opacity-95"

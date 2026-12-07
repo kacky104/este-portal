@@ -3039,11 +3039,7 @@ export default function MyPage() {
       href={crmBannerHref}
       src="/mypage/sidebar/crm-v2.webp"
       alt="フクエスCRM　顧客管理、セラピスト管理を効率化"
-      // ★ 第1465便（カッキーさん）: まだ契約していないお店にだけ「3ヶ月無料」の札（左上。右上は CRM のマーク）
-      badge={crmOn ? undefined : (
-        <span className="inline-block -rotate-3 border-2 border-white bg-gradient-to-r from-amber-300 to-yellow-300 px-2 py-0.5 text-[12px] font-black tracking-wide text-rose-700 shadow-md">3ヶ月無料</span>
-      )}
-      badgeAt="top-left"
+      // ★ 第1465便で付けた「3ヶ月無料」の札は、第2104便（2026-12-08・カッキーさん）でキャンペーン終了のため外した
     />
   );
 
