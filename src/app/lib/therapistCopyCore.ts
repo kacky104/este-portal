@@ -91,7 +91,14 @@ export async function callClaude(
       },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: maxTokens,
+        // ★★ 第2103便（2026-12-07）: claude-sonnet-5-5 は答える前に考える（adaptive thinking・既定は effort high）。
+        //   考えた分も max_tokens に数えるので、1500 では考えるだけで使い切って本文が空で返ってきた（「AIの応答が空でした」）。
+        //   ・thinking: between_tools … 書く前にまとめて考えない（★ 短い紹介文なので要らない・disabled はこのモデルでは受け付けない）
+        //   ・effort: low … それでも考えるときは短く
+        //   ・max_tokens は本文の上限＋考える分のゆとり（★ 本文の長さは文面の指示と後の検査で決めている）
+        max_tokens: maxTokens + 8000,
+        thinking: { type: 'between_tools' },
+        output_config: { effort: 'low' },
         system,
         messages: [{ role: 'user', content: userBlocks }],
       }),
@@ -116,13 +123,17 @@ export async function callClaude(
   }
 
   try {
-    const json = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
+    const json = (await res.json()) as { content?: Array<{ type: string; text?: string }>; stop_reason?: string };
     const text = (json.content ?? [])
       .filter((b) => b.type === 'text' && typeof b.text === 'string')
       .map((b) => b.text as string)
       .join('\n')
       .trim();
-    if (!text) return { error: 'AIの応答が空でした。もう一度試してください' };
+    if (!text) {
+      // ★ 第2103便: なぜ空だったかを残す（★ 考える分で上限に届いた＝max_tokens など）
+      console.error('[therapistCopy] 応答が空', { stop_reason: json.stop_reason, types: (json.content ?? []).map((b) => b.type) });
+      return { error: 'AIの応答が空でした。もう一度試してください' };
+    }
     return { text };
   } catch {
     return { error: 'AIの応答を読み取れませんでした' };
