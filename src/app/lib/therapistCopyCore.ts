@@ -24,7 +24,9 @@ import {
 //
 // ⚠ ANTHROPIC_API_KEY はサーバー専用。このファイルはクライアントから import しないこと。
 
-export const MODEL = 'claude-sonnet-4-5';
+// ★★ 第2102便（2026-12-07）: claude-sonnet-4-5 は 2026-11-30 に提供終了（retired）→ 後継の claude-sonnet-5-5 へ。
+//   ★ 12/1 から「AIで下書きを作る」が失敗していた（ラビリンス様の連絡で気づいた）。
+export const MODEL = 'claude-sonnet-5-5';
 const MAX_TOKENS = 1500;
 /** Anthropic API が受ける画像の上限に対する安全側の自主制限（バイト）。 */
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
