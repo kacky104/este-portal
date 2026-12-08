@@ -27,8 +27,8 @@ export type DiaryDraft = {
 };
 
 // ★★ 第2108便（2026-12-09・カッキーさん）: 予約投稿。予約できるのは 7日先まで・5分刻み（カッキーさんの決定）
-export const DIARY_SCHEDULE_MAX_DAYS = 7;
-export const DIARY_SCHEDULE_STEP_MIN = 5;
+const DIARY_SCHEDULE_MAX_DAYS = 7;   // ★ use server のファイルからは関数以外を書き出せない（Next.js）
+const DIARY_SCHEDULE_STEP_MIN = 5;
 const SELECT = 'id, title, content, images, updated_at, scheduled_at, x_crosspost, x_no_replies, last_error';
 
 type Fail = { ok: false; error: string };
