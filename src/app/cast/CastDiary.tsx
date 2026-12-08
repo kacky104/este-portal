@@ -515,6 +515,7 @@ export function CastDiary({
           notify={showToast}
           disabled={diaryPosting || diaryUploading}
           reloadKey={draftReload}
+          xAvailable={!!myXProfileId}
         />
         </div>
       </details>

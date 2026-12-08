@@ -18,7 +18,18 @@ export type DiaryDraft = {
   content: string;
   images: string[];
   updatedAt: string;
+  /** ★ 第2108便: 予約の時刻（ISO）。null＝ふつうの下書き */
+  scheduledAt: string | null;
+  xCrosspost: boolean;
+  xNoReplies: boolean;
+  /** 予約の投稿に失敗したときの理由（成功すると下書きごと消える） */
+  lastError: string | null;
 };
+
+// ★★ 第2108便（2026-12-09・カッキーさん）: 予約投稿。予約できるのは 7日先まで・5分刻み（カッキーさんの決定）
+export const DIARY_SCHEDULE_MAX_DAYS = 7;
+export const DIARY_SCHEDULE_STEP_MIN = 5;
+const SELECT = 'id, title, content, images, updated_at, scheduled_at, x_crosspost, x_no_replies, last_error';
 
 type Fail = { ok: false; error: string };
 const NO_LOGIN: Fail = { ok: false, error: 'ログインが切れています。ページを開き直すか、ログインし直してください。' };
@@ -53,6 +64,10 @@ function toDraft(r: Record<string, unknown>): DiaryDraft {
     content: String(r.content ?? ''),
     images: Array.isArray(r.images) ? (r.images as unknown[]).filter((x): x is string => typeof x === 'string' && x !== '') : [],
     updatedAt: String(r.updated_at ?? ''),
+    scheduledAt: r.scheduled_at ? String(r.scheduled_at) : null,
+    xCrosspost: r.x_crosspost === true,
+    xNoReplies: r.x_no_replies !== false,
+    lastError: r.last_error ? String(r.last_error) : null,
   };
 }
 
@@ -61,8 +76,9 @@ export async function listDiaryDrafts(therapistId: string | number): Promise<{ o
   const a = await authorize(therapistId);
   if (!a.ok) return a;
   const { data, error } = await a.svc.from('diary_drafts')
-    .select('id, title, content, images, updated_at')
+    .select(SELECT)
     .eq('therapist_id', a.therapistId)
+    .order('scheduled_at', { ascending: true, nullsFirst: false })
     .order('updated_at', { ascending: false })
     .limit(DRAFT_MAX);
   if (error) return { ok: false, error: '下書きを読み込めませんでした。時間をおいてお試しください' };
@@ -72,9 +88,31 @@ export async function listDiaryDrafts(therapistId: string | number): Promise<{ o
 /** ★ 下書きを保存（id があれば上書き・無ければ新しく作る） */
 export async function saveDiaryDraft(input: {
   id?: string | null; therapistId: string | number; title: string; content: string; images: string[];
+  /** ★ 第2108便: 予約の時刻（ISO）。null／省略＝ふつうの下書き（予約をやめるときも null） */
+  scheduledAt?: string | null;
+  xCrosspost?: boolean;
+  xNoReplies?: boolean;
 }): Promise<{ ok: true; draft: DiaryDraft } | Fail> {
   const a = await authorize(input.therapistId);
   if (!a.ok) return a;
+  // ★ 第2108便: 予約の時刻を確かめる（5分刻み・いまより先・7日先まで）
+  let scheduledAt: string | null = null;
+  if (input.scheduledAt) {
+    const t = Date.parse(input.scheduledAt);
+    if (!Number.isFinite(t)) return { ok: false, error: '予約の日時が読めませんでした。選び直してください' };
+    const d = new Date(t);
+    if (d.getUTCMinutes() % DIARY_SCHEDULE_STEP_MIN !== 0 || d.getUTCSeconds() !== 0) return { ok: false, error: '予約の時刻は5分刻みで選んでください' };
+    if (t <= Date.now()) return { ok: false, error: '予約の日時が過ぎています。これから先の日時を選んでください' };
+    if (t > Date.now() + DIARY_SCHEDULE_MAX_DAYS * 24 * 60 * 60 * 1000) return { ok: false, error: `予約できるのは${DIARY_SCHEDULE_MAX_DAYS}日先までです` };
+    scheduledAt = d.toISOString();
+  }
+  const sched = {
+    scheduled_at: scheduledAt,
+    x_crosspost: scheduledAt ? input.xCrosspost === true : false,
+    x_no_replies: input.xNoReplies !== false,
+    posting_started_at: null,
+    last_error: null,
+  };
   const title = String(input.title ?? '');
   const content = String(input.content ?? '');
   const images = (input.images ?? []).filter((u) => typeof u === 'string' && u !== '').slice(0, 10);
@@ -82,18 +120,22 @@ export async function saveDiaryDraft(input: {
   const now = new Date().toISOString();
   if (input.id) {
     const { data, error } = await a.svc.from('diary_drafts')
-      .update({ title, content, images, updated_at: now })
+      .update({ title, content, images, updated_at: now, ...sched })
       .eq('id', input.id).eq('therapist_id', a.therapistId)
-      .select('id, title, content, images, updated_at').maybeSingle();
+      .is('posting_started_at', null)   // ★ 第2108便: 見回りが投稿を始めた予約は触らない（ちょうど時刻のとき）
+      .select(SELECT).maybeSingle();
     if (error) return { ok: false, error: '下書きを保存できませんでした。時間をおいてお試しください' };
     // ★ 片方の画面で消されていたら、新しく作り直す（書いた内容を失わない）
     if (data) return { ok: true, draft: toDraft(data as Record<string, unknown>) };
+    // ★ 第2108便: 見回りが投稿を始めていた（予約の時刻になった）ときは作り直さない（二重に投稿しない）
+    const { data: busy } = await a.svc.from('diary_drafts').select('id').eq('id', input.id).not('posting_started_at', 'is', null).maybeSingle();
+    if (busy) return { ok: false, error: 'この予約はいま投稿しているところです。少し待ってから「投稿済み日記」をご確認ください' };
   }
   const { count } = await a.svc.from('diary_drafts').select('id', { count: 'exact', head: true }).eq('therapist_id', a.therapistId);
   if ((count ?? 0) >= DRAFT_MAX) return { ok: false, error: `下書きは${DRAFT_MAX}件までです。使わない下書きを消してから保存してください` };
   const { data, error } = await a.svc.from('diary_drafts')
-    .insert({ therapist_id: a.therapistId, salon_id: a.salonId, title, content, images, created_by: a.userId, updated_at: now })
-    .select('id, title, content, images, updated_at').single();
+    .insert({ therapist_id: a.therapistId, salon_id: a.salonId, title, content, images, created_by: a.userId, updated_at: now, ...sched })
+    .select(SELECT).single();
   if (error || !data) return { ok: false, error: '下書きを保存できませんでした。時間をおいてお試しください' };
   return { ok: true, draft: toDraft(data as Record<string, unknown>) };
 }
