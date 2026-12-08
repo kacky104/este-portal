@@ -956,6 +956,38 @@ export async function startRelayFlow(params: {
 }
 
 /**
+ * ★★ 第2107便（2026-12-09・カッキーさん）: 時刻指定の上位表示・集客アピールの「済み」の印を戻す（第2089便の中身を切り出した）。
+ *   ★ 印が【この流れが書いた値のまま】のときだけ戻す（あとの回の印を巻き戻さない）。戻すと、5分ごとの見回りが同じ回をやり直す（時刻から30分まで）。
+ *   ★ 使うところ: ①順番待ちのまま取りやめになったとき（recordWaitExpired）
+ *                 ②流れの途中で次の段を積めなかったとき（★ 第2107便: オイルクエスト様の集客アピールが1日9回・8回で止まっていた。
+ *                   17:07 の回がログイン画面を読んだあと、別の流れに枠を取られて静かに消え、印が「済み」のまま残っていた）
+ */
+async function undoTimedBumpMarks(
+  params: { salonId: number; provider: string; slot: number },
+  waitUndo: RelayFlowContext['waitUndo'],
+  jobId: string,
+): Promise<{ retried: boolean; tooLate: boolean }> {
+  let retried = false;
+  let tooLate = false;
+  if (!waitUndo || !Array.isArray(waitUndo.rows)) return { retried, tooLate };
+  const svc = createServiceClient();
+  for (const u of waitUndo.rows) {
+    if (!u || typeof u.wrote !== 'string' || u.wrote === '') continue;
+    const q = u.rowKey === null
+      ? svc.from('salon_import_sources').update({ bump_times_done_at: u.timesDoneAt ?? null, bump_auto_at: u.autoAt ?? null })
+          .eq('salon_id', params.salonId).eq('provider', params.provider).eq('slot', params.slot).eq('bump_times_done_at', u.wrote).select('salon_id')
+      : svc.from('conecf_esutama_appeal_rows').update({ times_done_at: u.timesDoneAt ?? null, auto_at: u.autoAt ?? null })
+          .eq('salon_id', params.salonId).eq('row_key', u.rowKey).eq('times_done_at', u.wrote).select('salon_id');
+    const { data: back, error: uErr } = await q;
+    if (uErr) console.error('[relay] 時刻指定の印を戻せなかった', jobId, uErr.message);
+    // ★ 第2090便: やり直すのは、指定の時刻から30分まで（見回りの決まり）。過ぎていたら「もう一度試します」とは書かない
+    else if ((back ?? []).length > 0 && Date.now() - Date.parse(u.wrote) < 30 * 60 * 1000) retried = true;
+    else if ((back ?? []).length > 0) tooLate = true;
+  }
+  return { retried, tooLate };
+}
+
+/**
  * ★★★ 第1296便: 順番待ちのまま15分を過ぎて、始めずに取りやめた操作を記録に残す。
  *   ★ 呼び出し元は promoteWaitingRelayJobs()（引き取りのついで）。行はもう 'expired' に落としてある。
  *   ★ 相手サイトへは何も送っていない（ログインもしていない）。
@@ -985,24 +1017,9 @@ export async function recordWaitExpired(params: {
   // ★★ 第2089便（2026-12-03・カッキーさん）: 時刻指定の上位表示・集客アピールが、順番待ちのまま取りやめになったら「済み」の印を戻す。
   //   戻さないと、その回は押されないまま終わっていた（12/3 0:38〜1:11 オイルクエスト様で4回）。戻すと、5分ごとの見回りが同じ回をやり直す（時刻から30分まで）。
   //   ★ 印が【この流れが書いた値のまま】のときだけ戻す（あとの回の印を巻き戻さない）。
-  let retried = false;
-  let tooLate = false;
-  if (intent === 'bump_auto' && waitUndo && Array.isArray(waitUndo.rows)) {
-    const svc = createServiceClient();
-    for (const u of waitUndo.rows) {
-      if (!u || typeof u.wrote !== 'string' || u.wrote === '') continue;
-      const q = u.rowKey === null
-        ? svc.from('salon_import_sources').update({ bump_times_done_at: u.timesDoneAt ?? null, bump_auto_at: u.autoAt ?? null })
-            .eq('salon_id', params.salonId).eq('provider', params.provider).eq('slot', params.slot).eq('bump_times_done_at', u.wrote).select('salon_id')
-        : svc.from('conecf_esutama_appeal_rows').update({ times_done_at: u.timesDoneAt ?? null, auto_at: u.autoAt ?? null })
-            .eq('salon_id', params.salonId).eq('row_key', u.rowKey).eq('times_done_at', u.wrote).select('salon_id');
-      const { data: back, error: uErr } = await q;
-      if (uErr) console.error('[relay] 取りやめた時刻指定の印を戻せなかった', params.jobId, uErr.message);
-      // ★ 第2090便: やり直すのは、指定の時刻から30分まで（見回りの決まり）。過ぎていたら「もう一度試します」とは書かない
-      else if ((back ?? []).length > 0 && Date.now() - Date.parse(u.wrote) < 30 * 60 * 1000) retried = true;
-      else if ((back ?? []).length > 0) tooLate = true;
-    }
-  }
+  const { retried, tooLate } = intent === 'bump_auto'
+    ? await undoTimedBumpMarks(params, waitUndo, params.jobId)
+    : { retried: false, tooLate: false };
   await recordMediaAudit({
     salonId: params.salonId,
     provider: params.provider,
@@ -1733,6 +1750,13 @@ export async function advanceRelayFlow(params: {
     //       ★★★ **記録が無いので断定できなかった。それがこの穴の害そのもの。**
     //   ★ 直すのは「起きたことが残らない」ほう。★ 枠の直列化そのものは正しい仕掛け。
     console.error('[relay] 次の段を積めなかった', params.jobId, next.purpose, r.detail);
+    // ★★ 第2107便: 時刻指定の上位表示・集客アピールの流れなら、「済み」の印を戻して次の見回りでやり直す（静かに1回ぶん消えていた）
+    //   ★ 戻すのは【まだ1回も押していない段】（ログイン・残り回数を読む段）で止まったときだけ（押したあとに戻すと二重に押す）
+    const beforePress = ['login_page', 'login', 'read_bump', 'esutama_login', 'esutama_appeal_read'].includes(next.purpose)
+      && Object.keys(context.esutamaAppealResults ?? {}).length === 0;
+    const undone = context.intent === 'bump_auto' && context.waitUndo && beforePress
+      ? await undoTimedBumpMarks(params, context.waitUndo, params.jobId)
+      : { retried: false, tooLate: false };
     await writeAudits(
       params,
       [
@@ -1745,6 +1769,8 @@ export async function advanceRelayFlow(params: {
             purpose: next.purpose,
             reason: r.reason ?? 'enqueue_failed',
             flowId: context.flowId,
+            ...(undone.retried ? { retry: true } : {}),
+            ...(undone.tooLate ? { tooLate: true } : {}),
             // ★★ busy は周が重なれば普通に起き、次の周でやり直せる。
             //   ★ そのまま出すと第149便で直した「店舗様の画面が内部の記録で埋まる」を再発させる。
             //   → ★★★ **行は残す。店舗様の画面からはたたむ。**（yardstick は mediaAudit に1本）
