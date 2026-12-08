@@ -13,6 +13,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useCastView } from './CastView';
 import { listMyDiaries, createMyDiaryUploadUrl, postMyDiary, updateMyDiary, deleteMyDiary } from '@/app/actions/castDiary';
+import { consumeDiaryDraft } from '@/app/actions/diaryDrafts';
+import { DiaryDraftsPanel } from '@/app/components/DiaryDraftsPanel'; // ★ 第2106便: 写メ日記の下書き
 import { revalidateSalon } from '@/app/lib/revalidateTop';
 import { STORAGE_CACHE_CONTROL } from '@/app/lib/storage';
 import { compressImage } from '@/app/lib/compressImage'; // ★ 第999便: 送る前にスマホ側で縮める
@@ -107,6 +109,9 @@ export function CastDiary({
   const [diaryBody, setDiaryBody] = useState('');
   const [diaryUploading, setDiaryUploading] = useState(false);
   const [diaryPosting, setDiaryPosting] = useState(false);
+  // ★ 第2106便: いま開いている下書き（無ければ null）と、一覧の読み直しの合図
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [draftReload, setDraftReload] = useState(0);
   const [crosspostX, setCrosspostX] = useState(true); // fukuX 同時投稿（デフォルトON・連携時のみ表示。外したいときだけチェックを外す）
   // fukuX投稿のリプライ禁止（fukuX ON時のみ表示）。★ 第1477便（カッキーさん）: デフォルトON（受け付けたいときだけ外す）
   const [crosspostXNoReplies, setCrosspostXNoReplies] = useState(true);
@@ -257,6 +262,13 @@ export function CastDiary({
 
     // ── fukuX 同時投稿は postMyDiary の中で済ませた（第981便）──
     if (res.xFailed) console.error('crosspost to x_posts failed');
+
+    // ★ 第2106便: 下書きから投稿したら、その下書きを片付ける（画像は投稿で使うので残る）。★ 失敗しても投稿は成立済み
+    if (draftId) {
+      try { await consumeDiaryDraft(draftId, therapistId); } catch { /* 一覧に残るだけ */ }
+      setDraftId(null);
+      setDraftReload((n) => n + 1);
+    }
 
     setDiaryPosting(false);
     setDiaryImage(null);
@@ -492,6 +504,18 @@ export function CastDiary({
             {diaryPosting ? '投稿中...' : '投稿する'}
           </button>
         </div>
+
+        {/* ★ 第2106便: 下書き保存と下書きの一覧（お店のマイページの写メ日記と同じ部品・同じ下書きが両方に出る） */}
+        <DiaryDraftsPanel
+          therapistId={therapistId}
+          current={{ title: diaryTitle, body: diaryBody, image: diaryImage }}
+          draftId={draftId}
+          onDraftIdChange={setDraftId}
+          onLoad={(f) => { setDiaryTitle(f.title); setDiaryBody(f.body); setDiaryImage(f.image); }}
+          notify={showToast}
+          disabled={diaryPosting || diaryUploading}
+          reloadKey={draftReload}
+        />
         </div>
       </details>
       </>)}

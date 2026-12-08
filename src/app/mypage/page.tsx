@@ -12,6 +12,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/app/lib/supabase/client';
 import { revalidateSalon, revalidateTherapist } from '@/app/lib/revalidateTop';
+import { consumeDiaryDraft } from '@/app/actions/diaryDrafts';
+import { DiaryDraftsPanel } from '@/app/components/DiaryDraftsPanel'; // ★ 第2106便: 写メ日記の下書き
 import { getLinkedXProfileForSalon } from '@/app/lib/xLink';
 // ★ normalizeHpSiteKey（独自ドメインの www. を落とす）は、フクエスサイトの飛び先を
 //   独自ドメインから /hp/{slug}/admin に変えた時点で使わなくなった（2026-09-11 夜）。★ 取り込みごと外す。
@@ -1060,6 +1062,9 @@ export default function MyPage() {
   const [diaryBody, setDiaryBody] = useState('');
   const [diaryUploading, setDiaryUploading] = useState(false);
   const [diaryPosting, setDiaryPosting] = useState(false);
+  // ★ 第2106便: いま開いている写メ日記の下書き（無ければ null）と、下書き一覧の読み直しの合図
+  const [diaryDraftId, setDiaryDraftId] = useState<string | null>(null);
+  const [diaryDraftReload, setDiaryDraftReload] = useState(0);
   const [diaryReload, setDiaryReload] = useState(0);
   // クーポン管理タブ
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -2343,6 +2348,7 @@ export default function MyPage() {
     setDiaryImage(null);
     setDiaryTitle('');
     setDiaryBody('');
+    setDiaryDraftId(null); // ★ 第2106便: 下書きは選んだセラピストごと
   };
 
   // 写メ日記：画像アップロード（1枚・diary-images バケット）
@@ -2406,6 +2412,12 @@ export default function MyPage() {
       } catch (e) {
         console.error('diary forward failed:', e); // 握りつぶしてログのみ
       }
+    }
+    // ★ 第2106便: 下書きから投稿したら、その下書きを片付ける（画像は投稿で使うので残る）。★ 失敗しても投稿は成立済み
+    if (diaryDraftId) {
+      try { await consumeDiaryDraft(diaryDraftId, diaryTherapistId ?? ''); } catch { /* 一覧に残るだけ */ }
+      setDiaryDraftId(null);
+      setDiaryDraftReload((n) => n + 1);
     }
     setDiaryPosting(false);
     setDiaryImage(null);
@@ -5387,6 +5399,18 @@ export default function MyPage() {
                     {diaryPosting ? '投稿中...' : '投稿する'}
                   </button>
                 </div>
+                {/* ★ 第2106便: 下書き保存と下書きの一覧（セラピスト本人の /cast と同じ部品・同じ下書きが両方に出る） */}
+                <DiaryDraftsPanel
+                  therapistId={diaryTherapistId ?? ''}
+                  current={{ title: diaryTitle, body: diaryBody, image: diaryImage }}
+                  draftId={diaryDraftId}
+                  onDraftIdChange={setDiaryDraftId}
+                  onLoad={(f) => { setDiaryTitle(f.title); setDiaryBody(f.body); setDiaryImage(f.image); }}
+                  notify={showToast}
+                  disabled={diaryPosting || diaryUploading}
+                  reloadKey={diaryDraftReload}
+                  tone="slate"
+                />
               </div>
             )}
 
