@@ -415,7 +415,7 @@ export function XSettingsForm({
       <div>
         <label className="text-[11px] font-bold text-[color:var(--x-text-muted)] block mb-1.5 px-1">自己紹介（任意）</label>
         <textarea
-          rows={3}
+          rows={8}
           value={bio}
           onChange={(e) => setBio(e.target.value)}
           placeholder="自己紹介を入力"
