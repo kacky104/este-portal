@@ -33,7 +33,7 @@ import {
   hpEkichikaGirlUrl,
 } from '@/app/lib/hpSite';
 
-export type HpCourse = { name: string; duration: string; price: string };
+export type HpCourse = { name: string; duration: string; price: string; description?: string };
 
 export type HpTherapist = {
   id:          string;
@@ -364,8 +364,10 @@ export async function fetchHpPageData(
           name:     String(c?.name ?? ''),
           duration: String(c?.duration ?? ''),
           price:    String(c?.price ?? ''),
+          description: String(c?.description ?? '').trim(),
         }))
-        .filter((c) => c.duration !== '' && c.price !== '')
+        // ★ 第2109便: 説明文だけのコース（時間・料金なし）も見出しと説明は出す
+        .filter((c) => (c.duration !== '' && c.price !== '') || c.description !== '')
     : [];
 
   return {

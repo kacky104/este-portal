@@ -519,7 +519,9 @@ function bookingStatusLabel(status: string): { label: string; cls: string } {
 }
 
 type CourseItem  = { duration: string; price: string };
-type CourseGroup = { name: string; items: CourseItem[] };
+// ★ 第2109便: description＝コース名の下に出す説明文（任意）。salons.courses の各行に同じ値で持つ（列は増やさない）
+type CourseGroup = { name: string; description?: string; items: CourseItem[] };
+const COURSE_DESC_MAX = 300;
 type OtherItem   = { label: string; price: string };
 // ネット予約専用コース（料金ページの courses とは独立。salons.booking_courses に保存）。
 // 入力中は duration_min を空文字許容し、保存時に数値化する。
@@ -550,9 +552,12 @@ function parseBookingCourses(raw: unknown): BookingCourseForm[] {
 function parseCourseGroups(raw: unknown): CourseGroup[] {
   if (!Array.isArray(raw) || raw.length === 0) return [{ name: '', items: [{ duration: '', price: '' }] }];
   const map = new Map<string, CourseItem[]>();
+  const descs = new Map<string, string>();
   for (const entry of raw as Record<string, string>[]) {
     if (entry.name === 'その他') continue;
     const name       = String(entry.name ?? '');
+    const desc       = String(entry.description ?? '').trim();
+    if (desc && !descs.has(name)) descs.set(name, desc);
     const durMatch   = String(entry.duration ?? '').match(/(\d+)/);
     const priceMatch = String(entry.price    ?? '').match(/([\d,]+)/);
     if (!map.has(name)) map.set(name, []);
@@ -561,7 +566,7 @@ function parseCourseGroups(raw: unknown): CourseGroup[] {
       price:    priceMatch?.[1]?.replace(/,/g, '') ?? '',
     });
   }
-  const result = Array.from(map.entries()).map(([name, items]) => ({ name, items }));
+  const result = Array.from(map.entries()).map(([name, items]) => ({ name, description: descs.get(name) ?? '', items }));
   return result.length > 0 ? result : [{ name: '', items: [{ duration: '', price: '' }] }];
 }
 
@@ -579,15 +584,16 @@ function parseOtherItems(raw: unknown): OtherItem[] {
 function buildCoursesJson(
   groups: CourseGroup[],
   otherItems: OtherItem[]
-): Array<{ name: string; duration: string; price: string; duration_min: number | null }> {
+): Array<{ name: string; duration: string; price: string; duration_min: number | null; description?: string }> {
   // ネット予約の枠計算用にコース時間を数値(分)でも保持する。
   // item.duration はフォーム内で数字化済み（"60"）。数字が取れなければ null（"その他"や表記揺れ）。
   const toDurationMin = (raw: string): number | null => {
     const n = parseInt(String(raw).replace(/[^\d]/g, ''), 10);
     return isNaN(n) ? null : n;
   };
-  const result: Array<{ name: string; duration: string; price: string; duration_min: number | null }> = [];
+  const result: Array<{ name: string; duration: string; price: string; duration_min: number | null; description?: string }> = [];
   for (const g of groups) {
+    const desc = (g.description ?? '').trim().slice(0, COURSE_DESC_MAX);
     for (const item of g.items) {
       const priceNum = parseInt(item.price.replace(/[^\d]/g, ''), 10);
       const priceStr = isNaN(priceNum) ? item.price : `¥${priceNum.toLocaleString('ja-JP')}`;
@@ -596,6 +602,7 @@ function buildCoursesJson(
         duration: item.duration ? `${item.duration}分` : '',
         price: priceStr,
         duration_min: toDurationMin(item.duration),
+        ...(desc ? { description: desc } : {}),
       });
     }
   }
@@ -3767,6 +3774,15 @@ export default function MyPage() {
                       削除
                     </button>
                   </div>
+                  {/* ★ 第2109便: コースの説明文（任意）。料金表のコース名の下に出る */}
+                  <textarea
+                    rows={2}
+                    maxLength={COURSE_DESC_MAX}
+                    className="w-full px-3 py-2 rounded-none border border-pink-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pink-200 placeholder:text-slate-300 resize-y"
+                    placeholder="コースの説明（任意）例: オイルを使った全身リンパのコースです"
+                    value={group.description ?? ''}
+                    onChange={(e) => setCourseGroups(prev => prev.map((g, i) => i === gi ? { ...g, description: e.target.value } : g))}
+                  />
                   {/* 時間・金額の行 */}
                   <div className="space-y-1.5 pl-1">
                     {group.items.map((item, ii) => (

@@ -227,7 +227,9 @@ export function CourseGroups({ grouped, limit, note }: { grouped: [string, HpCou
       {list.map(([name, items]) => (
         <div key={name} className="hp-course-group">
           <h3 className="hp-course-name">{name}</h3>
-          {items.map((c, i) => (
+          {/* ★ 第2109便: コースの説明文（各行に同じ値・最初の1つ） */}
+          {(() => { const d = items.find((c) => c.description)?.description; return d ? <p className="hp-course-note">{d}</p> : null; })()}
+          {items.filter((c) => c.duration !== '' && c.price !== '').map((c, i) => (
             <div key={i} className="hp-course-row">
               <span className="hp-course-min">{c.duration}</span>
               {/* 0円は「無料」と出す（displayCoursePrice・保存値は ¥0 のまま） */}

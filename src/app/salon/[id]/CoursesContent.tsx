@@ -34,7 +34,11 @@ export function CoursesContent({ courses, theme, large = false, note }: { course
   return (
     <>
       <div className={groupGap}>
-        {grouped.map(([name, items]) => (
+        {grouped.map(([name, allItems]) => {
+          // ★ 第2109便: コースの説明文（各行に同じ値で入っている・最初の1つを使う）。時間も料金も空の行は描かない
+          const desc = (allItems.find((c) => (c.description ?? '').trim())?.description ?? '').trim();
+          const items = allItems.filter((c) => (c.duration ?? '') !== '' || (c.price ?? '') !== '');
+          return (
           <div key={name}>
             <div className={`flex items-center gap-2 ${headerMb}`}>
               <span className={`${dotCls} rounded-full bg-pink-400 flex-shrink-0`} />
@@ -46,6 +50,10 @@ export function CoursesContent({ courses, theme, large = false, note }: { course
                 <h3 className={`${nameCls} font-bold min-w-0 break-words`} style={{ color: theme.heading }}>{name}</h3>
               )}
             </div>
+            {desc && (
+              <p className={`pl-4 ${headerMb} ${large ? 'text-[15px]' : 'text-[11px]'} leading-relaxed whitespace-pre-line break-words opacity-80`} style={{ color: theme.body }}>{desc}</p>
+            )}
+            {items.length > 0 && (
             <div className={`pl-4 ${rowsGap}`}>
               {items.map((item, i) => (
                 <div key={i} className={`flex items-center justify-between gap-3 ${rowCls} border-b last:border-0 last:pb-0`} style={{ borderColor: theme.cardBorder }}>
@@ -55,8 +63,10 @@ export function CoursesContent({ courses, theme, large = false, note }: { course
                 </div>
               ))}
             </div>
+            )}
           </div>
-        ))}
+          );
+        })}
 
         {/* 備考（/mypage で入力・未入力なら非表示）。コースと同じ●見出しに揃える。 */}
         {noteText && (
