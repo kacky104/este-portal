@@ -135,7 +135,8 @@ export const CONECF_ROW_OVERRIDES: Partial<Record<(typeof MATRIX_ROWS)[number], 
 export const CONECF_EXTRA_ROWS: ReadonlyArray<{ label: string; cells: readonly [string, string, string, string, string] }> = [
   // ★ 第1295便（2026-10-07・カッキーさん）: この行は【新しい方の登録】のこと。
   //   駅ちか・エステ魂へ自動で登録する流れは無い（「セラピスト登録状況一覧」で登録を押したときに送る）ので、「30分以内」をやめた。
-  { label: '新人の反映', cells: ['即時', '登録を押したとき', '登録を押したとき', NO, NA] },
+  // ★ 第2113便（2026-12-11・カッキーさん）: 全国エステランキングへも第1865便から「サイトへ登録」で送れる（名前・年齢・身長・スリーサイズ・カップ＋写真3枚）→ ― をやめた
+  { label: '新人の反映', cells: ['即時', '登録を押したとき', '登録を押したとき', NO, '登録を押したとき'] },
 ];
 
 /** ★ 第468便: コネックエフの早見表では「エスラン」を「エステランキング」と書く（★ 列の見出しは少し小さい字） */
