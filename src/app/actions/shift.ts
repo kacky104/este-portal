@@ -13,6 +13,7 @@
 //   管理表そのものはオフでも開ける（お店がそこでオンにするため）。
 
 import { createClient } from '@/app/lib/supabase/server';
+import { kickTodayWorkPushAfter, todayBusinessDate } from '@/app/lib/media/workKick';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { resolveCastTarget } from '@/app/lib/castTarget';
 import { getBusinessDateJST, getCalendarDateJST } from '@/lib/dutyStatus';
@@ -332,6 +333,8 @@ export async function confirmShift(input: { therapistId: number; date: string; s
     .update({ status: 'confirmed', conf_start_min: v.s, conf_end_min: v.e, confirmed_at: now, updated_at: now })
     .eq('therapist_id', therapistId).eq('work_date', date);
   if (e2) return { ok: false, error: `出勤は入りましたが、確定の印を付けられませんでした: ${e2.message}` };
+  // ★ 第2110便: 今日の出勤を確定したら、すぐサイトへ送り始める（lib/media/workKick.ts）
+  if (date === todayBusinessDate()) kickTodayWorkPushAfter({ salonId: r.salonId, reason: 'shift-confirm' });
   return { ok: true, data: { therapistId, date } };
 }
 
@@ -420,5 +423,7 @@ export async function unconfirmShift(input: { therapistId: number; date: string 
     .update({ status: 'requested', confirmed_at: null, updated_at: new Date().toISOString() })
     .eq('therapist_id', therapistId).eq('work_date', date);
   if (e2) return { ok: false, error: `希望に戻せませんでした: ${e2.message}` };
+  // ★ 第2110便: 今日の出勤を外したら、すぐサイトへ送り始める
+  if (removed && date === todayBusinessDate()) kickTodayWorkPushAfter({ salonId: r.salonId, reason: 'shift-cancel' });
   return { ok: true, data: { removed } };
 }

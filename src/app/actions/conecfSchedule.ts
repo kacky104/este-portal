@@ -8,10 +8,12 @@ import { readConecfGirlOrder } from '@/app/lib/conecf/girlOrder';
 import { CONECF_SCHEDULE_DAYS, CONECF_SCHEDULE_DAYS_MAX, CONECF_SCHEDULE_DAYS_MIN, clampScheduleDays, normalizeShifts, type ConecfShift, type ConecfShiftInput } from '@/lib/conecfSchedule';
 import { isConecfStopped, CONECF_STOPPED_MESSAGE } from '@/lib/setPlan';
 import { operatorActingSalonId, scopeConecfSalon } from '@/app/lib/conecf/actingSalon';
+import { kickTodayWorkPushAfter, readTodayShiftKeys, todayChanged } from '@/app/lib/media/workKick';
 
 // コネックエフ「週間スケジュール」の受け口（第399便・1d・2026-09-17）。
 // ★ 保存先はフクエスの therapist_schedules（★ /mypage の出勤と同じ行）。★ 保存した時点でフクエスに出る。
-// ★ 駅ちか・エステ魂へは「出勤をサイトへ」の自動更新（media-auto-push・30分以内）が拾う。★ ここでは送らない。
+// ★ 駅ちか・エステ魂へは「出勤をサイトへ」の自動更新（media-auto-push・30分以内）が拾う。
+// ★ 第2110便: ただし【今日の営業日】の出勤が変わったときは、保存のあとすぐ送り始める（lib/media/workKick.ts・1分後に引き取り）
 // ★ 書き込みは「コネックエフに切り替え済み」の自店だけ（service_role・列を限定）。
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -118,8 +120,13 @@ export async function saveConecfSchedule(input: {
       imported_at: null,
     }));
   }
+  // ★ 第2110便: 今日の出勤が変わるかを、保存する前の行と比べる
+  const beforeToday = await readTodayShiftKeys(r.svc, ids);
   const { error } = await r.svc.from('therapist_schedules').upsert(rows, { onConflict: 'therapist_id,schedule_date' });
   if (error) return { ok: false, error: `保存に失敗しました: ${error.message}` };
+  if (todayChanged(beforeToday, rows as Array<{ therapist_id: number; schedule_date: string; is_active: boolean; start_time: string | null; end_time: string | null }>)) {
+    kickTodayWorkPushAfter({ salonId: r.salonId, reason: 'conecf-schedule' });
+  }
   return { ok: true, data: { therapists: ids.length, days: rows.length } };
 }
 

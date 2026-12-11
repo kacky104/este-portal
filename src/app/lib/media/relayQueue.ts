@@ -13,6 +13,7 @@
 //   このファイルは【運び方】だけを持ち、何を運ぶかは知らない。
 
 import { createServiceClient } from '@/app/lib/supabase/service';
+import { RELAY_PRIORITY_PURPOSES } from '@/lib/relayPriority';
 import { recordMediaAudit } from '@/app/lib/media/mediaAudit';
 import {
   buildRelayRequest,
@@ -403,15 +404,18 @@ export async function leaseRelayJob(
   for (let tries = 0; tries < 8; tries++) {
     // ★ 第1247便: 「この時刻まで引き取らない」（店舗ごとの時刻のずらし・not_before）。null＝すぐ。
     //   ★★ 列が無い（SQL 未適用）と引けなくなり【中継が全部止まる】ので、その条件だけ外してもう一度引く（console.error は出す）。
-    const pick = (withNotBefore: boolean) => {
+    // ★★ 第2110便（案C）: 出勤をサイトへ送る段（読む・保存・確かめる）を先に引き取る（lib/relayPriority.ts）。無ければ今までどおり古い順
+    const pick = (withNotBefore: boolean, priority = false) => {
       let q = supabase
         .from('media_relay_jobs')
         .select('id, purpose, attempts, request_enc, status')
         .or('status.eq.queued,and(status.eq.leased,leased_until.lt.' + nowISO + ')');
       if (withNotBefore) q = q.or('not_before.is.null,not_before.lte.' + nowISO);
+      if (priority) q = q.in('purpose', [...RELAY_PRIORITY_PURPOSES]);
       return q.lt('attempts', MAX_ATTEMPTS).order('created_at', { ascending: true }).limit(1);
     };
-    let { data, error } = await pick(true);
+    let { data, error } = await pick(true, true);
+    if (error || (data ?? []).length === 0) ({ data, error } = await pick(true));
     if (error && /not_before/.test(error.message ?? '')) {
       console.error('[relay] not_before の列が無いため、ずらしを無視して引く（追加SQL_第1247便を実行してください）:', error.message);
       ({ data, error } = await pick(false));

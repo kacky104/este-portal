@@ -1,6 +1,8 @@
 'use server';
 
 import { createClient } from '@/app/lib/supabase/server';
+import { createServiceClient } from '@/app/lib/supabase/service';
+import { kickTodayWorkPushAfter, readTodayShiftKeys, todayChanged } from '@/app/lib/media/workKick';
 
 // ★★ 第988便（2026-09-29・カッキーさん）: 店舗マイページの「出勤」「セラピストの追加」「今すぐ」「セラピスト編集」を【サーバー側】で行う。
 // ★ オーナーさんはスマホ（LINE やメールアプリの中のブラウザを含む）でよく使うため。第980〜987便と同じ対策。
@@ -35,8 +37,14 @@ export async function saveOwnerSchedules(rows: {
     end_time: r.is_active ? r.end_time : null,
   }));
   if (clean.length === 0) return { error: null };
+  // ★ 第2110便: 今日の出勤が変わったら、保存のあとすぐサイトへ送り始める（コネックエフで自動更新中の枠だけ・lib/media/workKick.ts）
+  let beforeToday: Map<number, string> | null = null;
+  try { beforeToday = await readTodayShiftKeys(createServiceClient(), clean.map((r) => Number(r.therapist_id))); } catch { beforeToday = null; }
   const { error } = await supabase.from('therapist_schedules').upsert(clean, { onConflict: 'therapist_id,schedule_date' });
   if (error) console.error('[mypage] 出勤を保存できなかった', user.id, error.code, error.message);
+  if (!error && todayChanged(beforeToday, clean)) {
+    kickTodayWorkPushAfter({ therapistId: Number(clean[0].therapist_id), reason: 'mypage-schedule' });
+  }
   return { error: errOf(error) };
 }
 
