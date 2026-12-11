@@ -9,6 +9,7 @@ import { CRM_CATEGORY_CLASS, CRM_CATEGORY_LABEL, CRM_PAYMENT_METHODS, CRM_PRICE_
 import { FREE_LANE_MAX } from '@/app/lib/booking/freeLane';
 import { GroupHitBand } from '../GroupShare';
 import { type CrmGroupHit } from '@/lib/crmGroup';
+import { TherapistPicker } from './TherapistPicker';
 import { safeCall, PARTY_MAX, FORM_STEP_MIN, intervalOptionsWith, hourLabel, hm, useDialogFocus, useDragMove } from './shared';
 
 // ── 受付・変更フォーム ─────────────────────────────────
@@ -165,6 +166,7 @@ export function BookingForm({
   // ★ 第1782便: この女の子の個別の料金が料金表にあるか（「◯◯さんの料金で計算しています」を出す）
   const customPricing = tid != null && priceItems.some((p) => priceForTherapist(p, tid).custom);
   const tName = tid != null ? therapists.find((t) => t.id === tid)?.name ?? '' : '';
+  const therapistOpts = therapists.map((t) => ({ value: String(t.id), label: t.name, note: customer?.ngTherapistIds.includes(t.id) ? '（女子NG）' : undefined }));
   const allItems = [...selItems, ...f.keepItems];
   const sums = sumCrmItems(allItems);
   const priceAdj = Math.round(Number(f.priceAdjust) || 0);
@@ -463,15 +465,12 @@ export function BookingForm({
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <label className={labCls}>担当</label>
-              <select className={fieldCls} value={f.therapistKey} onChange={(e) => set('therapistKey', e.target.value)}>
-                {/* ★ フリー（担当未定）は選べない（第553便）。前に入れた担当未定の予約を直すときだけ出す */}
-                {initial.therapistKey === 'free' && <option value="free">フリー（担当未定）</option>}
-                {therapists.map((t) => (
-                  <option key={t.id} value={String(t.id)}>
-                    {t.name}{customer?.ngTherapistIds.includes(t.id) ? '（女子NG）' : ''}
-                  </option>
-                ))}
-              </select>
+              {/* ★ 打ち込んで絞って選べる（オイルクエスト様・2026-12-12）。フリー（担当未定）は選べない（第553便）。前に入れた担当未定の予約を直すときだけ出す */}
+              <TherapistPicker className={fieldCls} ariaLabel="担当" value={f.therapistKey} onChange={(v) => set('therapistKey', v)}
+                options={[
+                  ...(initial.therapistKey === 'free' ? [{ value: 'free', label: 'フリー（担当未定）' }] : []),
+                  ...therapistOpts,
+                ]} />
               {ng && <p className="mt-1 bg-rose-600 px-2 py-1 text-[13px] font-bold text-white">この担当は、このお客様の女子NGです</p>}
             </div>
             {/* ★ 第1787便: 2人目からの担当と指名（指名の空欄は1人目と同じ） */}
@@ -484,15 +483,12 @@ export function BookingForm({
                   return (
                     <div key={i} className="flex flex-wrap items-center gap-1.5">
                       <span className="w-[52px] flex-none text-[12px] font-bold text-slate-500">{i + 2}人目</span>
-                      <select className={`${fieldCls} !w-auto min-w-[140px] flex-1`} value={c.tKey}
-                        onChange={(e) => setComps((p) => p.map((x, j) => (j === i ? { ...x, tKey: e.target.value } : x)))}>
-                        <option value="">担当を選ぶ</option>
-                        {/* ★ 第1789便（カッキーさん・A案）: お連れ様もフリー（担当未定）で受けられる。フリーは同じ時間に3件まで */}
-                        <option value="free">フリー（担当未定）</option>
-                        {therapists.map((t) => (
-                          <option key={t.id} value={String(t.id)}>{t.name}{customer?.ngTherapistIds.includes(t.id) ? '（女子NG）' : ''}</option>
-                        ))}
-                      </select>
+                      {/* ★ 第1789便（カッキーさん・A案）: お連れ様もフリー（担当未定）で受けられる。フリーは同じ時間に3件まで */}
+                      <div className="flex min-w-[140px] flex-1">
+                        <TherapistPicker className={fieldCls} ariaLabel={`${i + 2}人目の担当`} value={c.tKey} placeholder="担当を選ぶ"
+                          onChange={(v) => setComps((p) => p.map((x, j) => (j === i ? { ...x, tKey: v } : x)))}
+                          options={[{ value: 'free', label: 'フリー（担当未定）' }, ...therapistOpts]} />
+                      </div>
                       {priceItems.some((p) => p.kind === 'nomination') && (
                         <select className={`${fieldCls} !w-auto min-w-[130px]`} value={c.nomId} aria-label={`${i + 2}人目の指名`}
                           onChange={(e) => setComps((p) => p.map((x, j) => (j === i ? { ...x, nomId: e.target.value } : x)))}>
