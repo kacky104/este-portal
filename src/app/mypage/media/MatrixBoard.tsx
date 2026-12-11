@@ -40,7 +40,8 @@ export function MatrixBoard() {
         {sections.map((sec) => (
           <div key={sec.key}>
             {/* ★ 第215便（2026-09-08・カッキーさん）: 見出しの下の但し書きは消した。★ 表と補足だけで足りる */}
-            <p className="text-[14.5px] font-black text-slate-800 mb-2">{brand.text(sec.title)}</p>
+            {/* ★ 第2112便（カッキーさん）: コネックエフでは「コネックエフから反映目安」（時間は目安で、混むと少し超えることがある） */}
+            <p className="text-[14.5px] font-black text-slate-800 mb-2">{brand.text(sec.title)}{brand.isConecf ? '目安' : ''}</p>
             <div className="overflow-x-auto">
               <table className={`w-full ${withFukues ? 'min-w-[560px]' : 'min-w-[460px]'} text-[13.5px] border border-slate-200`}>
                 <thead>
