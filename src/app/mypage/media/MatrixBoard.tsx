@@ -13,7 +13,7 @@
 //   ★ 上の箱＝出勤・写メ日記などの3表（自動で回るもの）。★ 下の箱＝セラピストの2表（向きごとに1枚）。
 
 import { MEDIA_MATRIX, MATRIX_SITES, MATRIX_ROWS, MATRIX_FOOTNOTES, NO as MATRIX_NO, NA as MATRIX_NA, SEE as MATRIX_SEE, OK as MATRIX_OK, MAYBE as MATRIX_MAYBE } from '@/lib/mediaMatrix';
-import { THERAPIST_TABLES, CONECF_FUKUES_HEADER, CONECF_FUKUES_COLUMN, CONECF_EXTRA_ROWS, CONECF_SITE_LABELS } from '@/lib/mediaMatrix';
+import { THERAPIST_TABLES, CONECF_FUKUES_HEADER, CONECF_FUKUES_COLUMN, CONECF_EXTRA_ROWS, CONECF_SITE_LABELS, CONECF_ROW_OVERRIDES } from '@/lib/mediaMatrix';
 import { useMediaBrand } from './mediaBrand';
 
 export function MatrixBoard() {
@@ -58,7 +58,8 @@ export function MatrixBoard() {
                 </thead>
                 <tbody>
                   {[
-                    ...MATRIX_ROWS.map((row) => ({ label: row as string, cells: [...(withFukues ? [CONECF_FUKUES_COLUMN[row]] : []), ...sec.cells[row]] })),
+                    // ★ 第2111便: コネックエフでは「出勤」（今日の分）を保存から数分で送る（第2110便）→ 差し替え
+                    ...MATRIX_ROWS.map((row) => ({ label: row as string, cells: [...(withFukues ? [CONECF_FUKUES_COLUMN[row]] : []), ...((withFukues && sec.key === 'write' ? CONECF_ROW_OVERRIDES[row] : undefined) ?? sec.cells[row])] })),
                     // ★ 第468便: コネックエフだけ、いちばん下に「新人の反映」
                     ...(withFukues ? CONECF_EXTRA_ROWS.map((r) => ({ label: r.label, cells: [...r.cells] })) : []),
                   ].map(({ label: row, cells }) => (

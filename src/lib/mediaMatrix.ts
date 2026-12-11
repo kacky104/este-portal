@@ -118,6 +118,17 @@ export const CONECF_FUKUES_COLUMN: Record<(typeof MATRIX_ROWS)[number], string> 
 };
 
 /**
+ * ★★ 第2111便（2026-12-11・カッキーさん）: コネックエフの早見表だけ、「出勤」の行を「数分以内」に差し替える。
+ *   ★ 第2110便（workKick）: コネックエフの店は、今日の営業日の出勤を保存すると1分後から枠ごとに送る（ラビリンス様で保存から約2分）。
+ *   ★ 翌日以降の変更（週間出勤）は今までどおり10分ごとの周（同じ枠は20分あける）なので「30分以内」のまま。
+ *   ★ フクエスリンク（/mypage/media）の店には workKick が効かないので、MEDIA_MATRIX 本体は変えない。
+ *   ★ 並びは MATRIX_SITES と同じ（駅ちか・エステ魂・エステラブ・エスラン）。
+ */
+export const CONECF_ROW_OVERRIDES: Partial<Record<(typeof MATRIX_ROWS)[number], readonly [string, string, string, string]>> = {
+  '出勤': ['数分以内', '数分以内', NO, '数分以内'],
+};
+
+/**
  * ★ 第468便（2026-09-18・カッキーさん）: コネックエフの早見表だけ、いちばん下に「新人の反映」の行を足す。
  *   ★ 並びは フクエス・駅ちか・エステ魂・エステラブ・エステランキング（★ フクエスの列を含む5つ）。
  */
