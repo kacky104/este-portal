@@ -6,20 +6,11 @@ import { useEffect, useMemo, useState } from 'react';
 // ★ 本文は src/app/lib/crm/guideText.ts（「## 」見出し・「- 」「1. 」箇条・空行で段落・「Q. 」「A. 」）。ここは見せ方だけ。
 // ★ 第1660便: 左に固定の目次（スマホは横並びのチップ）・見出しをテーマ別にまとめる・手順は番号の丸・「項目 … 説明」は2列・
 //   「」のボタン名は太字・よくある質問は折りたたみ＋検索・冒頭に「まずここから」の近道。
-// ★ 見出しの名前を guideText.ts で変えたら、下の GUIDE_GROUPS / FAQ_GROUPS / SHORTCUTS も合わせること。
+// ★ 第2116便: 目次とまとまりは本文の「# 」「## 」から自動で作る（見出しの写しを持たない＝ずれない）。SHORTCUTS の head だけは本文の見出しと合わせること。
 
 function slug(s: string): string {
   return s.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 }
-
-// 使い方の見出しをテーマ別に（順番はここの通りに並ぶ。ここに無い見出しは最後の「その他」に入る）
-const GUIDE_GROUPS: { label: string; heads: string[] }[] = [
-  { label: '基本', heads: ['はじめに', '画面の並び（上の帯）', 'スケジュールの見方'] },
-  { label: '毎日の受付', heads: ['予約を受け付ける（かんたん受付）', '予約を見る・変える・キャンセルする', 'フクエスからのネット予約', 'セラピストの出勤情報（名前を押す）', 'セラピストへ LINE で知らせる（名前の横の「LINE」）'] },
-  { label: 'お金', heads: ['報酬確定と締め作業', '料金設定'] },
-  { label: 'お客様と同意書', heads: ['顧客台帳', '来店時の同意書（QR）'] },
-  { label: '設定・ログイン', heads: ['設定', 'ログインについて'] },
-];
 
 // 冒頭の近道
 const SHORTCUTS: { title: string; desc: string; head: string }[] = [
@@ -29,16 +20,18 @@ const SHORTCUTS: { title: string; desc: string; head: string }[] = [
   { title: 'ログインできない', desc: 'マイページと同じアカウント。別に1回ログイン', head: 'ログインについて' },
 ];
 
-type Section = { head: string; blocks: string[][] };
+type Section = { head: string; group: string; blocks: string[][] };
 
 function parseSections(text: string): Section[] {
   const out: Section[] = [];
   let cur: Section | null = null;
+  let group = '';
   for (const b of text.split(/\n\s*\n/)) {
     const lines = b.split('\n').filter((l) => l.trim() !== '');
     if (lines.length === 0) continue;
+    if (lines[0].startsWith('# ')) { group = lines[0].slice(2).trim(); cur = null; continue; }
     if (lines[0].startsWith('## ')) {
-      cur = { head: lines[0].slice(3), blocks: [] };
+      cur = { head: lines[0].slice(3), group, blocks: [] };
       out.push(cur);
       if (lines.length > 1) cur.blocks.push(lines.slice(1));
     } else if (cur) {
@@ -75,6 +68,25 @@ function linkify(s: string) {
   );
 }
 
+// ★ 第2116便: 「- [sky] 水色の枠 … 説明」の [sky] を、予約カードの色見本にする
+const SWATCH: Record<string, string> = {
+  sky: 'border-2 border-sky-400 bg-white',
+  pink: 'border-2 border-pink-400 bg-white',
+  orange: 'border-[3px] border-orange-500 bg-white',
+  gray: 'border border-slate-300 bg-slate-300',
+  faint: 'border border-slate-200 bg-white',
+};
+function Term({ text }: { text: string }) {
+  const m = text.match(/^\[(\w+)\] (.*)$/);
+  if (!m || !SWATCH[m[1]]) return <>{text}</>;
+  return (
+    <span className="flex items-center gap-2">
+      <span aria-hidden className={`inline-flex h-5 w-8 shrink-0 items-center justify-center rounded-sm text-[9px] text-slate-300 ${SWATCH[m[1]]}`}>{m[1] === 'faint' ? '予約' : ''}</span>
+      {m[2]}
+    </span>
+  );
+}
+
 // 1ブロック（空行で区切った塊）を描く：番号手順／「項目 … 説明」の表／箇条／段落
 function Block({ lines }: { lines: string[] }) {
   const numbered = lines.filter((l) => /^\d+\. /.test(l));
@@ -107,12 +119,12 @@ function Block({ lines }: { lines: string[] }) {
   }
   // 「項目 … 説明」が並ぶ箇条は2列に
   const defs = bullets.map((l) => l.slice(2).split(' … '));
-  if (bullets.length > 0 && defs.every((d) => d.length === 2 && d[0].length <= 24)) {
+  if (bullets.length > 0 && defs.every((d) => d.length === 2 && d[0].replace(/^\[\w+\] /, '').length <= 24)) {
     return (
       <dl className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
         {defs.map(([t, d], i) => (
           <div key={i} className="grid grid-cols-1 gap-1 px-3 py-2 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-            <dt className="font-bold text-slate-900">{t}</dt>
+            <dt className="font-bold text-slate-900"><Term text={t} /></dt>
             <dd className="leading-relaxed text-slate-700"><Inline text={d} /></dd>
           </div>
         ))}
@@ -137,11 +149,13 @@ function Block({ lines }: { lines: string[] }) {
 }
 
 function GuideBody({ sections }: { sections: Section[] }) {
-  const byHead = new Map(sections.map((s) => [s.head, s]));
-  const used = new Set<string>();
-  const groups = GUIDE_GROUPS.map((g) => ({ label: g.label, secs: g.heads.map((h) => byHead.get(h)).filter((s): s is Section => { if (s) used.add(s.head); return !!s; }) }));
-  const rest = sections.filter((s) => !used.has(s.head));
-  if (rest.length > 0) groups.push({ label: 'その他', secs: rest });
+  // 本文の「# 」の順にまとめる（「# 」の無い見出しは「その他」）
+  const groups: { label: string; secs: Section[] }[] = [];
+  for (const sec of sections) {
+    const label = sec.group || 'その他';
+    const g = groups.find((x) => x.label === label);
+    if (g) g.secs.push(sec); else groups.push({ label, secs: [sec] });
+  }
   // 通し番号（01, 02 …）
   const numberOf = new Map<string, number>();
   groups.forEach((g) => g.secs.forEach((s) => numberOf.set(s.head, numberOf.size + 1)));
@@ -231,9 +245,16 @@ export function GuideView({ guide, faq }: { guide: string; faq: string }) {
   const faqCount = faqGroups.reduce((a, g) => a + g.items.length, 0);
 
   // 目次（使い方はテーマ別、よくある質問は見出し）
-  const toc: { label: string; items: string[] }[] = tab === 'guide'
-    ? GUIDE_GROUPS.map((g) => ({ label: g.label, items: g.heads.filter((h) => sections.some((s) => s.head === h)) }))
-    : [{ label: 'よくある質問', items: faqGroups.map((g) => g.head) }];
+  const toc: { label: string; items: string[] }[] = [];
+  if (tab === 'guide') {
+    for (const sec of sections) {
+      const label = sec.group || 'その他';
+      const g = toc.find((x) => x.label === label);
+      if (g) g.items.push(sec.head); else toc.push({ label, items: [sec.head] });
+    }
+  } else {
+    toc.push({ label: 'よくある質問', items: faqGroups.map((g) => g.head) });
+  }
 
   const switchTab = (k: 'guide' | 'faq') => {
     setTab(k);
