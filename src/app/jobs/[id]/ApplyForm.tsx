@@ -20,6 +20,7 @@ export function ApplyForm({ jobId }: { jobId: number }) {
   const [form, setForm] = useState({
     name: '', tel: '', age: '', note: '',
     contactMethod: 'tel' as ContactMethod, contactValue: '', wantsTrial: false,
+    height: '', bust: '', waist: '', hip: '', weight: '',
   });
   const needsValue = form.contactMethod === 'line' || form.contactMethod === 'email';
 
@@ -46,6 +47,7 @@ export function ApplyForm({ jobId }: { jobId: number }) {
       contactMethod: form.contactMethod,
       contactValue: needsValue ? form.contactValue : '',
       wantsTrial: form.wantsTrial,
+      body: { height: form.height, bust: form.bust, waist: form.waist, hip: form.hip, weight: form.weight },
     });
     setSubmitting(false);
     if (!res.ok) {
@@ -165,6 +167,32 @@ export function ApplyForm({ jobId }: { jobId: number }) {
             <label htmlFor="job-apply-age" className="text-[11px] font-bold text-slate-400 block mb-1">年齢（任意）</label>
             <input id="job-apply-age" name="age" type="number" min={18} max={99} className={`${inputClass} w-28`} placeholder="例）25" value={form.age} onChange={(e) => patch({ age: e.target.value })} />
           </div>
+          {/* ★ 第2115便（カッキーさん・B案）: 身長・スリーサイズ・体重（任意）。数字だけ。届くのは応募先のお店だけ。 */}
+          <fieldset>
+            <legend className="text-[11px] font-bold text-slate-400 block mb-1">身長・スリーサイズ・体重（任意）</legend>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-600">
+              <label className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-500">身長</span>
+                <input name="height" type="number" inputMode="numeric" min={120} max={200} className={`${inputClass} !w-[76px]`} placeholder="158" value={form.height} onChange={(e) => patch({ height: e.target.value })} />
+                <span className="text-xs">cm</span>
+              </label>
+              <label className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-500">体重</span>
+                <input name="weight" type="number" inputMode="numeric" min={30} max={150} className={`${inputClass} !w-[76px]`} placeholder="45" value={form.weight} onChange={(e) => patch({ weight: e.target.value })} />
+                <span className="text-xs">kg</span>
+              </label>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+              {([['bust', 'B', '85'], ['waist', 'W', '58'], ['hip', 'H', '86']] as const).map(([k, l, ph]) => (
+                <label key={k} className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-500">{l}</span>
+                  <input name={k} type="number" inputMode="numeric" min={40} max={150} className={`${inputClass} !w-[68px]`} placeholder={ph} value={form[k]} onChange={(e) => patch({ [k]: e.target.value })} />
+                </label>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[10px] text-slate-400 leading-relaxed">入力した内容は応募先のお店にだけ届きます。空欄のままでも応募できます。</p>
+          </fieldset>
+
           <div>
             <label htmlFor="job-apply-note" className="text-[11px] font-bold text-slate-400 block mb-1">メッセージ・質問（任意）</label>
             <textarea id="job-apply-note" name="note" className={`${inputClass} min-h-[88px] resize-y`} placeholder="ご質問や希望などがあればご記入ください" value={form.note} onChange={(e) => patch({ note: e.target.value })} />

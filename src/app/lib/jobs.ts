@@ -809,3 +809,24 @@ export async function fetchFeatureSlugsWithActiveJobs(): Promise<string[]> {
   return JOB_FEATURES.map((f) => f.slug).filter((slug) => present.has(slug));
 }
 
+
+// ★ 第2115便（2026-12-12・カッキーさん）: 応募の任意項目 身長・スリーサイズ・体重（数字だけ・cm/kg）。
+export type BodyStatKey = 'height' | 'bust' | 'waist' | 'hip' | 'weight';
+export type BodyStats = Record<BodyStatKey, number | null>;
+export const BODY_STAT_KEYS: readonly BodyStatKey[] = ['height', 'bust', 'waist', 'hip', 'weight'];
+export const BODY_STAT_RANGE: Record<BodyStatKey, { min: number; max: number; label: string }> = {
+  height: { min: 120, max: 200, label: '身長' },
+  bust: { min: 40, max: 150, label: 'バスト' },
+  waist: { min: 40, max: 150, label: 'ウエスト' },
+  hip: { min: 40, max: 150, label: 'ヒップ' },
+  weight: { min: 30, max: 150, label: '体重' },
+};
+// 「身長 158cm／B85 W58 H86／体重 45kg」（入っている項目だけ。何も無ければ ''）
+export function formatBodyStats(b: Partial<BodyStats>): string {
+  const parts: string[] = [];
+  if (b.height != null) parts.push(`身長 ${b.height}cm`);
+  const three = [b.bust != null ? `B${b.bust}` : '', b.waist != null ? `W${b.waist}` : '', b.hip != null ? `H${b.hip}` : ''].filter(Boolean).join(' ');
+  if (three) parts.push(three);
+  if (b.weight != null) parts.push(`体重 ${b.weight}kg`);
+  return parts.join('／');
+}

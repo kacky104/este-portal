@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import { CONTACT_METHOD_LABEL, type ContactMethod } from '@/app/lib/jobs';
+import { CONTACT_METHOD_LABEL, formatBodyStats, type BodyStats, type ContactMethod } from '@/app/lib/jobs';
 
 // 求人応募が入ったとき、店の通知先メールへ送る応募通知メール（フクエスワーク）。
 // sendBookingMail.ts をベースに改修。サーバー専用ヘルパー。
@@ -18,6 +18,7 @@ type ApplicationMailInput = {
   contactMethod: ContactMethod;
   contactValue: string | null;
   wantsTrial: boolean;
+  body?: BodyStats; // ★ 第2115便: 任意の 身長・スリーサイズ・体重
 };
 
 // 「希望の連絡方法」の1行。LINE・メールは ID／アドレスも続ける。
@@ -74,6 +75,7 @@ export async function sendApplicationMail(input: ApplicationMailInput): Promise<
   const subject = `【フクエスワーク】新しい求人応募${input.wantsTrial ? '・体験入店希望' : ''}（${input.salonName}）`;
   const lead = leadSentence(input.contactMethod);
   const contact = contactLine(input);
+  const bodyLine = input.body ? formatBodyStats(input.body) : '';
 
   const html = `
     <div style="font-family:sans-serif;color:#334155;line-height:1.7;max-width:560px">
@@ -88,6 +90,7 @@ export async function sendApplicationMail(input: ApplicationMailInput): Promise<
         <p style="margin:2px 0">希望の連絡方法：<strong>${esc(contact)}</strong></p>
         ${input.wantsTrial ? `<p style="margin:2px 0;color:#dc2626;font-weight:bold">体験入店を希望しています</p>` : ''}
         ${input.age != null ? `<p style="margin:2px 0">年齢：${input.age}</p>` : ''}
+        ${bodyLine ? `<p style="margin:2px 0">身長・スリーサイズ・体重：${esc(bodyLine)}</p>` : ''}
         ${input.note ? `<p style="margin:2px 0">メッセージ：${esc(input.note)}</p>` : ''}
         <p style="margin:2px 0">応募日時：${esc(appliedAt)}</p>
       </div>
@@ -112,6 +115,7 @@ export async function sendApplicationMail(input: ApplicationMailInput): Promise<
     `希望の連絡方法：${contact}`,
     ...(input.wantsTrial ? ['★ 体験入店を希望しています'] : []),
     ...(input.age != null ? [`年齢：${input.age}`] : []),
+    ...(bodyLine ? [`身長・スリーサイズ・体重：${bodyLine}`] : []),
     ...(input.note ? [`メッセージ：${input.note}`] : []),
     `応募日時：${appliedAt}`,
     ``,

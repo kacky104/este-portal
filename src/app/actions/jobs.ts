@@ -32,6 +32,9 @@ import {
   sanitizeVoices,
   validateCelebrationMoney,
   WORK_NEWS_MAX,
+  BODY_STAT_KEYS,
+  BODY_STAT_RANGE,
+  type BodyStats,
 } from '@/app/lib/jobs';
 
 // フクエスワーク（セラピスト求人）フェーズ2のサーバーアクション群。
@@ -1008,6 +1011,8 @@ export type JobApplication = {
   contactMethod: ContactMethod;
   contactValue: string | null;
   wantsTrial: boolean;
+  // ★ 第2115便: 任意の 身長・スリーサイズ・体重（cm/kg・空欄は null）
+  body: BodyStats;
   status: string;
   createdAt: string;
 };
@@ -1020,6 +1025,8 @@ export type JobApplicationInput = {
   contactMethod?: string;
   contactValue?: string;
   wantsTrial?: boolean;
+  // ★ 第2115便: 任意の 身長・スリーサイズ・体重（文字の数字。空欄可）
+  body?: Partial<Record<keyof BodyStats, string | number | null>>;
 };
 
 function mapApplication(row: Record<string, unknown>): JobApplication {
@@ -1036,6 +1043,13 @@ function mapApplication(row: Record<string, unknown>): JobApplication {
       : 'tel',
     contactValue: (row.contact_value as string | null) ?? null,
     wantsTrial: row.wants_trial === true,
+    body: {
+      height: row.height == null ? null : Number(row.height),
+      bust: row.bust == null ? null : Number(row.bust),
+      waist: row.waist == null ? null : Number(row.waist),
+      hip: row.hip == null ? null : Number(row.hip),
+      weight: row.weight == null ? null : Number(row.weight),
+    },
     status: (row.status as string | null) ?? 'new',
     createdAt: String(row.created_at),
   };
@@ -1090,6 +1104,19 @@ export async function createJobApplication(
   }
   const wantsTrial = input.wantsTrial === true;
 
+  // ★ 第2115便: 身長・スリーサイズ・体重（任意）。入れたときだけ整数で範囲内か見る。
+  const body: BodyStats = { height: null, bust: null, waist: null, hip: null, weight: null };
+  for (const k of BODY_STAT_KEYS) {
+    const raw = input.body?.[k];
+    const str = raw == null ? '' : String(raw).normalize('NFKC').trim();
+    if (str === '') continue;
+    const r = BODY_STAT_RANGE[k];
+    if (!/^\d+$/.test(str)) return { ok: false, error: `${r.label}は数字で入力してください` };
+    const n = Number(str);
+    if (n < r.min || n > r.max) return { ok: false, error: `${r.label}は${r.min}〜${r.max}の範囲で入力してください` };
+    body[k] = n;
+  }
+
   const svc = createServiceClient();
 
   // ① 求人が存在＆is_active。
@@ -1130,6 +1157,7 @@ export async function createJobApplication(
     .insert({
       job_id: jobId, salon_id: Number(job.salon_id), name, tel, age, note: note || null, status: 'new',
       contact_method: contactMethod, contact_value: contactValue, wants_trial: wantsTrial,
+      height: body.height, bust: body.bust, waist: body.waist, hip: body.hip, weight: body.weight,
     });
   if (insErr) return { ok: false, error: insErr.message };
 
@@ -1149,6 +1177,7 @@ export async function createJobApplication(
     contactMethod,
     contactValue,
     wantsTrial,
+    body,
   });
 
   return { ok: true };
@@ -1211,7 +1240,7 @@ export async function getJobApplications(
 
   const { data, error } = await svc
     .from('job_applications')
-    .select('id, job_id, salon_id, name, tel, age, note, contact_method, contact_value, wants_trial, status, created_at')
+    .select('id, job_id, salon_id, name, tel, age, note, contact_method, contact_value, wants_trial, height, bust, waist, hip, weight, status, created_at')
     .in('job_id', jobIds)
     .order('created_at', { ascending: false });
   if (error) return { ok: false, error: error.message };

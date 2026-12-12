@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getJobApplications, updateApplicationStatus, deleteApplication, type JobApplication } from '@/app/actions/jobs';
-import { CONTACT_METHOD_LABEL } from '@/app/lib/jobs';
+import { CONTACT_METHOD_LABEL, formatBodyStats } from '@/app/lib/jobs';
 
 // mypage 求人タブ内の「応募一覧」セクション。予約カードの作法を踏襲
 // （service_role 取得はサーバーアクション側・ここは表示と操作のみ）。
@@ -113,6 +113,11 @@ export function JobApplications({ salonId }: { salonId: number }) {
                   </svg>
                   {a.tel}
                 </a>
+
+                {/* ★ 第2115便: 任意の 身長・スリーサイズ・体重（入っているときだけ） */}
+                {formatBodyStats(a.body) && (
+                  <p className="text-xs text-slate-600">身長・スリーサイズ・体重：<span className="font-bold text-slate-800">{formatBodyStats(a.body)}</span></p>
+                )}
 
                 {/* ★ 第1064便: 希望の連絡方法。LINE ID・メールはコピーしやすいよう選択可能なテキストで出す */}
                 <p className="text-xs text-slate-600">
