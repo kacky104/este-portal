@@ -122,6 +122,8 @@ export async function kickTodayWorkPush(input: { salonId?: number | null; therap
       actor: 'system:save-push',
       ...(inputHash ? { autoInputHash: inputHash } : {}),
       notBefore,
+      // ★ 第2117便: 枠がふさがっていたら断らずに順番待ち（エステ魂で出勤が30時間通らなかった）
+      whenBusy: 'wait',
     });
     if (res.ok) started.push(target);
     else skipped.push({ target, why: res.note });

@@ -888,7 +888,14 @@ export async function startRelayFlow(params: {
     (params.provider === 'ekichika' && Array.isArray(params.bump?.setting?.times) && (params.bump?.setting?.times?.length ?? 0) > 0)
     // ★ 第2053便（オイルクエスト様 11/29 11:11 の回が抜けた）: エステ魂の集客アピールの時刻指定の回も、前の流れが終わりしだい始める
     || (params.provider === 'esutama' && (params.esutamaAppeal?.rows.length ?? 0) > 0));
-  const willWait = (params.whenBusy === 'wait' && canWaitIntent(params.intent) && !isAutomaticActor(params.actor)) || timedBumpWait;
+  // ★★ 第2117便（2026-12-13・オイルクエスト様のエステ魂の出勤が 12/12 2時から30時間止まった）:
+  //   エステ魂は写メ日記・リアルタイム集客・アピール・ブースト・写メNote などの自動の流れが5分ごとに枠を取り、
+  //   10分ごとの出勤の周（work_auto）が毎回「別の手順がまだ走っていた」で断られ続けた（失敗ではないので誰も気づかない）。
+  //   → 出勤の自動の流れは、断らずに順番待ちにする（前の流れが終わりしだい始まる・待つのは15分まで・枠ごとに3件まで）。
+  //   ★ 順番待ちがあると、ほかの自動の流れは割り込まない（yieldToWaiting）＝出勤が先に通る。
+  //   ★ WAIT_INTENTS（人が押した操作）には入れない（check:relaywait の決まりのまま）。呼び出し側が順番待ちを頼んだときだけ（media-auto-push・workKick）。
+  const autoWorkWait = params.whenBusy === 'wait' && params.intent === 'work_auto';
+  const willWait = (params.whenBusy === 'wait' && canWaitIntent(params.intent) && !isAutomaticActor(params.actor)) || timedBumpWait || autoWorkWait;
   const r = await enqueueRelayJob({
     salonId: params.salonId,
     provider: params.provider,
@@ -917,7 +924,7 @@ export async function startRelayFlow(params: {
       outcome: 'ok',   // ★ 断っていない。受け付けて、あとで始める
       summary: waitAcceptedSummary(targetLabel(params.provider, params.slot), params.intent),
       // ★ 第1929便: 上位表示の時刻指定の順番待ちは、店舗様の画面からたたむ（自動の周の中のことなので）
-      detail: { reason: WAIT_REASON_ACCEPTED, intent: params.intent, flowId: context.flowId, ...(timedBumpWait ? AUDIT_SHOP_HIDDEN : {}) },
+      detail: { reason: WAIT_REASON_ACCEPTED, intent: params.intent, flowId: context.flowId, ...(timedBumpWait || autoWorkWait ? AUDIT_SHOP_HIDDEN : {}) },
       actor: params.actor ?? 'system',
       jobId: r.jobId,
     });

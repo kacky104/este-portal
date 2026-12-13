@@ -193,6 +193,8 @@ export async function POST(req: Request) {
         ...(inputHash ? { autoInputHash: inputHash } : {}),
         // ★ 第1247便: 店舗ごとに 0〜3分ずらす（同じ瞬間に何店舗ぶんもログインしない）
         notBefore: staggerNotBefore(started.length, now),
+        // ★ 第2117便: 枠がふさがっていたら断らずに順番待ち（エステ魂で出勤が30時間通らなかった）
+        whenBusy: 'wait',
       });
       if (r2.ok) started.push(target);
       else skipped.push({ target, why: r2.note });

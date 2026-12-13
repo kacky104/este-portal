@@ -154,10 +154,12 @@ console.log('\n── 5. ★★★ ソースの見張り ──');
     'app/actions/conecfSort.ts',            // ★ 第1557便: 並び順
     'app/actions/mediaCredentials.ts',
     'app/api/admin/ekichika-bump/route.ts', // ★ 第1929便: 駅ちかの上位表示の【時刻指定】の回だけ（relayFlow で intent・provider・times を確かめる）
+    'app/api/admin/media-auto-push/route.ts', // ★ 第2117便: 出勤の自動の周（work_auto）だけ（relayFlow で intent を確かめる）
     'app/lib/media/relayFlow.ts',
     'app/lib/media/relayQueue.ts',
+    'app/lib/media/workKick.ts',            // ★ 第2117便: 当日の出勤を保存したときの work_auto
   ].sort());
-  eq('★★★ 自動の周・運営の口（app/api）で頼むのは、上位表示の時刻指定の周だけ', users.filter((p) => p.startsWith('app/api/')), ['app/api/admin/ekichika-bump/route.ts']);
+  eq('★★★ 自動の周・運営の口（app/api）で頼むのは、上位表示の時刻指定の周だけ', users.filter((p) => p.startsWith('app/api/')), ['app/api/admin/ekichika-bump/route.ts', 'app/api/admin/media-auto-push/route.ts']);   // ★ 第2117便: 出勤の自動の周も
   const flowSrc = read('src', 'app', 'lib', 'media', 'relayFlow.ts');
   eq('★★★ 周から待てるのは、bump_auto で、駅ちかの時刻指定がある回と、エステ魂の集客アピールの行ごとの回（第2053便）だけ', [
     flowSrc.includes("params.whenBusy === 'wait' && params.intent === 'bump_auto' && ("),
