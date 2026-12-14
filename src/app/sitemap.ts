@@ -35,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 公開サロン／公開サロン所属セラピスト／掲載中求人を並列取得。失敗時は空配列（サイトマップは壊さない）。
   // ※salons/therapists/x_profiles/x_posts は fetchAllRows で全件ページング（.order は範囲取得の安定化に必須）。
   //   求人・コラムは件数規模が小さく lib 側取得のまま（1000件が見えてきたら同様にページング化する）。
-  const [salonRows, therapistRows, jobs, areaTag, dispatchJobs, columnArticles, mainColumnArticles, xProfileRows] = await Promise.all([
+  const [salonRows, therapistRows, jobs, areaTag, dispatchJobs, columnArticles, mainColumnArticles, xProfileRows, reviewRows] = await Promise.all([
     // updated_at は 20260806 マイグレーションで追加（bump・今すぐ系だけの変更では動かないトリガつき）。
     // courses は /salon/[id]/price を sitemap に入れるかの判定にだけ使う（0件＝準備中表示なので入れない）。
     fetchAllRows<{ id: number; updated_at: string | null; courses: unknown; listing_plan: string }>((from, to) =>
@@ -66,6 +66,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // fukuX: 承認済みプロフィール全件（個別投稿は 2026-09-28 から noindex で sitemap 対象外）。
     fetchAllRows<{ id: number; handle: string }>((from, to) =>
       supabase.from('x_profiles').select('id, handle').eq('status', 'approved').order('id').range(from, to), 'sitemap:x_profiles'),
+    // ★ 2026-12-14（GSC週次点検）: 承認済み口コミ。/salon/[id]/reviews を「1件以上ある店だけ」載せる判定に使う。
+    //   数え方は salon/[id]/subpageEmpty.ts の countSalonReviews と同じ
+    //   （店宛て＝therapist_id null かつ salon_id 一致 ＋ その店の公開セラピスト宛て）。
+    fetchAllRows<{ id: number; salon_id: number | null; therapist_id: number | null }>((from, to) =>
+      supabase.from('therapist_reviews').select('id, salon_id, therapist_id').eq('status', 'approved').order('id').range(from, to), 'sitemap:reviews'),
   ]);
 
   // ★★★ 第1396便（2026-10-11・カッキーさん）: お店が 0件のエリア（/area/…・/working/…）は載せない。
@@ -171,7 +176,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   //   - /info      … salons の店舗基本情報から常に生成される
   //   - /price     … courses が1件以上あるサロンのみ
   //   - /therapists… 公開セラピストが1名以上いるサロンのみ
-  // /reviews・/diary・/news・/coupon は中身が0件のことがあり、薄いページを大量に送信すると
+  //   - /reviews   … 承認済み口コミが1件以上ある店のみ（2026-12-14 追加）
+  // /diary・/news・/coupon は中身が0件のことがあり、薄いページを大量に送信すると
   // 「検出 - インデックス未登録」を増やすだけなので入れない（内部リンクからは到達できる）。
   // /imasugu は時刻ベースでクライアント描画＝初期HTMLが実質空なので同様に除外。
   // /book・/review/new は noindex なので当然対象外。
@@ -179,12 +185,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const t of therapistRows) {
     therapistCountBySalon.set(t.salon_id, (therapistCountBySalon.get(t.salon_id) ?? 0) + 1);
   }
+  // ★ 2026-12-14（GSC週次点検）: /reviews も【口コミ1件以上の店だけ】載せる。
+  //   /salon/6/reviews が 9/21 は登録済み → 12/14「クロール済み - インデックス未登録」（前回クロール 7/12）に落ちていた。
+  //   ページ側は 0件なら noindex（第1077便）なので、ここも同じ物差し＝noindex のURLは送らない。
+  const therapistSalon = new Map<number, number>(therapistRows.map((t) => [t.id, t.salon_id]));
+  const reviewCountBySalon = new Map<number, number>();
+  for (const r of reviewRows) {
+    const sid = r.therapist_id == null ? r.salon_id : therapistSalon.get(r.therapist_id);
+    if (sid == null) continue;
+    reviewCountBySalon.set(sid, (reviewCountBySalon.get(sid) ?? 0) + 1);
+  }
   const salonSubpageEntries: MetadataRoute.Sitemap = salonRows.flatMap((s) => {
     // 無料掲載枠（第368便）はサブページを持たない（404）ので sitemap にも載せない。本体 /salon/[id] は salonEntries で載る。
     if (s.listing_plan === 'free') return [];
     const subs: string[] = ['info'];
     if (Array.isArray(s.courses) && s.courses.length > 0) subs.push('price');
     if ((therapistCountBySalon.get(s.id) ?? 0) > 0) subs.push('therapists');
+    if ((reviewCountBySalon.get(s.id) ?? 0) > 0) subs.push('reviews');
     return subs.map((sub) => ({
       url: `${SITE_URL}/salon/${s.id}/${sub}`,
       ...(s.updated_at ? { lastModified: new Date(s.updated_at) } : {}),
