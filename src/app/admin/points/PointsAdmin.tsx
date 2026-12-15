@@ -72,8 +72,8 @@ export function PointsAdmin() {
   const td = 'px-2 py-1.5 text-[13px]';
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 text-slate-800">
-      <div className="mb-4 flex items-center gap-3">
+    <div className="mx-auto max-w-5xl overflow-x-hidden px-4 py-6 text-slate-800">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link href="/admin" className="text-xs text-slate-400 hover:text-pink-600">← 管理画面</Link>
         <h1 className="text-lg font-black">フクエスポイント</h1>
         <span className="text-xs text-slate-500">来店1回 {POINT_VISIT}pt{POINT_VISIT_NOTE ? `（${POINT_VISIT_NOTE}）` : ''}・1日1回まで</span>

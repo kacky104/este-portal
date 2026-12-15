@@ -262,11 +262,12 @@ export default function RecommendedSalonBannerManager({
 
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-      <div className="flex items-center justify-between mb-4">
+      {/* ★ 第2122便: SP で説明文が1文字ずつ縦に並んでいた（右の推奨サイズに幅を取られていた）→ SP は縦に積む */}
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between mb-4">
         <p className="text-[11px] text-slate-400 leading-relaxed">
           トップの店舗一覧（15枚目直下）に、選んだ店舗のオーバーレイ（店名・セラピスト・地域・詳細ボタン）付きで表示されます。公開中のものだけが表示順に並びます。
         </p>
-        <span className="text-[10px] text-slate-400 flex-shrink-0 ml-3">推奨サイズ: 横1200×縦800px（3:2・被写体は中央）</span>
+        <span className="text-[10px] text-slate-400 sm:flex-shrink-0 sm:ml-3">推奨サイズ: 横1200×縦800px（3:2・被写体は中央）</span>
       </div>
 
       {/* hidden file inputs（追加／差し替え） */}

@@ -525,7 +525,7 @@ export default function AdminDashboard() {
           </AccordionSection>
 
           {/* ★ セラピスト共通画像（運営）: 写真なしの既定画像（第217便）＋「一覧を見る」カードの画像（第218便） */}
-          <AccordionSection id="therapist-placeholder" title="セラピスト共通画像設定（写真なしの既定画像・「一覧を見る」カード）" expanded={expandedSections} onToggle={toggleSection}>
+          <AccordionSection id="therapist-placeholder" title="セラピスト共通画像設定" expanded={expandedSections} onToggle={toggleSection}>
             <TherapistPlaceholderManager onToast={showToast} />
           </AccordionSection>
 
@@ -728,7 +728,7 @@ export default function AdminDashboard() {
           </AccordionSection>
 
           {/* ── フクエスCRM：グループ・提携店（第1324便）。★ NG・要注意の共有は、ここで入れた店どうしだけ。★ 運営だけが作る ── */}
-          <AccordionSection id="crm-groups" title="フクエスCRM：グループ・提携店（NG・要注意の共有）" expanded={expandedSections} onToggle={toggleSection}>
+          <AccordionSection id="crm-groups" title="フクエスCRM：グループ・提携店" expanded={expandedSections} onToggle={toggleSection}>
             <CrmGroupManager
               allSalons={salons.map(s => ({ id: s.id, name: s.name ?? '' }))}
               onToast={showToast}
@@ -736,7 +736,7 @@ export default function AdminDashboard() {
           </AccordionSection>
 
           {/* ── フクエスCRM：提携店の部屋共有（第1670便）。★ NG 共有とは別の入れ物（店と店のペア）。★ 運営だけが作る ── */}
-          <AccordionSection id="crm-room-share" title="フクエスCRM：提携店の部屋共有（同じセラピストを2店で受付）" expanded={expandedSections} onToggle={toggleSection}>
+          <AccordionSection id="crm-room-share" title="フクエスCRM：提携店の部屋共有" expanded={expandedSections} onToggle={toggleSection}>
             <CrmRoomShareManager
               allSalons={salons.map(s => ({ id: s.id, name: s.name ?? '' }))}
               onToast={showToast}
@@ -744,7 +744,7 @@ export default function AdminDashboard() {
           </AccordionSection>
 
           {/* ── フクエスCRM：着信ポップ（CTI・第1685便）。★ 受付の Android のアプリ用の端末トークンを出す（QR は1回だけ表示）。★ 運営だけ ── */}
-          <AccordionSection id="crm-cti" title="フクエスCRM：着信ポップ（受付の PC × iPhone／Android アプリ・CTI）" expanded={expandedSections} onToggle={toggleSection}>
+          <AccordionSection id="crm-cti" title="フクエスCRM：着信ポップ（CTI）" expanded={expandedSections} onToggle={toggleSection}>
             <CrmCtiManager
               allSalons={salons.map(s => ({ id: s.id, name: s.name ?? '' }))}
               onToast={showToast}
@@ -752,7 +752,7 @@ export default function AdminDashboard() {
           </AccordionSection>
 
           {/* ── コネックエフ：エステ魂【オプション】（第1799便）。★ ON にした店だけコネックエフに出る ── */}
-          <AccordionSection id="esutama-options" title="コネックエフ：エステ魂オプション（集客ブースト・セラピストアピールなど）を使える店" expanded={expandedSections} onToggle={toggleSection}>
+          <AccordionSection id="esutama-options" title="コネックエフ：エステ魂オプション" expanded={expandedSections} onToggle={toggleSection}>
             <EsutamaOptionsAdmin
               allSalons={salons.map(s => ({ id: s.id, name: s.name ?? '' }))}
               onToast={showToast}

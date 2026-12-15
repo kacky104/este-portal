@@ -321,7 +321,7 @@ export function BillingAdmin({
                       </label>
                     )}
                   </div>
-                  {listBox(ready, rows.some((r) => r.state !== 'none') ? 'この月に発行する店は、もうありません（全部発行済みです）。' : 'この月に請求する店はまだありません。左の「契約」から料金を入れてください。')}
+                  {listBox(ready, rows.some((r) => r.state !== 'none') ? 'この月に発行する店は、もうありません（全部発行済みです）。' : 'この月に請求する店はまだありません。「契約」のタブから料金を入れてください。')}
                   {ready.length > 0 && (
                     <div className="sticky bottom-0 mt-4 bg-white border-2 border-pink-300 px-4 py-3 flex flex-wrap items-center gap-3 shadow-lg">
                       <div>

@@ -156,7 +156,7 @@ export default function AreaBannerManager({ onToast }: { onToast: (msg: string) 
 
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-1 mb-5">
         <span className="text-[10px] text-slate-400">推奨: SP 750×900（縦5:6）／ PC 1536×512（横3:1）　※TOP（/jobs）の PC は 2109×746 前後（横長・約2.8:1）</span>
       </div>
       <p className="text-[11px] text-slate-400 mb-4">
@@ -195,7 +195,7 @@ export default function AreaBannerManager({ onToast }: { onToast: (msg: string) 
                     // 未設定プレースホルダーも同じ h-40・同aspectにして5エリアの行高を揃える。
                     const aspect = kind === 'sp' ? 'aspect-[5/6]' : top ? 'aspect-[2109/746]' : 'aspect-[3/1]';
                     return (
-                      <div key={kind} className="flex flex-col gap-1">
+                      <div key={kind} className="flex flex-col gap-1 min-w-0 max-w-full">
                         <span className="text-[10px] font-bold text-slate-400">{kind.toUpperCase()}</span>
                         {url ? (
                           <>
@@ -204,7 +204,7 @@ export default function AreaBannerManager({ onToast }: { onToast: (msg: string) 
                             <img
                               src={url}
                               alt={`${label} ${kind} バナー`}
-                              className={`h-40 ${aspect} object-contain rounded-lg border border-emerald-100 bg-slate-50`}
+                              className={`h-40 max-w-full ${aspect} object-contain rounded-lg border border-emerald-100 bg-slate-50`}
                             />
                             <div className="flex gap-2 mt-0.5">
                               <button
@@ -228,7 +228,7 @@ export default function AreaBannerManager({ onToast }: { onToast: (msg: string) 
                           <button
                             onClick={() => triggerUpload(area, slug, kind)}
                             disabled={saving}
-                            className={`h-40 ${aspect} text-[10px] text-slate-500 font-semibold border border-dashed border-slate-300 rounded-lg bg-slate-50 flex items-center justify-center text-center px-2 hover:border-emerald-300 hover:text-emerald-500 disabled:opacity-40 transition-colors`}
+                            className={`h-40 max-w-full ${aspect} text-[10px] text-slate-500 font-semibold border border-dashed border-slate-300 rounded-lg bg-slate-50 flex items-center justify-center text-center px-2 hover:border-emerald-300 hover:text-emerald-500 disabled:opacity-40 transition-colors`}
                           >
                             📷 未設定
                           </button>

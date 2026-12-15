@@ -210,7 +210,8 @@ export default function AdminDocumentsManager({ onToast }: { onToast: (msg: stri
                 ) : (
                   <span className="flex-shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">FILE</span>
                 )}
-                <div className="min-w-0 flex-1">
+                {/* ★ 第2122便: SP でファイル名が3〜4文字ごとに折り返していた → 名前に幅を持たせ、ボタンは下の行へ */}
+                <div className="min-w-[60%] sm:min-w-0 flex-1">
                   <p className="text-xs font-bold text-slate-700 break-all">{doc.filename}</p>
                   <p className="text-[10px] text-slate-400 mt-0.5">{formatDateJST(doc.created_at)}{doc.size != null ? `・${formatSize(doc.size)}` : ''}</p>
                 </div>
