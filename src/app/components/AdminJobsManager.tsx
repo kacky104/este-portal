@@ -153,7 +153,41 @@ export default function AdminJobsManager({
       ) : jobs.length === 0 ? (
         <div className="p-10 text-center text-sm text-slate-400">求人はまだありません</div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        {/* ★ 第2126便（カッキーさん）: スマホはカード型（表だと公開・編集が右の奥に隠れていた） */}
+        <ul className="sm:hidden divide-y divide-slate-100">
+          {jobs.map((row) => (
+            <li key={row.id} className="p-4 space-y-2">
+              <div>
+                <p className="text-sm font-bold text-slate-800 break-all">
+                  {row.salonName}
+                  {row.salonHidden && <span className="ml-1 align-middle text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-600 border border-rose-200 font-bold">店舗非表示</span>}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-600 break-all">{row.title}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  {row.is_active
+                    ? <span className="text-[10px] px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(16,185,129,0.12)', color: '#059669' }}>公開中</span>
+                    : <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-500 border border-slate-200">非公開</span>}
+                  {row.newCount > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-pink-50 text-pink-600 border border-pink-200 font-bold">新規{row.newCount}件</span>}
+                  <span className="text-[11px] text-slate-400">掲載 {formatDate(row.published_at)}</span>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => { setFormError(''); setEditor({ mode: 'edit', salonId: row.salon_id, salonName: row.salonName, form: jobToForm(row) }); }}
+                  className="text-[12px] font-bold px-4 py-1.5 rounded-lg border"
+                  style={{ borderColor: '#6EE7B7', color: '#059669' }}
+                >
+                  編集
+                </button>
+                <button onClick={() => handleToggle(row)} disabled={busyId === row.id} className="text-[12px] font-bold px-4 py-1.5 rounded-lg border border-slate-200 text-slate-500 disabled:opacity-50">
+                  {row.is_active ? '非公開にする' : '公開する'}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-emerald-50/50 border-b border-slate-100">
@@ -221,6 +255,7 @@ export default function AdminJobsManager({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* 編集/代理作成モーダル */}

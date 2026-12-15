@@ -98,7 +98,28 @@ export default function WorkAppStats() {
           掲載中（求人利用ON）のお店がまだありません。
         </div>
       ) : (
-        <div className="overflow-x-auto -mx-2 px-2">
+        <>
+        {/* ★ 第2126便（カッキーさん）: スマホはカード型（数字が横に7列並んで横スクロールになっていた） */}
+        <ul className="sm:hidden divide-y divide-slate-100">
+          {sorted.map((s) => (
+            <li key={s.salonId} className={`py-3 px-1 ${s.total === 0 ? 'bg-amber-50/40' : ''}`}>
+              <div className="flex items-baseline gap-2">
+                <a href={`/salon/${s.salonId}`} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-sm font-bold text-slate-700 break-all hover:text-emerald-600">{s.salonName}</a>
+                <span className={`text-lg font-black ${s.total === 0 ? 'text-amber-500' : 'text-slate-700'}`}>{s.total}<span className="ml-0.5 text-[10px] font-bold text-slate-400">件</span></span>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                <span>{s.area || '—'}</span>
+                <span>直近30日 {s.last30d}</span>
+                <span>未対応 {s.newCount > 0 ? <b className="text-pink-500">{s.newCount}</b> : 0}</span>
+                <span>公開求人 {s.activeJobs}本</span>
+                <span>最新 {formatDateJST(s.latestAt)}</span>
+                {s.isHidden && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-400 border border-slate-200">非表示中</span>}
+                {s.activeJobs === 0 && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-400 border border-rose-100">求人未公開</span>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto -mx-2 px-2">
           <table className="w-full text-left" style={{ minWidth: '560px' }}>
             <thead>
               <tr className="border-b border-slate-100">
@@ -138,6 +159,7 @@ export default function WorkAppStats() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );
