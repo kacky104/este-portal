@@ -49,7 +49,8 @@ export function XAuthGateModal({
             <p className="text-center text-sm text-[color:var(--x-text-primary)] leading-relaxed mb-6">
               {message ?? (
                 <>
-                  フクエックスでいいね・フォローするには<strong>フクエスの会員登録（無料）</strong>が必要です。
+                  フクエックスでいいね・フォローするには<br />
+                  <strong>フクエスの会員登録（無料）</strong>が必要です。
                 </>
               )}
               <br />
