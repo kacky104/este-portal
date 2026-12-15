@@ -205,6 +205,8 @@ export function GirlExtraTab({
     const siteLabel = sites.length === 0 ? 'フクエス' : sites.map((s) => (s === 'ekichika' ? '駅ちか' : 'エステ魂')).join('・');
     return (
       <>
+        {/* ★★ 第2121便（カッキーさん）: サイトへ送るタブでは、写真がコネックエフに合わされることをいつも1行で出す */}
+        {sites.length > 0 && <p className="px-4 pb-2 text-[12px] text-amber-700 leading-relaxed">保存して更新すると、各サイトの写真はコネックエフの写真に入れ替わります（サイトにだけある写真は消えます）。</p>}
         {pushEk.removals && sites.includes('ekichika') && (
           <div className="px-4 pb-3">
             <PhotoRemoveConfirm items={pushEk.removals} busy={pushEk.busy}

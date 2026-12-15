@@ -7,22 +7,12 @@
 //   ・並べ替えのボタンは無い → 順番を直すときは【ずれた所から後ろを消して、コネックエフの順に入れ直す】
 //
 // ★★ 決めごと（駅ちか 第426・428便と同じ考え方）
-//   ・触ってよいのは【コネックエフから送った記録のある写真】だけ
-//     ★ 第2098便: 記録の無い写真でも、同じ番号にコネックエフの写真があれば入れ替える
-//   ・消し直す範囲で、コネックエフの写真より後ろにエステ魂にしか無い写真（記録なし）があれば、写真は合わせない（★ 消さない）
-//   ・コネックエフで減らした写真を消すのは、押す前の確認で「消して更新」を選んだときだけ
+//   ★★ 第2121便（2026-12-15）: コネックエフに写真が1枚でもあれば、エステ魂をコネックエフの枚数・並びにそろえる
+//     （エステ魂にだけある写真・減らした写真も消す。押す前の確認は出さず、保存ボタンの上に案内を出す）
+//   ・コネックエフに写真が1枚も無いときだけ、記録の無い写真は触らない・記録のある写真を消すには allowRemove が要る
 
 export const ESUTAMA_SYNC_MAX = 6;
 
-/**
- * ★★ 第2120便（2026-12-15・カッキーさん・オイルクエスト様えりさん）: 「エステ魂にだけある写真」の印（conecf_photo_pushes.source_url に入れる）。
- *   ・コネックエフの写真の枚数より後ろに、送った記録の無い写真があると、写真は合わせずに終わる（kind 'kept'）。
- *     そのとき、その枠にこの印を記録する → 次に「保存して更新」を押すと、押す前の確認に「消える写真」として出る
- *     （esutamaRemovalSlots は「記録があり、コネックエフに無いもの」を出す＝印はいつもコネックエフに無い）。
- *   ・「消して更新」を選ぶと、印の枠も消してコネックエフの並びに合わせる（notInWant に入る・allowRemove が要る）。選ばなければ触らない。
- *   ★ 押す前の確認はエステ魂を読まない（中継を待てない）ので、1回目は合わせずに印だけ付け、2回目で聞く形になる。
- */
-export const ESUTAMA_SITE_ONLY = 'site-only';
 
 /** ★ 写真の見分け（★ URL の違い・?t= などに左右されないよう therapist-photos/<path> にそろえる） */
 export function photoKey(s: string | null | undefined): string {
@@ -64,12 +54,16 @@ export function planEsutamaPhotoSync(input: {
   while (i < k && i < want.length && had(i + 1) && had(i + 1) === want[i]) i++;
   const tail: number[] = [];
   for (let n = i + 1; n <= k; n++) tail.push(n);
-  // ★★★ 第2098便（2026-12-04・カッキーさん）: 記録の無い写真でも、同じ番号にコネックエフの写真があれば【入れ替える】。
-  //   残すのは、コネックエフの写真の枚数より後ろにある記録の無い写真だけ（★ エステ魂にしか無い写真を消さない）。
-  const unrecorded = tail.filter((n) => !had(n) && n > want.length);
-  if (unrecorded.length > 0) return { kind: 'kept', slots: unrecorded };
-  const notInWant = tail.filter((n) => had(n) && !want.includes(had(n)));
-  if (notInWant.length > 0 && !input.allowRemove) return { kind: 'blocked_remove', slots: notInWant };
+  // ★★★ 第2121便（2026-12-15・カッキーさん「コネックエフの画像に合わせて行く」）: コネックエフに写真が1枚でもあれば、
+  //   エステ魂の写真は【コネックエフの枚数・並びにそろえる】。エステ魂にだけある写真（送った記録なし）も、減らした写真も消す。許可（allowRemove）は見ない。
+  //   （オイルクエスト様えりさん 12/15: 連携前の3枚目が残っていて、写真が1枚も更新されなかった。保存ボタンの上に「入れ替わります」の案内を出している）
+  //   ★ コネックエフに写真が1枚も無いときだけ、今までどおり守る（写真を入れていない方の、サイトの写真を全部消さない）。
+  if (want.length === 0) {
+    const unrecorded = tail.filter((n) => !had(n));
+    if (unrecorded.length > 0) return { kind: 'kept', slots: unrecorded };
+    const notInWant = tail.filter((n) => had(n));
+    if (notInWant.length > 0 && !input.allowRemove) return { kind: 'blocked_remove', slots: notInWant };
+  }
   const addCount = Math.max(0, want.length - i);
   if (tail.length === 0 && addCount === 0) return { kind: 'noop' };
   return { kind: 'sync', keep: i, deleteSlots: tail, addFrom: i, addCount };

@@ -130,7 +130,11 @@ export async function buildGirlEditPhotos(
     }
     // ★★ 第426便: 写真の無い枠は【送った記録のある枠だけ】消す（★ 駅ちかにしか無い写真を消さない）。
     //   ★ 第424便の「記録が無くても消す」は、最初の取り込みで写真が入らないため危ないのでやめた
-    if (!want && before) return { slot: n, action: 'remove', sourceUrl: null, recorded: true };
+    // ★★★ 第2121便（2026-12-15・カッキーさん「コネックエフの画像に合わせて行く」）: コネックエフに写真が1枚でもあれば、
+    //   コネックエフに無い枠（2〜8）は【記録が無くても消す】＝駅ちかにだけある写真も消して、枚数をそろえる。
+    //   ★ コネックエフに写真が1枚も無い方は、今までどおり記録のある枠だけ（サイトの写真を全部消さない）。画像1は駅ちかで消せない
+    //   ★ 空いている枠の remove は通信しない（photoSyncLoop が記録を消すだけ）
+    if (!want && (before || (n > 1 && input.images.length > 0))) return { slot: n, action: 'remove', sourceUrl: null, recorded: true };
     return null;
   }));
   for (const x of results) {

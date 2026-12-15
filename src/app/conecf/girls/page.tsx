@@ -527,6 +527,8 @@ function GirlsBody({ enabled, onToast }: { enabled: boolean; onToast: (m: string
         </button>
       </div>
 
+      {/* ★★ 第2121便（カッキーさん）: まとめて更新でも、各サイトの写真はコネックエフに合わせる */}
+      <p className="mt-1 text-[12px] text-amber-700 leading-relaxed">「駅ちかへ更新」「エステ魂へ更新」を押すと、各サイトの写真はコネックエフの写真に入れ替わります（サイトにだけある写真は消えます）。</p>
       {esuRemovals && (
         <PhotoRemoveConfirm site="エステ魂" items={esuRemovals} busy={bulkBusy}
           onRemove={() => void onBulkEsutama(true)} onKeep={() => void onBulkEsutama(false)} onCancel={() => setEsuRemovals(null)} />

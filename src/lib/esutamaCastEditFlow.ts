@@ -16,7 +16,7 @@ import {
   buildEsutamaPhotoReadStep,
 } from './esutamaPhotoFlow';
 import { parseEsutamaCastEditForm, planEsutamaCastEdit, buildEsutamaCastEditBody, verifyEsutamaCastEdit, buildEsutamaPhotoDeleteBody } from './esutamaCastEdit';
-import { planEsutamaPhotoSync, readEsutamaDeleteCols, ESUTAMA_SYNC_MAX, ESUTAMA_SITE_ONLY } from './esutamaPhotoSync';
+import { planEsutamaPhotoSync, readEsutamaDeleteCols, ESUTAMA_SYNC_MAX } from './esutamaPhotoSync';
 import { RELAY_USER_AGENT } from './relayUserAgent';
 
 type Input = { status: number; headers: Record<string, string | string[]>; body: string };
@@ -147,13 +147,11 @@ export function afterEsutamaEditForm(input: Input, ctx: RelayFlowContext): FlowO
     const sp = planEsutamaPhotoSync({ slots: page.slots, want, had: photos.had, allowRemove: photos.allowRemove });
     if (sp.kind === 'noop') return { kind: 'done', audits: [], note: '写真は変わるところなし' };
     if (sp.kind === 'kept') {
-      // ★★ 第2120便: エステ魂にだけある写真（記録なし）で止まったら、その枠に印を付ける → 次の「保存して更新」で「消して合わせるか」を聞ける。
-      //   （オイルクエスト様えりさん 12/15: 駅ちかは新しい2枚・エステ魂は古い3枚のまま、お店は理由が分からなかった）
-      const marks: PhotoSynced[] = sp.slots.map((n) => ({ therapistId: tid, imageSlot: n, sourceUrl: ESUTAMA_SITE_ONLY }));
-      return { kind: 'done', photoSynced: marks, audits: [{ event: 'push_photo', outcome: 'ok', summary: who + 'さんのエステ魂の写真は、まだ更新していません。画像' + sp.slots.join('・') + 'がエステ魂にだけある写真のためです。もう一度「保存して更新」を押すと、消して合わせるかを選べます', detail: { castId, reason: 'not_ours', slots: sp.slots.join(','), flowId } }], note: '記録の無い写真があるので触らない（印を付けた）' };
+      // ★ 第2121便: ここに来るのは、コネックエフに写真が1枚も無いときだけ（写真があれば、エステ魂にだけある写真も消して合わせる）
+      return { kind: 'done', audits: [{ event: 'push_photo', outcome: 'ok', summary: who + 'さんはコネックエフに写真が無いため、エステ魂の写真（画像' + sp.slots.join('・') + '）はそのままにしました', detail: { castId, reason: 'not_ours', slots: sp.slots.join(','), flowId } }], note: 'コネックエフに写真が無いので触らない' };
     }
     if (sp.kind === 'blocked_remove') {
-      return { kind: 'done', audits: [{ event: 'push_photo', outcome: 'ok', summary: who + 'さんのエステ魂の写真は消さずに残しました（画像' + sp.slots.join('・') + '）。エステ魂は並べ替えができないため、写真は更新していません', detail: { castId, reason: 'remove_not_allowed', slots: sp.slots.join(','), flowId } }], note: '消す許可が無い' };
+      return { kind: 'done', audits: [{ event: 'push_photo', outcome: 'ok', summary: who + 'さんのエステ魂の写真は消さずに残しました（画像' + sp.slots.join('・') + '）', detail: { castId, reason: 'remove_not_allowed', slots: sp.slots.join(','), flowId } }], note: '消す許可が無い' };
     }
     if (sp.kind === 'not_packed') {
       return stop([{ event: 'push_photo', outcome: 'stopped', summary: who + 'さんのエステ魂の写真が想定と違う並びだったため、写真は合わせませんでした', detail: { castId, reason: 'not_packed', note: sp.detail.slice(0, 100), flowId } }], sp.detail);

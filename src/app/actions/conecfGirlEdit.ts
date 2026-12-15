@@ -14,8 +14,11 @@ import { waitToastNote } from '@/lib/relayWait';
 import { operatorActingSalonId, scopeConecfSalon } from '@/app/lib/conecf/actingSalon';
 
 /** ★★ 第428便: 「消さずに更新」のときは消す手を外す（★ 既定は外す＝押す前に確認していない呼び出しでは消さない） */
-function keepRemoves(photos: PhotoSyncOp[], allowRemove: boolean | undefined): PhotoSyncOp[] {
-  return allowRemove === true ? photos : photos.filter((p) => p.action !== 'remove');
+// ★★ 第2121便（2026-12-15・カッキーさん）: 各サイトの写真はコネックエフに合わせる → 消す手はいつも通す（押す前の確認はやめ、保存ボタンの上に案内）。
+//   allowRemove は、古い画面から呼ばれても動くように引数だけ残してある（見ていない）。
+function keepRemoves(photos: PhotoSyncOp[], _allowRemove: boolean | undefined): PhotoSyncOp[] {
+  void _allowRemove;
+  return photos;
 }
 
 // コネックエフ「女性の編集」→「駅ちかへ反映」（第418便・2026-09-17）。
@@ -218,7 +221,8 @@ export async function previewConecfEkichikaPhotoRemovals(input: { ids: number[] 
   const r = await resolve();
   if (!r.ok) return r;
   const ids = [...new Set((Array.isArray(input.ids) ? input.ids : []).map(Number).filter((x) => Number.isFinite(x) && x > 0))].slice(0, BULK_MAX);
-  if (ids.length === 0) return { ok: true, data: [] };
+  // ★★ 第2121便: 押す前の「写真が消えます」の確認はやめた（各サイトの写真はコネックエフに合わせる・保存ボタンの上に案内）→ いつも空を返す
+  if (ids.length >= 0) return { ok: true, data: [] };
   const ps = await pushSlotsOf(r.svc, r.salonId, 'ekichika');
   if (!ps.ok) return ps;
   const { data: ths } = await r.svc.from('therapists').select('id, name, profile_image_url, profile_images').eq('salon_id', r.salonId).in('id', ids);
@@ -255,7 +259,7 @@ export async function startConecfEsutamaEdit(input: { id: number; apply: boolean
         intent: 'cast_edit',
         actor: 'shop:' + r.userId,
         castEdit: { castId: built.data.castId, name: built.data.name, values: built.data.values, apply: input.apply === true, therapistId: built.data.therapistId,
-          photos: { ...built.data.photos, allowRemove: input.allowRemove === true } },
+          photos: { ...built.data.photos, allowRemove: true } },
         // ★ 第1296便: 送るとき（apply）だけ順番待ちにする（駅ちかと同じ）
         ...(input.apply === true ? { whenBusy: 'wait' as const } : {}),
       });
@@ -292,7 +296,7 @@ export async function startConecfEsutamaBulkEdit(input: { ids: number[]; allowRe
     const items: Array<{ castId: string; name: string; values: import('@/lib/esutamaCastEdit').EsutamaCastEditValues; therapistId: number; photos: import('@/lib/relayFlow').EsutamaEditPhotos }> = [];
     for (const id of ids) {
       const b = await buildCastEditValues(r.svc, { salonId: r.salonId, therapistId: id, slot });
-      if (b.ok) items.push({ castId: b.data.castId, name: b.data.name, values: b.data.values, therapistId: b.data.therapistId, photos: { ...b.data.photos, allowRemove: input.allowRemove === true } });
+      if (b.ok) items.push({ castId: b.data.castId, name: b.data.name, values: b.data.values, therapistId: b.data.therapistId, photos: { ...b.data.photos, allowRemove: true } });
       else skipped.push({ name: (nameOf.get(id) || '#' + id) + (slot > 1 ? `・枠${slot}` : ''), reason: b.error });
     }
     if (items.length === 0) continue;
@@ -323,7 +327,8 @@ export async function previewConecfEsutamaPhotoRemovals(input: { ids: number[] }
   const r = await resolve();
   if (!r.ok) return r;
   const ids = [...new Set((Array.isArray(input.ids) ? input.ids : []).map(Number).filter((x) => Number.isFinite(x) && x > 0))].slice(0, BULK_MAX);
-  if (ids.length === 0) return { ok: true, data: [] };
+  // ★★ 第2121便: 押す前の「写真が消えます」の確認はやめた（各サイトの写真はコネックエフに合わせる・保存ボタンの上に案内）→ いつも空を返す
+  if (ids.length >= 0) return { ok: true, data: [] };
   const ps = await pushSlotsOf(r.svc, r.salonId, 'esutama');
   if (!ps.ok) return ps;
   const { data: ths } = await r.svc.from('therapists').select('id, name, profile_image_url, profile_images').eq('salon_id', r.salonId).in('id', ids);

@@ -242,6 +242,8 @@ function EditBody({ id, enabled, onToast, initialTab = 'basic', autoInvite = fal
     };
     return (
       <>
+        {/* ★★ 第2121便（カッキーさん）: 各サイトの写真はコネックエフに合わせる。押す前の確認はやめ、いつもこの1行を出す */}
+        <p className="px-4 pb-2 text-[12px] text-amber-700 leading-relaxed">保存して更新すると、各サイトの写真はコネックエフの写真に入れ替わります（サイトにだけある写真は消えます）。</p>
         {pushEk.removals && (
           <div className="px-4 pb-3">
             <PhotoRemoveConfirm items={pushEk.removals} busy={pushEk.busy}
