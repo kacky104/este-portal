@@ -71,8 +71,9 @@ export function PointsAdmin() {
   const th = 'px-2 py-1.5 text-left text-[11px] font-bold text-slate-500';
   const td = 'px-2 py-1.5 text-[13px]';
 
+  // ★ 第2124便: SP で中身の幅（表の最小幅）まで広がっていた → 画面の幅に収める（表だけ横スクロール）
   return (
-    <div className="mx-auto max-w-5xl overflow-x-hidden px-4 py-6 text-slate-800">
+    <div className="mx-auto w-full min-w-0 max-w-[min(64rem,100vw)] px-4 py-6 text-slate-800">
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link href="/admin" className="text-xs text-slate-400 hover:text-pink-600">← 管理画面</Link>
         <h1 className="text-lg font-black">フクエスポイント</h1>
