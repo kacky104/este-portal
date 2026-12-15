@@ -9,6 +9,7 @@ import { XImageCropModal } from '../XImageCropModal';
 import { normalizeLinkUrl } from '../xLink';
 import { searchXPostsByDate } from '@/app/actions/xAdminSearch';
 import { adminDeleteXPost, adminDeleteXProfile } from '@/app/actions/xAdmin';
+import { XShopCreatePanel } from './XShopCreatePanel';
 import { STORAGE_CACHE_CONTROL } from '@/app/lib/storage';
 import { BANNER_SITE_SHORT } from '../banner/bannerSites';
 import { useXToast } from '../useXToast';
@@ -548,6 +549,8 @@ export function XAdmin({
       {/* ── 認証バッジ管理（店舗） ── */}
       {tab === 'verify' && (
         <div>
+          {/* ★★ 第2118便: お店のアカウントは運営だけが作る */}
+          <XShopCreatePanel />
           <label className="flex items-center gap-2 mb-3 text-xs font-bold text-[color:var(--x-text-secondary)] select-none">
             <input type="checkbox" checked={onlyUnverified} onChange={(e) => setOnlyUnverified(e.target.checked)} />
             未認証の店舗だけ表示

@@ -318,7 +318,7 @@ export function XHeader() {
             ) : loggedIn && !profile ? (
               // ログイン済みだが未開設
               <>
-                <DrawerLink href="/x/onboarding" onClick={() => setOpen(false)} label="アカウントを開設" accent="indigo" />
+                <DrawerLink href="/x/onboarding" onClick={() => setOpen(false)} label="フクエックスをはじめる" accent="indigo" />
                 <div className="my-2 border-t border-[color:var(--x-border)]" />
                 <button
                   type="button"

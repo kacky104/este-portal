@@ -171,22 +171,7 @@ export default async function XHomePage() {
         </div>
       )}
 
-      {/* ログイン済みだが未開設：閲覧はできる。投稿/フォローには開設が必要なので案内バナーを出す。 */}
-      {userId && !profile && (
-        <div className="mt-4 mb-1 p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 border border-indigo-100">
-          <p className="text-sm font-bold text-slate-800">アカウントを開設しましょう</p>
-          <p className="text-[12px] text-slate-500 mt-0.5 mb-3">
-            アカウント名と ID を設定すると、投稿・いいね・フォローができるようになります。
-          </p>
-          <Link
-            href="/x/onboarding"
-            className="inline-block px-4 py-2 rounded-lg text-white font-bold text-xs shadow-sm hover:opacity-95 transition-opacity"
-            style={{ background: 'linear-gradient(100deg,#6366F1,#8B5CF6)' }}
-          >
-            アカウントを開設する
-          </Link>
-        </div>
-      )}
+      {/* ★★ 第2118便: 「アカウントを開設しましょう」の案内はやめた（フクエス会員は、いいね・フォローを押したときに裏で作られる） */}
 
       {/* 未ログイン向けの小バナー（おすすめは見られる。投稿/フォローはログイン後） */}
       {!userId && (

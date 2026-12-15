@@ -94,7 +94,7 @@ export default function XUserGuidePage() {
           <p className="text-sm font-bold text-[color:var(--x-text-primary)]">登録すると</p>
           <p className={`${P} mt-1`}>
             フォロー・スキ・保存・コメントで応援できます。
-            <Link href="/x/signup" className={A}>無料で登録</Link>
+            <Link href="/x/signup" className={A}>フクエスの会員登録（無料）</Link>だけで使えます。
           </p>
         </li>
       </ul>

@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { XLogo } from './XLogo';
+import { ensureMyXMemberProfile } from '@/app/actions/xProfile';
 
 // 未ログイン／未開設のユーザーがアクション（いいね・フォロー等）をしたときに出すアカウント作成モーダル。
 // loggedIn=false → 新規登録／ログイン導線。loggedIn=true（＝ログイン済みだが x_profiles 未開設）→ 開設導線。
@@ -37,26 +39,17 @@ export function XAuthGateModal({
         </div>
 
         {loggedIn ? (
-          // ── ログイン済み・x_profiles 未開設 ──
-          <>
-            <p className="text-center text-sm text-[color:var(--x-text-primary)] leading-relaxed mb-6">
-              いいね・フォローするには、アカウント名と ID を設定して<strong>アカウントを開設</strong>してください。
-            </p>
-            <Link
-              href="/x/onboarding"
-              className="block w-full py-3 rounded-xl text-center text-white font-bold text-sm shadow-md hover:opacity-95 transition-opacity"
-              style={{ background: 'linear-gradient(100deg,#6366F1,#8B5CF6)' }}
-            >
-              アカウントを開設する
-            </Link>
-          </>
+          // ── ★★ 第2118便: ログイン済み・アカウント未開設 ──
+          //   会員は、ここで裏でアカウントを作って読み込み直す（開設の画面は無い）。
+          //   お店のオーナー・セラピストには作らず、それぞれの入口を案内する。
+          <LoggedInStart />
         ) : (
           // ── 未ログイン ──
           <>
             <p className="text-center text-sm text-[color:var(--x-text-primary)] leading-relaxed mb-6">
               {message ?? (
                 <>
-                  fukuX でいいね・フォローするには<strong>アカウント</strong>が必要です。
+                  フクエックスでいいね・フォローするには<strong>フクエスの会員登録（無料）</strong>が必要です。
                 </>
               )}
               <br />
@@ -90,4 +83,56 @@ export function XAuthGateModal({
       </div>
     </div>
   );
+}
+
+// ★★ 第2118便（2026-12-15・カッキーさん）: フクエス会員は開設なしで使える。最初の操作でここが開き、裏で会員のアカウントを作る。
+function LoggedInStart() {
+  const [state, setState] = useState<{ k: 'working' } | { k: 'done' } | { k: 'owner' } | { k: 'therapist' } | { k: 'error'; msg: string }>({ k: 'working' });
+  useEffect(() => {
+    let alive = true;
+    void ensureMyXMemberProfile().then((r) => {
+      if (!alive) return;
+      if (r.ok) {
+        setState({ k: 'done' });
+        // 自分のアカウントを読み直すため、ページごと読み込み直す（もう一度押せば、いいね・フォローができる）
+        window.setTimeout(() => window.location.reload(), 1200);
+      } else if (r.role === 'owner') setState({ k: 'owner' });
+      else if (r.role === 'therapist') setState({ k: 'therapist' });
+      else setState({ k: 'error', msg: r.error });
+    });
+    return () => { alive = false; };
+  }, []);
+  const btn = 'block w-full py-3 rounded-xl text-center text-white font-bold text-sm shadow-md hover:opacity-95 transition-opacity';
+  const grad = { background: 'linear-gradient(100deg,#6366F1,#8B5CF6)' };
+  if (state.k === 'working') {
+    return <p className="text-center text-sm text-[color:var(--x-text-primary)] leading-relaxed mb-2">フクエックスを使う準備をしています…</p>;
+  }
+  if (state.k === 'done') {
+    return (
+      <p className="text-center text-sm text-[color:var(--x-text-primary)] leading-relaxed mb-2">
+        <strong>フクエス会員</strong>として、フクエックスを使えるようになりました。<br />もう一度押してください。
+      </p>
+    );
+  }
+  if (state.k === 'owner') {
+    return (
+      <>
+        <p className="text-center text-sm text-[color:var(--x-text-primary)] leading-relaxed mb-6">
+          お店のアカウントは、<strong>運営へのお申し込み</strong>で作成します。<br />お問い合わせからご連絡ください。
+        </p>
+        <Link href="/contact" className={btn} style={grad}>運営に問い合わせる</Link>
+      </>
+    );
+  }
+  if (state.k === 'therapist') {
+    return (
+      <>
+        <p className="text-center text-sm text-[color:var(--x-text-primary)] leading-relaxed mb-6">
+          セラピストのアカウントは、<strong>セラピストページ</strong>からボタン1つで開設できます。
+        </p>
+        <Link href="/cast" className={btn} style={grad}>セラピストページへ</Link>
+      </>
+    );
+  }
+  return <p className="text-center text-sm text-rose-600 leading-relaxed mb-2">{state.msg}</p>;
 }

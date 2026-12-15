@@ -156,3 +156,63 @@ async function deleteXImagesFolder(
     console.error('[adminDeleteXProfile] deleteXImagesFolder error:', e);
   }
 }
+
+// ── ★★ 第2118便（2026-12-15・カッキーさん）: お店のアカウントは運営が /x/admin から作る ──
+//   ・作るのは、掲載店のオーナーのログイン（salons.owner_id）に結びついたお店のアカウント（kind=shop）。
+//     オーナーはマイページと同じログインでフクエックスに入れる（新しい ID・パスワードは配らない）。
+//   ・運営のログインのまま作る（service_role ではない）＝ x_profiles_insert の x_is_admin()（追加SQL_第2118便）と、
+//     trg_x_profiles_guard の「is_verified は運営だけ」がそのまま効く。
+//   ・名前はお店の名前・ID は自動（fx_ + 6文字・あとでお店が1回だけ変えられる）。掲載中（is_hidden でない）なら認証バッジを付ける。
+export type XShopCandidate = { salonId: number; name: string; plan: string | null; ownerId: string };
+
+export async function adminListShopCandidates(): Promise<{ ok: true; rows: XShopCandidate[] } | { ok: false; error: string }> {
+  if (!(await requireAdmin())) return { ok: false, error: '運営のみ使えます' };
+  const supabase = await createClient();
+  const { data: salons, error } = await supabase
+    .from('salons').select('id, name, owner_id, is_hidden, listing_plan')
+    .not('owner_id', 'is', null).order('id', { ascending: true }).limit(1000);
+  if (error) return { ok: false, error: 'お店の一覧を読めませんでした' };
+  const owners = Array.from(new Set((salons ?? []).map((s) => String(s.owner_id))));
+  const have = new Set<string>();
+  for (let i = 0; i < owners.length; i += 200) {
+    const { data } = await supabase.from('x_profiles').select('auth_user_id').in('auth_user_id', owners.slice(i, i + 200));
+    for (const r of data ?? []) have.add(String(r.auth_user_id));
+  }
+  const rows = (salons ?? [])
+    .filter((s) => s.is_hidden !== true && !have.has(String(s.owner_id)))
+    .map((s) => ({ salonId: Number(s.id), name: String(s.name ?? ''), plan: (s.listing_plan as string | null) ?? null, ownerId: String(s.owner_id) }));
+  return { ok: true, rows };
+}
+
+export async function adminCreateShopXProfile(salonId: number): Promise<{ ok: true; handle: string } | { ok: false; error: string }> {
+  if (!(await requireAdmin())) return { ok: false, error: '運営のみ使えます' };
+  const supabase = await createClient();
+  const { data: s } = await supabase.from('salons').select('id, name, owner_id, is_hidden').eq('id', salonId).maybeSingle();
+  if (!s?.owner_id) return { ok: false, error: 'このお店にはオーナーのログインがありません（マイページのアカウントが必要です）' };
+  const ownerId = String(s.owner_id);
+  const { data: ex } = await supabase.from('x_profiles').select('handle, kind').eq('auth_user_id', ownerId).limit(1);
+  if ((ex ?? []).length > 0) return { ok: false, error: `このオーナーのログインには、すでにフクエックスのアカウント（@${ex![0].handle}）があります` };
+  const displayName = String(s.name ?? '').trim().slice(0, 30) || 'お店';
+  const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+  for (let i = 0; i < 6; i++) {
+    let h = 'fx_';
+    for (let j = 0; j < 6; j++) h += chars[Math.floor(Math.random() * chars.length)];
+    const { data: row, error } = await supabase
+      .from('x_profiles')
+      .insert({ auth_user_id: ownerId, kind: 'shop', handle: h, display_name: displayName, bio: '', avatar_url: null })
+      .select('id').maybeSingle();
+    if (error) {
+      const msg = error.message ?? '';
+      if ((error.code === '23505' || /duplicate|unique/i.test(msg)) && /handle/i.test(msg)) continue;
+      console.error('[x/admin] お店のアカウントを作れなかった', salonId, error.code, msg);
+      return { ok: false, error: `作れませんでした（${error.code ?? ''}）。追加SQL_第2118便 を流してあるか確かめてください。` };
+    }
+    // 掲載中のお店なら認証バッジ（今の x_shop_auto_verify と同じ条件）
+    if (row?.id && s.is_hidden !== true) {
+      const { error: vErr } = await supabase.from('x_profiles').update({ is_verified: true }).eq('id', row.id);
+      if (vErr) console.error('[x/admin] 認証バッジを付けられなかった', salonId, vErr.message);
+    }
+    return { ok: true, handle: h };
+  }
+  return { ok: false, error: 'IDを決められませんでした。もう一度押してください。' };
+}

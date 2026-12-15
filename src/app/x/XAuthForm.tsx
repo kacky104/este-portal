@@ -16,7 +16,8 @@ import { XLogo } from './XLogo';
 // fukuX 専用のサインアップ／ログイン UI。認証方式は既存フクエスと同一（@/lib/auth の Supabase メール+パスワード、
 // 確認メールは PKCE で /auth/callback 着地）。成功後は開設フロー（/x/onboarding）へ。
 // onboarding 側で「x_profiles 作成済みなら /x へ」リダイレクトするため、ここでは一律 onboarding に送ってよい。
-const DEST = '/x/onboarding';
+// ★★ 第2118便: 会員は開設なしで使えるので、ログイン後はトップへ（開設の画面には行かない）
+const DEST = '/x';
 
 export function XAuthForm({ initialMode }: { initialMode: 'login' | 'signup' }) {
   const router = useRouter();
@@ -175,6 +176,8 @@ export function XAuthForm({ initialMode }: { initialMode: 'login' | 'signup' }) 
                   key={m}
                   type="button"
                   onClick={() => {
+                    // ★★ 第2118便: 新規登録はフクエスの会員登録で行う（フクエックス専用の登録はやめた）
+                    if (m === 'signup') { router.push('/login?mode=signup&redirectTo=/x'); return; }
                     setMode(m);
                     setError('');
                     setInfo('');
@@ -280,7 +283,7 @@ export function XAuthForm({ initialMode }: { initialMode: 'login' | 'signup' }) 
               )}
               {mode === 'login' && (
                 <>
-                  <p>fukuX が初めての方も、ログインすると続けてアカウント開設に進めます。</p>
+                  <p>フクエス会員の方は、同じメールアドレスとパスワードでログインすると、そのままお使いいただけます。</p>
                   <p>
                     パスワードをお忘れの方：
                     <Link href="/forgot-password" className="text-[color:var(--x-accent)] font-medium hover:underline ml-1">

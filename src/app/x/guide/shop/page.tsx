@@ -46,8 +46,10 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
     title: 'アカウントを開設',
     body: (
       <>
-        <Link href="/x/signup" className={A}>新規登録</Link>
-        から「お店」を選んで開設します。フクエス掲載店は、<span className={STRONG}>フクエスのマイページと同じログイン</span>で開設してください。@ID はあとから変更できません。
+        {/* ★★ 第2118便: お店のアカウントは運営からのお申し込みで作成（お店が自分で開設する形はやめた） */}
+        お店のアカウントは<span className={STRONG}>運営へのお申し込み</span>で作成します。
+        <Link href="/contact" className={A}>お問い合わせ</Link>
+        からご連絡ください。作成後は、<span className={STRONG}>フクエスのマイページと同じログイン</span>でお使いいただけます。@ID は自動で付き、あとから1回だけ変更できます。
       </>
     ),
   },

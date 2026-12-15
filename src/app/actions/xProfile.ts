@@ -240,3 +240,49 @@ export async function changeMyAutoXHandle(newHandle: string): Promise<{ ok: true
   if (!data || data.length === 0) return { ok: false, error: 'IDを変更できませんでした。ページを開き直してから、もう一度お試しください。' };
   return { ok: true, handle };
 }
+
+// ── ★★ 第2118便（2026-12-15・カッキーさん）: フクエス会員は、開設なしでフクエックスを使える ──
+//   ・会員（お店のオーナーでもセラピストでもない人）は、いいね・フォロー・保存・メッセージを初めて押したとき、
+//     ここで会員のアカウント（kind=user）を裏で作る。名前は会員ニックネーム（profiles.nickname・無ければ「フクエス会員」）、
+//     ID は自動（fx_ + 6文字・あとで1回だけ変えられる＝changeMyAutoXHandle）。
+//   ・お店のオーナーには作らない（お店のアカウントは運営が /admin から作る）。セラピストには作らない（/cast のワンタップ開設）。
+//     ★ 1つのログインにアカウントは1つ・種類は変えられない（trg_x_profiles_guard）ので、先に会員で作ると戻せない。
+//   ・DB 側も同じ決まり（追加SQL_第2118便 の x_profiles_insert）。
+type XStartRole = 'member' | 'owner' | 'therapist';
+
+/** ログイン中の本人が、どの入口でフクエックスを始める人か（会員・お店のオーナー・セラピスト） */
+export async function getMyXStartRole(): Promise<{ ok: true; role: XStartRole; hasProfile: boolean } | Fail> {
+  const { supabase, user } = await me();
+  if (!user) return NO_LOGIN;
+  const [prof, owner, cast] = await Promise.all([
+    supabase.from('x_profiles').select('id').eq('auth_user_id', user.id).limit(1),
+    supabase.from('salons').select('id').eq('owner_id', user.id).limit(1),
+    supabase.from('therapists').select('id').eq('user_id', user.id).limit(1),
+  ]);
+  const role: XStartRole = (owner.data ?? []).length > 0 ? 'owner' : (cast.data ?? []).length > 0 ? 'therapist' : 'member';
+  return { ok: true, role, hasProfile: (prof.data ?? []).length > 0 };
+}
+
+/** 会員のアカウントを（まだ無ければ）作る。お店のオーナー・セラピストには作らず、その旨を返す */
+export async function ensureMyXMemberProfile(): Promise<
+  { ok: true; created: boolean } | { ok: false; error: string; role?: XStartRole }
+> {
+  const { supabase, user } = await me();
+  if (!user) return NO_LOGIN;
+  const r = await getMyXStartRole();
+  if (!r.ok) return r;
+  if (r.hasProfile) return { ok: true, created: false };
+  if (r.role === 'owner') return { ok: false, role: 'owner', error: 'お店のアカウントは、運営へのお申し込みで作成します。' };
+  if (r.role === 'therapist') return { ok: false, role: 'therapist', error: 'セラピストのアカウントは、セラピストページから開設できます。' };
+
+  const { data: p } = await supabase.from('profiles').select('nickname').eq('id', user.id).maybeSingle();
+  const displayName = String(p?.nickname ?? '').trim().slice(0, 30) || 'フクエス会員';
+  for (let i = 0; i < 6; i++) {
+    const res = await createMyXProfile({ kind: 'user', handle: randomAutoHandle(), displayName, bio: '', avatarUrl: null });
+    if (res.ok) return { ok: true, created: true };
+    if (res.reason === 'handle_taken') continue;
+    if (res.reason === 'already') return { ok: true, created: false };
+    return { ok: false, error: res.error };
+  }
+  return { ok: false, error: 'IDを決められませんでした。もう一度お試しください。' };
+}
