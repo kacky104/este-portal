@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 import { revalidateAdBanners } from '@/app/lib/revalidateTop';
 import { STORAGE_CACHE_CONTROL } from '@/app/lib/storage';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 // 「細い広告バナー」（ad_banners）管理。authenticated クライアント直（RLSで admin UUID のみ許可）。
 // 画像は ad-banners バケットへ `{banner_id}/{timestamp}.{ext}` で保存（upsert不使用＝差し替えで必ず別URL）。
@@ -318,15 +319,16 @@ export default function AdBannerManager({
 
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-      <div className="mb-4 space-y-1">
-        <p className="text-[11px] text-slate-400 leading-relaxed">
-          各ページ（/therapists・/diary・/reviews・/x-shops・メンズエステ店一覧・会員ページ など）に、細い帯状のルックバナーを表示します（公開中からランダム1枚・ページを開くたびに入れ替わり）。リンク先URLを設定するとクリックでそこへ移動します。最大{MAX_BANNERS}枠。
-        </p>
-        <p className="text-[10px] text-slate-400 leading-relaxed">
-          推奨サイズ: PC用は横1200×縦140px 目安（横長の細い帯）。スマホ用（任意）は横720×縦130px 目安。※表示枠は高さ固定の中央トリミングのため、端末幅によって上下が最大2割ほど切れます。文字やロゴなど重要な要素は上下15pxずつを避け、縦中央100px以内に収めてください。
-          スマホ用を設定するとスマホではそちらが表示され、未設定ならPC用が左右トリミングで表示されます。文字は中央寄せの余裕あるデザインにしてください。
-        </p>
-      </div>
+      {/* ★ 第2123便: 説明を要点だけに（細かい決まりは「くわしく」） */}
+      <AdminHelp
+        className="mb-4"
+        lead={<>各ページに、細い帯のルックバナーを出します（公開中からランダムで1枚・最大{MAX_BANNERS}枠）。<br />推奨サイズ：PC 1200×140／スマホ（任意）720×130</>}
+        items={[
+          '出るページ：/therapists・/diary・/reviews・/x-shops・メンズエステ店一覧・会員ページ など。ページを開くたびに入れ替わります。リンク先URLを入れると、押したときにそこへ移動します。',
+          '表示枠は高さ固定の中央トリミングのため、端末の幅によって上下が最大2割ほど切れます。文字やロゴは上下15pxずつを避け、縦の中央100px以内に収めてください。',
+          'スマホ用を設定するとスマホではそちらが出ます。未設定なら PC 用が左右トリミングで出ます（文字は中央寄せに）。',
+        ]}
+      />
 
       {/* hidden file inputs（追加／差し替え／スマホ用） */}
       <input ref={addInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAdd} />

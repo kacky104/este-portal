@@ -7,6 +7,7 @@ import {
   adminInviteCrmGroupMember, adminCancelCrmGroupInvite, adminListCrmGroupSignatures,
   type CrmGroupInviteAdminRow, type CrmGroupSignatureRow,
 } from '@/app/actions/crmGroupAdmin';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 // /admin「フクエスCRM：グループ・提携店」（第1324便・2026-10-09・カッキーさん）。
 //   ★ グループを作る → 店を入れる（法人名・契約書を受け取った日が要る）／外す／終わらせる。
@@ -196,12 +197,14 @@ export default function CrmGroupManager({ allSalons, onToast }: {
 
   return (
     <div className="space-y-5">
-      <p className="text-xs text-gray-500 leading-relaxed">
-        フクエスCRM の「NG・要注意のお客様」を、グループ店・提携店のあいだで共有するための入れ物です。
-        グループを作って店を入れると、その店どうしだけで共有できるようになります（知らない店どうしでは共有しません）。
-店の入れ方は2つです。<b>画面で申し込んでもらう</b>（店の画面に申込書が出て、全部の署名・承認がそろった時に入ります）か、<b>紙で受け取った</b>（全部の店のサインがそろった契約書を受け取ってから、すぐ入れる）。1店が入れるグループは1つだけです。
-        <br />★ どの店とどの店が同じグループかは、外に出さない情報です。この画面は運営だけが見ます。共有の中身は運営にも出しません（件数だけ）。
-      </p>
+      {/* ★ 第2123便: 説明を要点だけに（細かい決まりは「くわしく」） */}
+      <AdminHelp
+        lead="「NG・要注意のお客様」を、グループ店・提携店どうしで共有するための入れ物です。同じグループの店どうしだけで共有します（知らない店どうしでは共有しません）。1店が入れるグループは1つです。"
+        items={[
+          <>店の入れ方は2つ：<b>画面で申し込んでもらう</b>（店の画面に申込書が出て、全部の署名・承認がそろった時に入ります）／<b>紙で受け取った</b>（全部の店のサインがそろった契約書を受け取ってから、すぐ入れる）。</>,
+          'どの店とどの店が同じグループかは、外に出さない情報です。この画面は運営だけが見ます。共有の中身は運営にも出しません（件数だけ）。',
+        ]}
+      />
 
       {/* ── グループを作る ── */}
       <div className="grid gap-3 md:grid-cols-[1fr_2fr_auto] items-end border border-gray-200 rounded-xl p-4 bg-gray-50">

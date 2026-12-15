@@ -10,6 +10,7 @@ import {
   shortYmd,
   type SalonStatRow,
 } from '@/app/lib/salonStats';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 // /admin「契約店舗向け 月次レポート」（2026-08-06 新設）。
 //
@@ -194,14 +195,16 @@ export default function SalonMonthlyReport({ onToast }: Props) {
 
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-6">
-      <p className="text-xs text-slate-500 leading-relaxed mb-4">
-        契約店舗にそのまま送れる月次レポートを作ります。店舗を選ぶと文面ができるので、
-        「文面をコピー」でLINE・メールに貼り付けてください。数字は「店舗別アクセス・送客数」と同じ計測です。
-        <br />
-        <strong className="text-slate-700">◯月度</strong>は、月曜はじまりの週のうち
-        <strong className="text-slate-700">月曜日がその月に入っている週</strong>をまとめた期間です
-        （PVが週単位の記録のため。月をまたいだ二重計上は起きません）。
-      </p>
+      <AdminHelp
+        className="mb-4"
+        lead="契約店舗にそのまま送れる月次レポートを作ります。店舗を選んで「文面をコピー」し、LINE・メールに貼り付けてください。"
+        items={[
+          <>数字は「店舗別アクセス・送客数」と同じ計測です。<strong className="text-slate-700">◯月度</strong>は、月曜はじまりの週のうち<strong className="text-slate-700">月曜日がその月に入っている週</strong>をまとめた期間です（PV が週単位の記録のため。月をまたいだ二重計上は起きません）。</>,
+          '表示回数・送客アクションの記録は 2026-08-06 開始です。8月度は 8/3〜8/5 の分が含まれません（PV は以前から記録あり）。',
+          '順位は、掲載中（非表示でない）の店舗の中で付けています。',
+          '「一覧からの誘導率」は参考値です。PV には検索・SNS からの直接流入も含まれます。',
+        ]}
+      />
 
       {/* 対象月・対象店舗 */}
       <div className="flex flex-wrap items-end gap-3 mb-4">
@@ -360,11 +363,6 @@ export default function SalonMonthlyReport({ onToast }: Props) {
         </div>
       )}
 
-      <p className="mt-4 text-[11px] text-slate-400 leading-relaxed">
-        ※ 表示回数・送客アクションの記録は 2026-08-06 開始です。8月度は 8/3〜8/5 の分が含まれません（PVは以前から記録あり）。<br />
-        ※ 順位は掲載中（非表示でない）の店舗の中で付けています。<br />
-        ※ 「一覧からの誘導率」は参考値です。PVには検索・SNSからの直接流入も含まれます。
-      </p>
-    </div>
+          </div>
   );
 }

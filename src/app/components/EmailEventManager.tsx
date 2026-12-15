@@ -10,6 +10,7 @@ import {
   classifyEmailTrouble,
   emailTroubleGuide,
 } from '@/app/lib/email/eventTypes';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 // /admin「メール配信トラブル」一覧（email_events）。
 // Resend の Webhook（/api/webhooks/resend）が記録した bounced / complained /
@@ -137,11 +138,14 @@ export default function EmailEventManager({
           店舗名の有無で対処がまったく違うので、両方書いてある。
           ★ 今後さらに別のメールを増やしたら、ここの案内も足すこと。
             「何が届かなかったのか」が分からない行は、放置されるだけで終わる。 */}
-      <p className="text-[11px] text-slate-400 leading-relaxed mb-4">
-        フクエスから送ったメールのうち、<strong className="text-slate-500">相手に届かなかったもの</strong>の一覧です（Resend からの通知を自動記録）。
-        行ごとに「何のメールか」と「やること」を出しています。<strong className="text-rose-500">赤い行（予約通知）</strong>だけ急ぎです。
-        セラピスト招待・お問い合わせの自動返信は、相手のアドレスの打ち間違いがほとんどです。同じ宛先の未対応はまとめて1件にしています。
-      </p>
+      <AdminHelp
+        className="mb-4"
+        lead={<>フクエスから送ったメールのうち、<strong className="text-slate-600">相手に届かなかったもの</strong>の一覧です。<strong className="text-rose-500">赤い行（予約通知）</strong>だけ急ぎです。</>}
+        items={[
+          'Resend からの通知を自動で記録しています。行ごとに「何のメールか」と「やること」を出しています。',
+          'セラピスト招待・お問い合わせの自動返信は、相手のアドレスの打ち間違いがほとんどです。同じ宛先の未対応は、まとめて1件にしています。',
+        ]}
+      />
       {events.length >= LIMIT && (
         <p className="text-[11px] text-slate-400 leading-relaxed mb-4">（表示は直近{LIMIT}件までです）</p>
       )}

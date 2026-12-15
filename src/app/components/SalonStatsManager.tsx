@@ -10,6 +10,7 @@ import {
   type SalonStatRow,
   type StatsRange,
 } from '@/app/lib/salonStats';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 // /admin「店舗別アクセス・送客数」（2026-08-06 新設）。
 //
@@ -173,13 +174,17 @@ export default function SalonStatsManager({ onToast }: { onToast: (m: string) =>
 
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-6">
-      <p className="text-xs text-slate-500 leading-relaxed mb-4">
-        一覧カード・バナーの表示回数（インプレッション）、店舗・セラピストページの閲覧数（PV）、
-        店舗詳細の「電話をする」「LINE予約」「ネット予約」のクリック数を店舗別に集計します。
-        いずれも<strong className="text-slate-700">同じ人のセッション中は1回</strong>として数えるため、
-        表示 → 詳細PV → 送客 のファネルが比率として読めます（CTR = PV合計 ÷ 表示計、送客率 = 送客計 ÷ PV合計）。
-        期間は月曜はじまりの週単位です（「今週」は今日までの途中経過）。
-      </p>
+      <AdminHelp
+        className="mb-4"
+        lead="一覧カード・バナーの表示回数、店舗・セラピストページの閲覧数（PV）、「電話」「LINE予約」「ネット予約」のクリック数を、店舗別に出します。期間は月曜はじまりの週単位です。"
+        items={[
+          <>いずれも<strong className="text-slate-700">同じ人のセッション中は1回</strong>として数えるため、表示 → 詳細PV → 送客 の流れを比率で読めます（CTR = PV合計 ÷ 表示計、送客率 = 送客計 ÷ PV合計）。「今週」は今日までの途中経過です。</>,
+          '送客アクション・表示回数の記録は 2026-08-06 開始です。それ以前の期間を選ぶと、これらの列は 0 になります。',
+          '表示回数は、一覧カード／バナーが画面に50%以上見えた時点で1件です。カード表示＝TOP／地域の店舗カード、セラピ表示＝セラピストカード（所属店に合算）、バナー表示＝ピックアップ店舗スライダー・おすすめ店舗バナー。セラピストピックアップ枠は店舗IDを持たないため対象外です。',
+          'CTR は参考値です。PV には検索・SNS などからの直接流入も含まれます。',
+          '電話は、確認ポップアップの「電話をかける」を押した時点で1件です。ネット予約は予約ページへ進んだ数で、予約完了数ではありません。',
+        ]}
+      />
 
       {/* 期間切替 */}
       <div className="flex flex-wrap items-center gap-1.5 mb-3">
@@ -304,15 +309,6 @@ export default function SalonStatsManager({ onToast }: { onToast: (m: string) =>
         </div>
       )}
 
-      <p className="mt-4 text-[11px] text-slate-400 leading-relaxed">
-        ※ 送客アクション・表示回数の記録は 2026-08-06 開始です。それ以前の期間を選ぶとこれらの列は 0 になります。<br />
-        ※ 表示回数は一覧カード/バナーが画面に50%以上見えた時点で1件（画面外・スクロール前は数えません）。
-        カード表示=TOP/地域の店舗カード、セラピ表示=セラピストカード（所属店に合算）、
-        バナー表示=ピックアップ店舗スライダー・おすすめ店舗バナー。セラピストピックアップ枠は店舗IDを持たないため対象外です。<br />
-        ※ CTR（PV合計 ÷ 表示計）は参考値です。PVには検索・SNSなどからの直接流入も含まれます。<br />
-        ※ 電話は確認ポップアップの「電話をかける」を押した時点で1件です（ボタンを開いただけでは数えません）。<br />
-        ※ ネット予約は予約ページへ進んだ数で、予約完了数ではありません。
-      </p>
-    </div>
+          </div>
   );
 }

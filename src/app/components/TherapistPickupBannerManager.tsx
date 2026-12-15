@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 import { revalidateTopAndAreas } from '@/app/lib/revalidateTop';
 import { STORAGE_CACHE_CONTROL } from '@/app/lib/storage';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 // 「セラピストピックアップ枠」（therapist_pickup_banners）管理。authenticated クライアント直（RLSで admin UUID のみ許可）。
 // 画像は therapist-pickup-banners バケットへ `{banner_id}/{timestamp}.{ext}` で保存（upsert不使用＝差し替えで必ず別URL）。
@@ -356,15 +357,15 @@ export default function TherapistPickupBannerManager({
 
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-      <div className="mb-4 space-y-1">
-        <p className="text-[11px] text-slate-400 leading-relaxed">
-          トップ＋全エリアページの店舗一覧（20枚目直下）に、横長バナー画像1枚を表示します（公開中からランダム1枚・リロードで入れ替わり）。リンク先URLを設定するとクリックでそこへ移動します。最大{MAX_BANNERS}枠。
-        </p>
-        <p className="text-[10px] text-slate-400 leading-relaxed">
-          推奨サイズ: PC用は横1240×縦440px（約2.8:1・横長）。スマホ用（任意）は横1000×縦400px（2.5:1）目安。
-          スマホ用を設定するとスマホではそちらが表示され、未設定ならPC用が左右トリミングで表示されます。文字や顔は中央寄せの余裕あるデザインにしてください。
-        </p>
-      </div>
+      {/* ★ 第2123便: 説明を要点だけに（細かい決まりは「くわしく」） */}
+      <AdminHelp
+        className="mb-4"
+        lead={<>トップと全エリアページの店舗一覧（20枚目の下）に、横長バナーを1枚出します（公開中からランダム・最大{MAX_BANNERS}枠）。<br />推奨サイズ：PC 1240×440／スマホ（任意）1000×400</>}
+        items={[
+          'リロードのたびに入れ替わります。リンク先URLを入れると、押したときにそこへ移動します。',
+          'スマホ用を設定するとスマホではそちらが出ます。未設定なら PC 用が左右トリミングで出ます（文字や顔は中央寄せに）。',
+        ]}
+      />
 
       {/* hidden file inputs（追加／差し替え／スマホ用） */}
       <input ref={addInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAdd} />

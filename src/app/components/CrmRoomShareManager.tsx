@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { adminListRoomSharePairs, adminAddRoomSharePair, adminEndRoomSharePair, type CrmRoomSharePairRow } from '@/app/actions/crmRoomShareAdmin';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 type SalonOption = { id: number; name: string };
 const LABEL = 'block text-[11px] font-bold text-gray-500 mb-1';
@@ -61,11 +62,16 @@ export default function CrmRoomShareManager({ allSalons, onToast }: { allSalons:
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-gray-600 leading-relaxed">
-        同じセラピストを2つの店で受け付ける（例: ラビリンスの「きほ」＝ enju の「かるあ」）ときの入れ物です。ペアを組むと、お互いの出勤情報の「待機場所」に相手の店の部屋が「店名／部屋」として並び、
-        借りた部屋の QR で同意書が出て（文面・記録・ポイントは予約の店のもの）、本日画面には相手の店の予約の時間帯が帯で出て、フクエスのネット予約の空き枠も相手の予約で閉じます。
-        ★ NG・要注意の共有（上のグループ）とは別です。2店とも CRM 契約店である必要があります。
-      </p>
+      {/* ★ 第2123便: 説明を要点だけに（細かい決まりは「くわしく」） */}
+      <AdminHelp
+        lead="同じセラピストを2つの店で受け付けるときの入れ物です（例：ラビリンスの「きほ」＝ enju の「かるあ」）。2店とも CRM 契約店である必要があります。"
+        items={[
+          'ペアを組むと、お互いの出勤情報の「待機場所」に、相手の店の部屋が「店名／部屋」として並びます。',
+          '借りた部屋の QR で同意書が出ます（文面・記録・ポイントは予約の店のもの）。',
+          '本日画面に相手の店の予約の時間帯が帯で出て、フクエスのネット予約の空き枠も相手の予約で閉じます。',
+          'NG・要注意の共有（グループ）とは別の入れ物です。',
+        ]}
+      />
 
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 flex flex-wrap items-end gap-3">
         <label className="min-w-[200px]">

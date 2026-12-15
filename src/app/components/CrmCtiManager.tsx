@@ -12,6 +12,7 @@ import {
   adminListCtiSalons, adminSetCtiSalonEnabled,
   type CrmCtiDeviceRow, type CrmCtiQrPayload, type CrmCtiSalonRow,
 } from '@/app/actions/crmCtiAdmin';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 type SalonOption = { id: number; name: string };
 const LABEL = 'block text-[11px] font-bold text-gray-500 mb-1';
@@ -157,11 +158,15 @@ export default function CrmCtiManager({ allSalons, onToast }: { allSalons: Salon
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-gray-600 leading-relaxed">
-        受付の携帯に「かかってきた番号」を CRM に送り、開いている CRM の画面にポップを出します（電話は今まで通り携帯で出る・転送も通話料もなし）。
-        iPhone のお店は受付の PC（スマートフォン連携＋ tools/fukues-cti-windows の 1_setup.bat）、Android のお店はフクエスのアプリで送ります。
-        ここで店ごとに端末を出すと、トークンと QR が1回だけ出ます。iPhone のお店はトークンをコピーして受付の PC で設定し、Android のお店は QR をアプリで読みます。★ CRM 契約店だけ。1店1台の想定（2台目も同じ手順）。
-      </p>
+      {/* ★ 第2123便: 説明を要点だけに（細かい決まりは「くわしく」） */}
+      <AdminHelp
+        lead="受付の携帯にかかってきた番号を、開いている CRM の画面にポップで出します（電話は今まで通り携帯で出ます。転送も通話料もありません）。CRM 契約店だけ・1店1台の想定です。"
+        items={[
+          'iPhone のお店：受付の PC で送ります（スマートフォン連携＋ tools/fukues-cti-windows の 1_setup.bat）。トークンをコピーして、受付の PC で設定します。',
+          'Android のお店：フクエスのアプリで QR を読みます。',
+          'ここで店ごとに端末を出すと、トークンと QR が1回だけ出ます（2台目も同じ手順）。',
+        ]}
+      />
 
       {/* ★ 第2061便: CTI はお得意様だけの機能。ここで ON にしたお店にだけ、CRM に「着信履歴」「着信ポップ」が出る */}
       <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3">
