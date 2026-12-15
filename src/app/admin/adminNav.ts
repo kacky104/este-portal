@@ -13,25 +13,36 @@ export type AdminNavItem = {
 
 export type AdminNavGroup = {
   tab: AdminTab;
+  /** ★ 第2125便: 同じ tab を2つの見出しに分けるときの見分け（無ければ tab） */
+  key?: string;
   label: string;
   items: AdminNavItem[];
 };
 
 export const ADMIN_NAV: AdminNavGroup[] = [
+  // ★ 第2125便（2026-12-15・カッキーさん）: 毎日見る「掲載店舗一覧」をいちばん上に。連携・CRM は別のまとまりに分けた
+  //   （中身の入れ物は同じ 'salon'＝key で見出しを分ける）。使っていない「提携店の部屋共有」はいちばん下。
   {
     tab: 'salon',
     label: '店舗管理',
     items: [
+      { id: 'salon-list', label: '掲載店舗一覧' },
       { id: 'listing-inquiries', label: '掲載お問い合わせ' },
       { id: 'salon-intakes', label: '新規店舗 入力フォーム発行' },
-      { id: 'free-salon-listings', label: '無料掲載・店舗一覧' },
       { id: 'add-salon', label: '新規店舗追加' },
+      { id: 'free-salon-listings', label: '無料掲載・店舗一覧' },
+    ],
+  },
+  {
+    tab: 'salon',
+    key: 'link',
+    label: '連携・CRM',
+    items: [
       { id: 'import-sources', label: 'フクエスリンク：駅ちか店舗ページ' },
+      { id: 'esutama-options', label: 'コネックエフ：エステ魂オプション' },
+      { id: 'crm-cti', label: 'CRM：着信ポップ（CTI）' },
       { id: 'crm-groups', label: 'CRM：グループ・提携店' },
       { id: 'crm-room-share', label: 'CRM：提携店の部屋共有' },
-      { id: 'crm-cti', label: 'CRM：着信ポップ（CTI）' },
-      { id: 'esutama-options', label: 'コネックエフ：エステ魂オプション' },
-      { id: 'salon-list', label: '掲載店舗一覧' },
     ],
   },
   {

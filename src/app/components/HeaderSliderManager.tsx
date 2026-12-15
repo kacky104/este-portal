@@ -5,6 +5,7 @@ import { createClient } from '@/app/lib/supabase/client';
 import { revalidateTop } from '@/app/lib/revalidateTop';
 import { STORAGE_CACHE_CONTROL } from '@/app/lib/storage';
 import { MAX_HEADER_SLIDER_IMAGES } from '@/app/lib/headerSlider';
+import { AdminHelp } from '@/app/components/AdminHelp';
 
 type SliderImage = {
   id: string;
@@ -229,130 +230,75 @@ export default function HeaderSliderManager() {
     await fetchImages();
   };
 
-  if (loading) return <p>読み込み中...</p>;
+  if (loading) return <p className="text-xs text-slate-400 text-center py-6">読み込み中...</p>;
 
+  // ★ 第2125便（カッキーさん）: ほかの設定と同じ見た目（白いカード・ピンクの丸ボタン）に。説明は要点＋くわしく
+  const small = 'text-[11px] font-bold px-3 py-1 rounded-lg border transition-colors disabled:opacity-40';
   return (
-    <div className="space-y-4 border rounded-lg p-4">
-      <div>
-        {/* 追加ボタン。上限（MAX_HEADER_SLIDER_IMAGES）に達したら押せなくする（2026-08-20 第25便）。
-            ★ label + input[type=file] の組み合わせは disabled 属性が効かない
-              （label をクリックすると input が開いてしまう）。上限時は【label自体を出さない】。 */}
-        {images.length < MAX_HEADER_SLIDER_IMAGES ? (
-          <label className="inline-block bg-blue-600 text-white px-4 py-2 rounded cursor-pointer">
-            {uploading ? 'アップロード中...' : 'PC用画像を追加'}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleUpload}
-              disabled={uploading}
-              className="hidden"
-            />
-          </label>
-        ) : (
-          <span className="inline-block bg-gray-200 text-gray-500 px-4 py-2 rounded cursor-not-allowed">
-            PC用画像を追加（上限{MAX_HEADER_SLIDER_IMAGES}枚）
-          </span>
-        )}
-        <p className="text-sm font-medium text-gray-600 mt-2">
-          登録中 {images.length} / {MAX_HEADER_SLIDER_IMAGES} 枚
-          {images.length >= MAX_HEADER_SLIDER_IMAGES && (
-            <span className="ml-2 text-gray-500 font-normal">
-              上限に達しています。入れ替えるには、どれかを削除してください。
-            </span>
-          )}
-          {images.length === 1 && (
-            <span className="ml-2 text-gray-500 font-normal">
-              1枚だけのときは切り替わりません。2枚以上でスライダーになります。
-            </span>
-          )}
-        </p>
-        <p className="text-sm text-gray-500 mt-1">JPEG / PNG / WebP、5MBまで</p>
-        <p className="text-sm text-gray-500">
-          PC用推奨サイズ: <span className="font-medium">横長 約2.6:1（例 1600×620）</span>
-          <br />
-          <span className="text-gray-400">
-            ※PCは固定高さ＋object-coverのため、縦長・正方形に近い画像は上下がトリミングされます。上記に近い横長画像を推奨します。
-          </span>
-        </p>
-      </div>
+    <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">
+      <AdminHelp
+        lead={<>トップの最上部に出す画像です（登録中 {images.length} / {MAX_HEADER_SLIDER_IMAGES} 枚・2枚以上でスライダー）。<br />推奨サイズ：PC 1600×620（横長 約2.6:1）／スマホ（任意）1086×815（4:3）</>}
+        items={[
+          'JPEG / PNG / WebP、5MBまで。',
+          'PC は高さ固定で切り抜いて出すため、縦長・正方形に近い画像は上下が切れます。推奨に近い横長の画像にしてください。',
+          'スマホ用を入れるとスマホではそちらが出ます。未設定ならスマホでも PC 用を出します。',
+          '上限に達したら、どれかを削除してから追加してください。',
+        ]}
+      />
+      {/* 追加ボタン。★ label + input[type=file] は disabled が効かないので、上限時は label 自体を出さない（第25便） */}
+      {images.length < MAX_HEADER_SLIDER_IMAGES ? (
+        <label className="inline-flex items-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-fuchsia-500 text-white font-bold text-xs shadow-sm cursor-pointer hover:opacity-90 transition-opacity">
+          {uploading ? 'アップロード中...' : '＋ PC用画像を追加'}
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUpload} disabled={uploading} className="hidden" />
+        </label>
+      ) : (
+        <span className="inline-flex items-center px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed">
+          上限（{MAX_HEADER_SLIDER_IMAGES}枚）に達しています
+        </span>
+      )}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {images.map((img, index) => (
-          <div key={img.id} className="border rounded p-2 space-y-2">
-            {/* PC用プレビュー */}
+          <div key={img.id} className="rounded-2xl border border-slate-100 bg-slate-50/40 p-3 space-y-2">
             <div>
-              <p className="text-[11px] text-gray-400 mb-0.5">PC用</p>
+              <p className="text-[10px] font-bold text-slate-400 mb-0.5">PC用</p>
               {/* eslint-disable-next-line @next/next/no-img-element -- ★ 第1074便: 管理画面のプレビュー（最適化は不要） */}
-              <img src={img.image_url} alt="" className="w-full h-24 object-cover rounded" />
+              <img src={img.image_url} alt="" className="w-full h-24 object-cover rounded-lg" />
             </div>
-
-            {/* SP用プレビュー／アップロード */}
-            <div className="border-t pt-2">
-              <p className="text-[11px] text-gray-400 mb-0.5">
-                SP用（任意・4:3 例 1086×815）
-              </p>
+            <div className="border-t border-slate-100 pt-2">
+              <p className="text-[10px] font-bold text-slate-400 mb-0.5">スマホ用（任意）</p>
               {img.image_url_sp ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element -- ★ 第1074便: 管理画面のプレビュー（最適化は不要） */}
-                  <img src={img.image_url_sp} alt="" className="w-full h-24 object-cover rounded" />
+                  <img src={img.image_url_sp} alt="" className="w-full h-24 object-cover rounded-lg" />
                 </>
               ) : (
-                <div className="w-full h-24 flex items-center justify-center rounded bg-gray-50 text-[11px] text-gray-400 text-center px-1">
-                  未設定<br />スマホでもPC用を表示
+                <div className="w-full h-24 flex items-center justify-center rounded-lg bg-white border border-dashed border-slate-200 text-[11px] text-slate-400 text-center px-1">
+                  未設定（PC用を表示）
                 </div>
               )}
-              <div className="flex items-center justify-between mt-1 text-xs">
-                <label className="text-blue-600 cursor-pointer">
-                  {spBusyId === img.id ? '処理中...' : img.image_url_sp ? 'SP差替' : 'SP追加'}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => handleUploadSp(img, e)}
-                    disabled={spBusyId === img.id}
-                    className="hidden"
-                  />
+              <div className="flex items-center gap-3 mt-1">
+                <label className="text-[11px] font-semibold text-pink-600 hover:underline cursor-pointer">
+                  {spBusyId === img.id ? '処理中...' : img.image_url_sp ? 'スマホ用を差し替え' : 'スマホ用を設定'}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleUploadSp(img, e)} disabled={spBusyId === img.id} className="hidden" />
                 </label>
                 {img.image_url_sp && (
-                  <button
-                    onClick={() => handleRemoveSp(img)}
-                    disabled={spBusyId === img.id}
-                    className="text-red-500 disabled:opacity-30"
-                  >
-                    SP削除
+                  <button onClick={() => handleRemoveSp(img)} disabled={spBusyId === img.id} className="text-[11px] font-semibold text-rose-500 hover:underline disabled:opacity-30">
+                    スマホ用を削除
                   </button>
                 )}
               </div>
             </div>
-
-            <div className="flex justify-between text-sm border-t pt-2">
-              <button
-                onClick={() => handleMove(index, 'up')}
-                disabled={index === 0}
-                className="disabled:opacity-30"
-              >
-                ↑
-              </button>
-              <button
-                onClick={() => handleMove(index, 'down')}
-                disabled={index === images.length - 1}
-                className="disabled:opacity-30"
-              >
-                ↓
-              </button>
-              <button
-                onClick={() => handleDelete(img)}
-                className="text-red-600"
-              >
-                削除
-              </button>
+            <div className="flex items-center gap-1 border-t border-slate-100 pt-2">
+              <button onClick={() => handleMove(index, 'up')} disabled={index === 0} className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 text-xs hover:bg-slate-100 disabled:opacity-30" aria-label="上へ">↑</button>
+              <button onClick={() => handleMove(index, 'down')} disabled={index === images.length - 1} className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 text-xs hover:bg-slate-100 disabled:opacity-30" aria-label="下へ">↓</button>
+              <button onClick={() => handleDelete(img)} className={`ml-auto ${small} border-rose-200 text-rose-500 hover:bg-rose-50`}>削除</button>
             </div>
           </div>
         ))}
       </div>
 
-      {images.length === 0 && (
-        <p className="text-gray-500">まだ画像が登録されていません。</p>
-      )}
+      {images.length === 0 && <p className="text-xs text-slate-400 text-center py-6">まだ画像が登録されていません。</p>}
     </div>
   );
 }

@@ -93,6 +93,11 @@ const NAV_RED_BADGES: ReadonlySet<string> = new Set(['email-events']);
 // ★ 第1539便（2026-10-17）: アコーディオンをやめて「サイドバーで選んだ1つだけを出す」パネルに。
 //   ★ 呼び出し側（38か所）の形はそのまま: expanded に入っている id（＝選んでいる項目）だけを見せる。onToggle は使わない。
 //   ★ 中身は今までどおり常にマウントしたまま（選んでいない項目は display:none）＝入力中の state が消えない・件数バッジの通知も届く。
+/** ★ 第2125便: サイドバーの件数バッジを出す項目（中の Manager が件数を親へ知らせる）は、開く前から作っておく */
+const ALWAYS_MOUNTED: ReadonlySet<string> = new Set([
+  'listing-inquiries', 'email-events', 'hp-inquiries', 'work-match-entries', 'jobs-manage', 'owner-contact',
+]);
+
 function AccordionSection({
   id,
   title,
@@ -108,13 +113,18 @@ function AccordionSection({
   children: ReactNode;
 }) {
   const isOpen = expanded.has(id);
+  // ★★ 第2125便（カッキーさん）: 開いた項目だけ中身を作る（前は40項目すべてを最初に作り、それぞれがデータを取りに行っていた）。
+  //   一度開いた項目は、ほかへ移っても作ったまま（入力途中のものや読み込んだ一覧を捨てない）。
+  //   サイドバーの件数バッジを出す項目（ALWAYS_MOUNTED）だけは、今までどおり最初から作る。
+  const [mounted, setMounted] = useState(isOpen || ALWAYS_MOUNTED.has(id));
+  if (isOpen && !mounted) setMounted(true);
   return (
     <section id={`admin-${id}`} className={isOpen ? '' : 'hidden'} aria-hidden={!isOpen}>
       <div className="flex items-center gap-2 flex-wrap mb-4">
         <h2 className="text-lg font-black text-slate-800">{title}</h2>
         {meta}
       </div>
-      {children}
+      {mounted ? children : null}
     </section>
   );
 }
@@ -808,7 +818,51 @@ export default function AdminDashboard() {
               {salonListTab === 'hidden' ? '非表示の店舗はありません' : '表示中の店舗はありません'}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* ★ 第2125便（カッキーさん）: スマホはカード型（表だと「編集」「オーナーとしてログイン」が右の奥に隠れていた） */}
+            <ul className="sm:hidden divide-y divide-slate-100">
+              {listedSalons.map((salon) => (
+                <li key={salon.id} className={`p-4 space-y-2 ${salon.is_hidden ? 'opacity-50' : ''}`}>
+                  <div className="flex items-start gap-2">
+                    <span className="text-[11px] text-slate-400 font-mono pt-0.5">{salon.id}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-800 break-all">
+                        {salon.name ?? '—'}
+                        {salon.listing_plan === 'free' && <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 font-bold">無料</span>}
+                        {salon.crm_until && <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold">セット</span>}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        {salon.area ? areaLabel(salon.area) + (salon.area2 ? ` / ${areaLabel(salon.area2)}` : '') : '—'}
+                        {salon.price ? `・${salon.price}` : ''}
+                        {salon.rating != null && <span className="ml-1 font-bold text-pink-600">★{salon.rating}</span>}
+                      </p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {salon.is_hidden && <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 border border-rose-200 font-bold">非表示中</span>}
+                        {salon.show_on_top === false
+                          ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 border border-slate-200 font-medium">非掲載</span>
+                          : <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 font-medium">トップ</span>}
+                        {salon.dispatch_type === 'available' && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-200 font-medium">出張</span>}
+                        {salon.dispatch_type === 'only' && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-300 font-medium">出張専門</span>}
+                        {salon.jobs_enabled && <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">ワーク</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={() => setEditingSalon(salon)} className="text-[12px] font-bold px-4 py-1.5 rounded-lg border border-pink-200 text-pink-600 hover:bg-pink-50">編集</button>
+                    {salon.owner_id && (
+                      <button onClick={() => handleOwnerLogin(salon)} disabled={impersonatingId === salon.id} className="text-[12px] font-bold px-4 py-1.5 rounded-lg border border-indigo-200 text-indigo-600 hover:bg-indigo-50 disabled:opacity-50">
+                        {impersonatingId === salon.id ? '発行中…' : 'オーナーとしてログイン'}
+                      </button>
+                    )}
+                    <button onClick={() => handleToggleHidden(salon)} disabled={hidingId === salon.id}
+                      className={`text-[12px] font-bold px-4 py-1.5 rounded-lg border disabled:opacity-50 ${salon.is_hidden ? 'border-emerald-200 text-emerald-600' : 'border-slate-200 text-slate-500'}`}>
+                      {salon.is_hidden ? '表示に戻す' : '非表示にする'}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-pink-50/50 border-b border-slate-100">
@@ -918,6 +972,7 @@ export default function AdminDashboard() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
           </div>
           </AccordionSection>

@@ -37,14 +37,15 @@ export function AdminNavList({ selected, onSelect, badges, redBadges }: {
   return (
     <nav aria-label="管理メニュー" className="pb-6">
       {ADMIN_NAV.map((g) => {
-        const open = !closed.has(g.tab);
+        const gk = g.key ?? g.tab;   // ★ 第2125便: 同じ tab の見出しが2つある
+        const open = !closed.has(gk);
         const sum = g.items.reduce((a, i) => a + (badges[i.id] ?? 0), 0);
         const groupRed = g.items.some((i) => redBadges.has(i.id) && (badges[i.id] ?? 0) > 0);
         return (
-          <div key={g.tab}>
+          <div key={gk}>
             <button
               type="button"
-              onClick={() => toggle(g.tab)}
+              onClick={() => toggle(gk)}
               aria-expanded={open}
               className="w-full flex items-center gap-2 px-4 py-2 mt-2 first:mt-0 font-bold tracking-wider text-[16px] text-white bg-pink-500 hover:bg-pink-600 transition-colors"
             >

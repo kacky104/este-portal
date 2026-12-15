@@ -71,7 +71,7 @@ export function BillingAdmin({
   initialMonth,
   canEditSettings = true,
   backHref = '/admin',
-  backLabel = '管理画面へ戻る',
+  backLabel = '← 管理者ページ',   // ★ 第2125便: /admin の別ページの戻るリンクをそろえた
 }: {
   initialMonth: string;
   canEditSettings?: boolean;
