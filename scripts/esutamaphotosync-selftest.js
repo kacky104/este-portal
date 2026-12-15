@@ -19,6 +19,10 @@ eq('許可あり', S.planEsutamaPhotoSync({ slots: sl([V, V, V, E, E, E]), want:
 eq('★★★ 第2098便: 記録の無い写真でも、同じ番号にコネックエフの写真があれば入れ替える', S.planEsutamaPhotoSync({ slots: sl([V, V, E, E, E, E]), want: [K(9), K(2)], had: { 2: K(2) }, allowRemove: false }), { kind: 'sync', keep: 0, deleteSlots: [1, 2], addFrom: 0, addCount: 2 });
 eq('★★★ 第2098便: 連携前の写真ばかりでも入れ替える', S.planEsutamaPhotoSync({ slots: sl([V, V, V, V, E, E]), want: [K(1), K(2), K(3), K(4)], had: {}, allowRemove: false }), { kind: 'sync', keep: 0, deleteSlots: [1, 2, 3, 4], addFrom: 0, addCount: 4 });
 eq('★ コネックエフの写真より後ろの記録の無い写真は触らない', S.planEsutamaPhotoSync({ slots: sl([V, V, E, E, E, E]), want: [K(9)], had: {}, allowRemove: true }), { kind: 'kept', slots: [2] });
+// ★★ 第2120便: エステ魂にだけある写真の印（site-only）。印が付くと「消える写真」として確認に出て、許可があれば消して合わせる
+eq('★★ 第2120便: 印の付いた枠は、許可が無ければ消さない', S.planEsutamaPhotoSync({ slots: sl([V, V, V, E, E, E]), want: [K(8), K(9)], had: { 3: S.ESUTAMA_SITE_ONLY }, allowRemove: false }), { kind: 'blocked_remove', slots: [3] });
+eq('★★ 第2120便: 許可があれば、印の枠も消してコネックエフの並びに合わせる', S.planEsutamaPhotoSync({ slots: sl([V, V, V, E, E, E]), want: [K(8), K(9)], had: { 3: S.ESUTAMA_SITE_ONLY }, allowRemove: true }), { kind: 'sync', keep: 0, deleteSlots: [1, 2, 3], addFrom: 0, addCount: 2 });
+eq('★★ 第2120便: 印の枠は、押す前の確認に出る', S.esutamaRemovalSlots([K(8), K(9)], { 3: S.ESUTAMA_SITE_ONLY }), [3]);
 eq('★ 詰まっていない', S.planEsutamaPhotoSync({ slots: sl([V, E, V, E, E, E]), want: [], had: {}, allowRemove: true }).kind, 'not_packed');
 eq('確認に出す枠', S.esutamaRemovalSlots([K(1)], { 1: K(1), 2: K(2) }), [2]);
 eq('消す名前を読む', S.readEsutamaDeleteCols('<a href="#" class="tmp_photo__cancel" data-tg="cast_icon_2" data-delete_col="photo2">x</a>'), { 2: 'photo2' });
@@ -51,6 +55,7 @@ const v2 = run('esutama_photo_form', Object.assign({}, v1.next.context, { castPh
 eq('★ 最後の1枚 → 記録して次の人へ', [v2.kind, v2.next.purpose, v2.next.context.castEditCastId, v2.next.context.castEditInPhoto, v2.next.context.castPhotoFile, v2.photoSynced], ['next', 'esutama_edit_form', '222', undefined, undefined, [{ therapistId: 7, imageSlot: 3, sourceUrl: 'therapist-photos/c/2.jpg' }]]);
 const kept = run('esutama_edit_form', base({ castEditInPhoto: true, castEditStage: 'photo', castEditPhotos: { want: [F(1)], had: {}, allowRemove: true } }), { body: page([V, V, E, E, E, E]) });
 eq('★★ 記録の無い写真は触らない', [kept.kind, kept.audits[0].detail.reason], ['done', 'not_ours']);
+eq('★★ 第2120便: 触らなかった枠に「エステ魂にだけある写真」の印を付ける', kept.photoSynced, [{ therapistId: kept.photoSynced && kept.photoSynced[0] ? kept.photoSynced[0].therapistId : -1, imageSlot: 2, sourceUrl: 'site-only' }]);
 const dry = run('esutama_edit_form', base({ castEditApply: undefined, castEditPhotos: photos }), { body: page([V, V, V, E, E, E]) });
 eq('試し打ちは写真へ行かない', dry.kind, 'done');
 

@@ -14,6 +14,16 @@
 
 export const ESUTAMA_SYNC_MAX = 6;
 
+/**
+ * ★★ 第2120便（2026-12-15・カッキーさん・オイルクエスト様えりさん）: 「エステ魂にだけある写真」の印（conecf_photo_pushes.source_url に入れる）。
+ *   ・コネックエフの写真の枚数より後ろに、送った記録の無い写真があると、写真は合わせずに終わる（kind 'kept'）。
+ *     そのとき、その枠にこの印を記録する → 次に「保存して更新」を押すと、押す前の確認に「消える写真」として出る
+ *     （esutamaRemovalSlots は「記録があり、コネックエフに無いもの」を出す＝印はいつもコネックエフに無い）。
+ *   ・「消して更新」を選ぶと、印の枠も消してコネックエフの並びに合わせる（notInWant に入る・allowRemove が要る）。選ばなければ触らない。
+ *   ★ 押す前の確認はエステ魂を読まない（中継を待てない）ので、1回目は合わせずに印だけ付け、2回目で聞く形になる。
+ */
+export const ESUTAMA_SITE_ONLY = 'site-only';
+
 /** ★ 写真の見分け（★ URL の違い・?t= などに左右されないよう therapist-photos/<path> にそろえる） */
 export function photoKey(s: string | null | undefined): string {
   const v = String(s ?? '').trim();

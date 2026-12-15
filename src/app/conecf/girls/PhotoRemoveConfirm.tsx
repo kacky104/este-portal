@@ -19,7 +19,12 @@ export function PhotoRemoveConfirm({ items, busy, onRemove, onKeep, onCancel, si
           <li key={`${x.id}-${i}`}>{x.name}さん：画像{x.slots.join('・')}</li>
         ))}
       </ul>
-      <p className="text-[12px] text-slate-500">コネックエフで減らした写真です。{site}で消した写真は元に戻せません。</p>
+      {/* ★ 第2120便: エステ魂は「エステ魂にだけある写真」もここに出る。並べ替えができないので、消さないと写真は更新されない */}
+      <p className="text-[12px] text-slate-500">
+        {site === 'エステ魂'
+          ? 'コネックエフに無い写真です（減らした写真・エステ魂にだけある写真）。エステ魂は並べ替えができないため、消さないと写真は更新されません。消した写真は元に戻せません。'
+          : `コネックエフで減らした写真です。${site}で消した写真は元に戻せません。`}
+      </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={onCancel} disabled={busy} className="h-8 px-4 rounded bg-black/[0.07] text-[12px]">やめる</button>
         <button type="button" onClick={onKeep} disabled={busy} className="h-8 px-4 rounded border border-[#218925] text-[#218925] text-[12px] disabled:opacity-40">写真は消さずに更新</button>
