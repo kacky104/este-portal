@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { createClient } from '@/app/lib/supabase/server';
 import { getXContext } from './xProfile';
 import {
@@ -173,31 +172,7 @@ export default async function XHomePage() {
 
       {/* ★★ 第2118便: 「アカウントを開設しましょう」の案内はやめた（フクエス会員は、いいね・フォローを押したときに裏で作られる） */}
 
-      {/* 未ログイン向けの小バナー（おすすめは見られる。投稿/フォローはログイン後） */}
-      {!userId && (
-        <div className="mt-4 mb-1 p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 border border-indigo-100">
-          <p className="text-sm font-bold text-slate-800">メンズエステ専用SNS「fukuX(フクエックス)」</p>
-          <p className="text-[12px] text-slate-500 mt-0.5 mb-3">
-            推しのセラピスト・お店をフォローして、新着やストーリーをチェック。<br />
-            ご利用にはフクエスの会員登録（無料）が必要です。
-          </p>
-          <div className="flex gap-2">
-            <Link
-              href="/x/signup"
-              className="px-4 py-2 rounded-lg text-white font-bold text-xs shadow-sm hover:opacity-95 transition-opacity"
-              style={{ background: 'linear-gradient(100deg,#6366F1,#8B5CF6)' }}
-            >
-              はじめる
-            </Link>
-            <Link
-              href="/x/login"
-              className="px-4 py-2 rounded-lg border border-[color:var(--x-border-strong)] text-slate-600 font-bold text-xs hover:border-indigo-300 hover:text-indigo-600 transition-colors"
-            >
-              ログイン
-            </Link>
-          </div>
-        </div>
-      )}
+      {/* ★ 第2127便: 未ログイン向けの小バナー（はじめる・ログイン）はやめた（カッキーさん）。入口は左上のアイコンのメニューと、いいね・フォローを押したときの案内 */}
 
       {/* セラピスト本人宛の所属申請バナー（承認/却下） */}
       <XAffiliationBanner requests={incoming} alreadyAffiliated={alreadyAffiliated} />
