@@ -4,8 +4,9 @@
 #   ・同時に2つは動かない（Mutex）。止まっても15分以内に起こし直される
 #   ・10分ごとに /api/cti/ping（CRM と /admin の「動いています」）。スマートフォン連携が動いていないときは送らない＝「止まっているかも」と出る
 #   ・トークンは token.dat（この PC のこのユーザーだけが読める形・DPAPI）
+#   ★★ 第2128便（2026-12-17）: 記録（log.txt）に、知らせの中身（LINE の文面・相手の名前）を絶対に書かない。書いてよいのは 時刻・種類・番号の下4桁だけ
 $ErrorActionPreference = 'Stop'
-$Version = '1.0.2'
+$Version = '1.0.3'
 
 $Dir       = Join-Path $env:LOCALAPPDATA 'FukuesCTI'
 $TokenFile = Join-Path $Dir 'token.dat'
@@ -63,14 +64,52 @@ function Read-Token {
 try { $token = Read-Token } catch { Log "トークンを読めません。1_setup.bat をやり直してください（$($_.Exception.Message)）"; exit 1 }
 
 # ★ 第2055便の続き（11/29 の試し）: 着信の通知は「スマートフォン連携」ではなく「電話」アプリの名前で来ることがある（下に「スマートフォン連携 経由」）
-$callApps = @('スマートフォン連携', 'Phone Link', '電話', 'Phone')
+$callApps = @('スマートフォン連携', 'Phone Link', '電話', '通話', 'Phone')
 function Test-CallApp([string]$name) { foreach ($c in $callApps) { if ($name.StartsWith($c)) { return $true } }; return $false }
-function Hide-Digits([string]$s) { return ($s -replace '\d(?=(?:[\s\-]*\d){4})', '*') }   # 記録には下4桁だけ残す
-$wIncoming = '着信'; $wMissed = '不在'; $wHidden = '非通知'; $wPay = '公衆'
+$wHidden = '非通知'; $wPay = '公衆'
+
+# 番号の下4桁だけ（記録用）
+function Get-Last4([string]$s) { $d = ($s -replace '\D', ''); if ($d.Length -ge 4) { return $d.Substring($d.Length - 4) }; return '----' }
+
+# 知らせの文字の並びから、電話の着信かどうかを決める（★ 中身は返さない・記録しない）
+#   鳴っている最中   … 「番号（か名前・非通知） | 着信」の2つ
+#   電話アプリ経由   … 「電話 | 番号 | 不在着信」など、先頭が 電話／通話
+#   ほかのアプリ経由 … 「LINE | 相手 | 本文」の3つ以上。★ 本文に「着信」とあっても電話ではない（1.0.2 までは着信として送っていた）
+#   返すもの: kind = ringing（鳴っている）／missed（不在着信）／unsure（電話かもしれない）／other（電話ではない）、phone = 番号（読めたときだけ）
+function Get-CallInfo([string[]]$texts) {
+  $list = @($texts | Where-Object { $_ -and $_.Trim() } | ForEach-Object { $_.Trim() })
+  $none = @{ kind = 'other'; phone = $null }
+  if ($list.Count -lt 2) { return $none }
+  $phone = $null
+  foreach ($t in $list) {
+    $d = ($t -replace '[\s\-\(\)]', '')
+    if ($d -match '^\+?\d{10,13}$') { $phone = $d; break }
+  }
+  # ★ 3つ以上で、先頭が 電話／通話 でも番号入りでもなければ、ほかのアプリの知らせ
+  if ($list.Count -ge 3 -and -not $phone -and $list[0] -notmatch '^(電話|通話|Phone|スマートフォン連携)') {
+    if ($list -contains '着信') { return @{ kind = 'unsure'; phone = $null } }   # 形が変わったときに気づけるように（記録するのは項目の数だけ）
+    return $none
+  }
+  # ★ 状態の文字は短い（「着信」「不在着信」）。長い文の中の「着信」は見ない
+  $state = @($list | Where-Object { $_.Length -le 12 -and $_ -match '着信' -and $_ -notmatch 'あり' })
+  if ($state.Count -eq 0) { return $none }
+  if (@($state | Where-Object { $_ -match '不在' }).Count -gt 0) { return @{ kind = 'missed'; phone = $phone } }
+  return @{ kind = 'ringing'; phone = $phone }
+}
+
+# ★ 1.0.2 までの記録には LINE の文面などが残っているので、この版で最初に動いたときに1回だけ消す
+$logMark = Join-Path $Dir 'log-v2.txt'
+if (-not (Test-Path $logMark)) {
+  try {
+    foreach ($f in @($LogFile, ($LogFile + '.old'))) { if (Test-Path $f) { Remove-Item -Force $f } }
+    Set-Content -Path $logMark -Value 'ok' -Encoding ASCII
+  } catch { Log '前の版の記録を消せませんでした。次に起動したときにもう一度試します' }
+}
 
 Log "起動しました（版 $Version）"
 $start = [DateTimeOffset]::Now
 $seen = @{}
+$failed = @{}
 $lastPing = [DateTime]::MinValue
 $listener = $null
 $lastPhoneLinkWarn = [DateTime]::MinValue
@@ -113,31 +152,29 @@ while ($true) {
       $b = $n.Notification.Visual.GetBinding([Windows.UI.Notifications.KnownNotificationBindings]::ToastGeneric)
       if ($b) { foreach ($t in $b.GetTextElements()) { $texts += [string]$t.Text } }
       $all = $texts -join ' | '
-      if (-not (Test-CallApp $app)) {
-        if ($all -match $wIncoming) { Log ("着信らしい通知を見送りました（アプリ: {0}）: {1}" -f $app, (Hide-Digits $all)) }
-        continue
-      }
-      if ($all -notmatch $wIncoming -or $all -match $wMissed) {
-        Log ("電話の通知（着信ではないので送りません・アプリ: {0}）: {1}" -f $app, (Hide-Digits $all))
-        continue
-      }
-
-      $phone = $null; $hidden = $null
-      foreach ($t in $texts) {
-        $d = ($t -replace '[\s\-\(\)]', '')
-        if ($d -match '^\+?\d{10,13}$') { $phone = $d; break }
-      }
+      if (-not (Test-CallApp $app)) { continue }
+      $info = Get-CallInfo $texts
+      if ($info.kind -eq 'other') { continue }   # LINE など。★ 何も記録しない
+      if ($info.kind -eq 'unsure') { Log ('電話かもしれない知らせを見送りました（項目 {0} 個）' -f $texts.Count); continue }
+      $phone = $info.phone; $hidden = $null
+      if ($info.kind -eq 'missed') { Log ('不在着信の知らせ（送りません）: 下4桁 ' + (Get-Last4 $phone)); continue }
       if (-not $phone) {
         if ($all -match $wPay) { $hidden = 'payphone' } elseif ($all -match $wHidden) { $hidden = 'withheld' } else { $hidden = 'unknown' }
-        if ($hidden -eq 'unknown') { Log "番号を読めませんでした（iPhone の「連絡先を同期」がオンで、名前で出ているのかもしれません）: $all" }
+        if ($hidden -eq 'unknown') { Log "番号を読めませんでした（iPhone の「連絡先を同期」がオンで、名前で出ているのかもしれません）" }
       }
       $body = @{ phone = $phone; hidden = $hidden; rangAt = $n.CreationTime.ToString('o'); eventId = ('win-{0}-{1}' -f $n.Id, $n.CreationTime.ToUnixTimeMilliseconds()) }
+      $label = $(if ($phone) { '下4桁 ' + (Get-Last4 $phone) } else { $hidden })
       $sent = $false
       for ($i = 1; $i -le 3 -and -not $sent; $i++) {
         try { $null = Invoke-Cti '/call' $token $body; $sent = $true; $lastPing = Get-Date }
-        catch { if ($i -lt 3) { Start-Sleep -Milliseconds 800 } else { Log "着信を送れませんでした（$phone）: $($_.Exception.Message)" } }
+        catch { if ($i -lt 3) { Start-Sleep -Milliseconds 800 } elseif (-not $failed.ContainsKey($n.Id)) { $failed[$n.Id] = $true; Log "着信を送れませんでした（$label）: $($_.Exception.Message)" } }
       }
-      if ($sent) { Log ('着信を送りました: ' + ($(if ($phone) { $phone } else { $hidden }))) }
+      # ★ 第2128便: 送れなかったら知らせを片づけず、鳴っている間（1分まで）は送り直す。同じ着信が2行になることはない（eventId で1行）
+      if (-not $sent) {
+        if (([DateTimeOffset]::Now - $n.CreationTime).TotalSeconds -lt 60) { $seen.Remove($n.Id) }
+        continue
+      }
+      Log ('着信を送りました: ' + $label)
       # ★ 第2056便: 読み終えた着信の知らせは PC の画面から片づける（「PC で承諾する」を押し間違えないように・カッキーさん 11/29）。
       #   電話そのものには触らない（iPhone は鳴り続ける）。片づけられなくても着信の送信には影響しない
       # ★ 第2059便: keep.txt があるときは片づけない（ほかの CTI ソフトが同じ知らせを読んでいるお店用・3_keep_on.bat で切り替え）
@@ -146,7 +183,7 @@ while ($true) {
 
     if ($seen.Count -gt 500) {
       $old = @($seen.Keys | Where-Object { ((Get-Date) - $seen[$_]).TotalHours -gt 2 })
-      foreach ($k in $old) { $seen.Remove($k) }
+      foreach ($k in $old) { $seen.Remove($k); $failed.Remove($k) }
     }
   } catch {
     Log "読み取りでつまずきました（5秒後に続けます）: $($_.Exception.Message)"
