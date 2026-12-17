@@ -16,6 +16,31 @@ import { MemoDialog, ConfirmDialog } from './_schedule/Dialogs';
 import { AlarmCenter } from './_schedule/AlarmCenter';
 import { CloseDialog } from './_schedule/CloseDialog';
 import { WorkDayDialog } from './_schedule/WorkDayDialog';
+import { readCopiedTel } from '@/app/lib/crm/pasteTel';
+
+/** 電話番号が入った新しい受付（担当はフリー）。着信ポップの「受付へ」と「番号で受付」で使う */
+function telBookingForm(data: CrmScheduleData, tel: string, startMin: number): BookingFormState {
+  const first = data.courses[0];
+  return {
+    mode: 'new',
+    therapistKey: 'free',
+    startMin,
+    courseName: first?.name ?? '',
+    courseMin: first?.durationMin ?? 60,
+    intervalMin: data.defaultIntervalMin ?? 0,
+    customerName: '',
+    customerTel: tel,
+    note: '',
+    selIds: [],
+    keepItems: [],
+    priceAdjust: '',
+    payAdjust: '',
+    paymentMethod: '',
+    payAmounts: {},
+  };
+}
+/** 今の時刻を5分に丸めた開始（分） */
+const nowStartMin = (baseMs: number) => Math.max(DAY_START_MIN, Math.round((Date.now() - baseMs) / 60000 / 5) * 5);
 
 export default function CrmSchedulePage() {
   const { access, adminSalonQuery } = useCrmAccess();
@@ -237,27 +262,9 @@ function ScheduleBody({ salonId, adminSalonQuery }: { salonId: number; adminSalo
       u.searchParams.delete('tel');
       window.history.replaceState(window.history.state, '', u.toString());
     } catch { /* 何もしない */ }
-    const nowMin = Math.max(DAY_START_MIN, Math.round((Date.now() - baseMs) / 60000 / 5) * 5);
-    const first = data.courses[0];
     setErr('');
     setPicked(null);
-    setForm({
-      mode: 'new',
-      therapistKey: 'free',
-      startMin: nowMin,
-      courseName: first?.name ?? '',
-      courseMin: first?.durationMin ?? 60,
-      intervalMin: data.defaultIntervalMin ?? 0,
-      customerName: '',
-      customerTel: tel,
-      note: '',
-      selIds: [],
-      keepItems: [],
-      priceAdjust: '',
-      payAdjust: '',
-      paymentMethod: '',
-      payAmounts: {},
-    });
+    setForm(telBookingForm(data, tel, nowStartMin(baseMs)));
   }, [data, date, baseMs]);
 
   // 行と表示範囲
@@ -333,6 +340,20 @@ function ScheduleBody({ salonId, adminSalonQuery }: { salonId: number; adminSalo
     <button type="button" onClick={() => setNowJump((v) => v + 1)} title="今の時刻（赤い線）の位置へ" className="border border-rose-400 bg-white px-1.5 py-0.5 text-[11px] font-bold text-rose-600 md:px-2 md:py-1 md:text-[13px]">今</button>
   ) : null;
 
+  // ★ 第2133便（2026-12-17・ラビリンス様の要望）: スマホだけ。iPhone の電話の履歴でコピーした番号が入った受付を開く。
+  //   ★ 見ている日のまま開く（明日を見ていれば明日の受付）。今日なら開始は今の時刻、ほかの日は時間軸の始まり。
+  const pasteTel = async () => {
+    const r = await readCopiedTel();
+    if (!r.ok) { setErr(r.error); return; }
+    if (!data || data.date !== date) return;
+    setErr('');
+    setPicked(null);
+    setForm(telBookingForm(data, r.tel, isToday ? nowStartMin(baseMs) : data.settings.dayStartMin));
+  };
+  const pasteTelButton = view ? (
+    <button type="button" onClick={() => { void pasteTel(); }} title="電話の履歴でコピーした番号で受け付ける" className="whitespace-nowrap bg-emerald-600 px-1.5 py-0.5 text-[11px] font-bold text-white md:hidden">📋番号で受付</button>
+  ) : null;
+
   return (
     <div className="px-1.5 py-1.5 md:px-4 md:py-2">
       {data && (
@@ -349,14 +370,17 @@ function ScheduleBody({ salonId, adminSalonQuery }: { salonId: number; adminSalo
       {folded ? (
         // たたんだとき：日付と前日／今日／次日だけの細い1行
         <div className="mb-1 flex items-center gap-1">
-          <span className="text-[13px] font-black text-slate-800 md:text-[15px]">{dateLabel(date)}</span>
+          {/* ★ 第2133便: スマホは「12月17日(木)」と短く（「番号で受付」を足しても1行に収める） */}
+          <span className="whitespace-nowrap text-[12px] font-black tracking-tight text-slate-800 md:hidden">{dateLabel(date).slice(5).replace('（', '(').replace('）', ')')}</span>
+          <span className="hidden text-[15px] font-black text-slate-800 md:inline">{dateLabel(date)}</span>
           <button type="button" onClick={() => setDate(shiftDate(date, -1))} className="bg-[#3f51b5] px-1.5 py-0.5 text-[11px] font-bold text-white">◀</button>
           <button type="button" onClick={() => setDate(businessTodayJST())} className={`px-1.5 py-0.5 text-[11px] font-bold text-white ${isToday ? 'bg-pink-400' : 'bg-[#3f51b5]'}`}>今日</button>
           <button type="button" onClick={() => setDate(shiftDate(date, 1))} className="bg-[#3f51b5] px-1.5 py-0.5 text-[11px] font-bold text-white">▶</button>
           {nowButton}
+          {pasteTelButton}
           <span className="ml-auto flex items-center gap-1">
             <span ref={setAlarmHost} className="contents" />
-            <button type="button" onClick={toggleFold} className="border border-slate-300 bg-white px-4 py-0.5 text-[11px] font-bold text-slate-600">▼ ひらく</button>
+            <button type="button" onClick={toggleFold} className="whitespace-nowrap border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 md:px-4">▼ ひらく</button>
           </span>
         </div>
       ) : (
@@ -407,6 +431,7 @@ function ScheduleBody({ salonId, adminSalonQuery }: { salonId: number; adminSalo
           </span>
           </>
         )}
+        {pasteTelButton}
         {data && (
           data.report ? (
             <button type="button" onClick={() => setClosing(true)} title="日報を見る・締め直す" className="whitespace-nowrap bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white md:px-3 md:py-1.5 md:text-[13px]">

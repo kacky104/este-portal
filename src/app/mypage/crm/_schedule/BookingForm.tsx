@@ -10,6 +10,7 @@ import { FREE_LANE_MAX } from '@/app/lib/booking/freeLane';
 import { GroupHitBand } from '../GroupShare';
 import { type CrmGroupHit } from '@/lib/crmGroup';
 import { TherapistPicker } from './TherapistPicker';
+import { readCopiedTel } from '@/app/lib/crm/pasteTel';
 import { safeCall, PARTY_MAX, FORM_STEP_MIN, intervalOptionsWith, hourLabel, hm, useDialogFocus, useDragMove } from './shared';
 
 // ── 受付・変更フォーム ─────────────────────────────────
@@ -122,6 +123,15 @@ export function BookingForm({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, busy]);
+
+  const [pasteErr, setPasteErr] = useState('');
+  const setTel = (v: string) => { set('customerTel', v); setFound(null); setGroup({ hits: [], failed: false }); };
+  const pasteTel = async () => {
+    const r = await readCopiedTel();
+    if (!r.ok) { setPasteErr(r.error); return; }
+    setPasteErr('');
+    setTel(r.tel);
+  };
 
   // 電話番号を入れたら台帳を引く（0.4秒止まったら）
   const telDigits = f.customerTel.replace(/[^0-9０-９]/g, '');
@@ -416,7 +426,12 @@ export function BookingForm({
           {/* お客様（電話 → 台帳） */}
           <div>
             <label className={labCls}>電話番号（入れると台帳からお客様を出します）</label>
-            <input className={fieldCls} value={f.customerTel} inputMode="tel" autoComplete="tel" autoFocus={f.mode === 'new'} onChange={(e) => { set('customerTel', e.target.value); setFound(null); setGroup({ hits: [], failed: false }); }} placeholder="090-1234-5678" />
+            {/* ★ 第2133便: 右の「貼り付け」＝電話の履歴でコピーした番号をそのまま入れる */}
+            <div className="flex gap-1.5">
+              <input className={`${fieldCls} min-w-0 flex-1`} value={f.customerTel} inputMode="tel" autoComplete="tel" autoFocus={f.mode === 'new' && !f.customerTel} onChange={(e) => { setTel(e.target.value); setPasteErr(''); }} placeholder="090-1234-5678" />
+              <button type="button" onClick={() => { void pasteTel(); }} className="shrink-0 border border-emerald-600 bg-white px-3 text-[13px] font-bold text-emerald-700">📋 貼り付け</button>
+            </div>
+            {pasteErr && <p className="mt-1 text-[12px] font-bold text-rose-600">{pasteErr}</p>}
             {lookupErr && <p className="mt-1 text-[12px] font-bold text-rose-600">{lookupErr}</p>}
             {telDigits.length >= 10 && found === 'none' && (
               <p className="mt-1 text-[12px] text-slate-500">台帳にない番号です（新しいお客様として台帳に入ります）</p>
