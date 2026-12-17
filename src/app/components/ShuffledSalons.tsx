@@ -60,6 +60,12 @@ function RatingDisplay({ rating, reviewCount }: { rating: number; reviewCount: n
 
 // ── Therapist mini card (matches TherapistScroller Card design) ──
 
+// ★ 第2130便（2026-12-17・カッキーさん）: スマホは画面に【4.2枚】見える大きさ（幅は枠の幅から計算・写真の比率は今までと同じ）。
+//   ・12px ＝ 見えている5枚のすき間（3px×4）。タブレットで大きくなりすぎないよう 116px（前の大きさ）で止める。PC（lg）は今までどおり 92px。
+//   ・2段（grid）は列の幅で決めるので、カードは列いっぱい（w-full）。★ 4.2 を変えるときは下の3つ（1段・2段・空枠の高さ）をそろえる。
+const LARGE_CARD_SIZE = 'aspect-[116/169] w-[min(116px,calc((100%-12px)/4.2))] group-data-[rows=two]/thumbs:w-full lg:aspect-auto lg:w-[92px] lg:h-[134px] lg:group-data-[rows=two]/thumbs:w-[92px]';
+const LARGE_TWO_ROW_COLS = 'auto-cols-[min(116px,calc((100%-12px)/4.2))] lg:auto-cols-max';
+
 function TherapistMiniCard({ therapist, index, showAge = false, compact = false, large = false }: { therapist: TherapistThumb; index: number; showAge?: boolean; compact?: boolean; large?: boolean }) {
   const grad = GRADIENTS[index % GRADIENTS.length];
   const dutyStatus = !therapist.onDuty
@@ -72,7 +78,7 @@ function TherapistMiniCard({ therapist, index, showAge = false, compact = false,
   return (
     <Link
       href={`/therapist/${therapist.id}`}
-      className={`relative flex-shrink-0 ${large ? 'w-[116px] h-[169px] lg:w-[92px] lg:h-[134px]' : compact ? 'w-[92px] h-[134px]' : 'w-[105px] h-[153px]'} overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300`}
+      className={`relative flex-shrink-0 ${large ? LARGE_CARD_SIZE : compact ? 'w-[92px] h-[134px]' : 'w-[105px] h-[153px]'} overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300`}
       onClick={e => e.stopPropagation()}
     >
       {/* background */}
@@ -118,7 +124,7 @@ function TherapistMiniCard({ therapist, index, showAge = false, compact = false,
       )}
 
       {/* text overlay */}
-      <div className="absolute bottom-0 left-0 right-0 p-2 text-white">
+      <div className={`absolute bottom-0 left-0 right-0 text-white ${large ? 'px-1 py-2 lg:px-2' : 'p-2'}`}>
         {showAge && isNewFaceActive(therapist.isNewFace, therapist.newFaceSince) && (
           <div className="mb-0.5"><NewBadge /></div>
         )}
@@ -174,7 +180,8 @@ function TherapistMiniCardsRow({ therapists, salonId, showAge = false, compact =
   return (
     <div
       ref={scrollRef}
-      className={`${twoRows ? 'grid grid-rows-2 grid-flow-col auto-cols-max justify-start' : 'flex'} gap-[3px] overflow-x-auto pb-1`}
+      className={`${twoRows ? `grid grid-rows-2 grid-flow-col justify-start ${large ? LARGE_TWO_ROW_COLS : 'auto-cols-max'}` : 'flex'} group/thumbs gap-[3px] overflow-x-auto pb-1`}
+      data-rows={twoRows ? 'two' : 'one'}
       style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' } as React.CSSProperties}
       onMouseEnter={startScroll}
       onMouseLeave={stopScroll}
@@ -187,7 +194,7 @@ function TherapistMiniCardsRow({ therapists, salonId, showAge = false, compact =
       {/* View-all button */}
       <Link
         href={`/salon/${salonId}`}
-        className={`relative flex-shrink-0 ${large ? 'w-[116px] h-[169px] lg:w-[92px] lg:h-[134px]' : compact ? 'w-[92px] h-[134px]' : 'w-[105px] h-[153px]'} rounded-none overflow-hidden ${moreImageUrl ? 'bg-slate-100' : 'border border-pink-200 bg-gradient-to-b from-pink-50 to-fuchsia-100 hover:from-pink-100 hover:to-fuchsia-200'} flex flex-col items-center justify-center gap-2 transition-colors shadow-sm`}
+        className={`relative flex-shrink-0 ${large ? LARGE_CARD_SIZE : compact ? 'w-[92px] h-[134px]' : 'w-[105px] h-[153px]'} rounded-none overflow-hidden ${moreImageUrl ? 'bg-slate-100' : 'border border-pink-200 bg-gradient-to-b from-pink-50 to-fuchsia-100 hover:from-pink-100 hover:to-fuchsia-200'} flex flex-col items-center justify-center gap-2 transition-colors shadow-sm`}
         onClick={e => e.stopPropagation()}
       >
         {moreImageUrl ? (
@@ -454,8 +461,8 @@ export function SalonCard({ salon, therapists, showAge = false, areaNextToDuty =
     <NearViewport
       className={`${compactTherapists ? 'mb-2' : 'mb-4'}${bleedTherapists ? ' -mx-3 lg:mx-0' : ''}`}
       placeholderClassName={twoRows
-        ? (largeThumbs ? 'h-[345px] lg:h-[275px]' : compactTherapists ? 'h-[275px]' : 'h-[313px]')
-        : largeThumbs ? 'h-[173px] lg:h-[138px]' : compactTherapists ? 'h-[138px]' : 'h-[157px]'}
+        ? (largeThumbs ? 'pb-[min(345px,69.4%)] lg:pb-0 lg:h-[275px]' : compactTherapists ? 'h-[275px]' : 'h-[313px]')
+        : largeThumbs ? 'pb-[min(173px,34.7%)] lg:pb-0 lg:h-[138px]' : compactTherapists ? 'h-[138px]' : 'h-[157px]'}
     >
       <TherapistMiniCardsRow therapists={therapists} salonId={salon.id} showAge={showAge} compact={compactTherapists} large={largeThumbs} moreImageUrl={moreImageUrl} twoRows={twoRows} />
     </NearViewport>
