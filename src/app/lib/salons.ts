@@ -27,6 +27,7 @@ export type Salon = {
   cardBoost:    boolean; // カード優先表示（バナー設置特典）。true で一覧の上側に来やすい。
   bumpedAt:     string | null; // 上位表示（bump）ボタンを最後に押した時刻。今朝6時以降なら先頭に出す。
   listingPlan:  'standard' | 'free'; // 掲載プラン。standard=本契約（既存の全店）／free=無料掲載枠（第368便）。
+  planTier:     'A' | 'B'; // ★ 第2129便: 有料掲載のプラン。A=セラピスト2段／B=1段で、一覧では必ず A の下（withBumpedFirst）。
   pointsMember: boolean; // ★ 第1456便: フクエスポイント加盟店（points_member が ON で CRM 契約中）。店舗カードのリボンに使う
   // ★ 第1718便: 店舗カードの予約ボタン行（ネット予約／電話をする／LINE予約）。店舗詳細の SalonActionButtons と同じ判定。
   phone:    string | null; // 電話番号（空は null＝電話ボタンを出さない）
@@ -47,6 +48,8 @@ const SALON_COLUMNS_WITH_POINTS = `${SALON_COLUMNS}, points_member, crm_until`;
 // ★ 第1718便: 店舗カードの予約ボタン行（電話・LINE・ネット予約）。店舗詳細（salon/[id]/page.tsx）が anon で読んでいる列と同じ。
 //   読めないときは WITH_POINTS に戻る＝ボタン行を出さないだけで一覧は落ちない。
 const SALON_COLUMNS_WITH_CTA = `${SALON_COLUMNS_WITH_POINTS}, phone, line_url, booking_enabled, booking_courses`;
+// ★ 第2129便: Aプラン／Bプラン（plan_tier）。読めないときは1つ前に戻る＝全店Aプラン扱い。
+const SALON_COLUMNS_WITH_TIER = `${SALON_COLUMNS_WITH_CTA}, plan_tier`;
 
 function mapSalonRow(row: Record<string, unknown>): Salon {
   return {
@@ -68,6 +71,7 @@ function mapSalonRow(row: Record<string, unknown>): Salon {
     cardBoost:    (row.card_boost as boolean) ?? false,
     bumpedAt:     (row.bumped_at as string | null) ?? null,
     listingPlan:  (row.listing_plan as 'standard' | 'free') ?? 'standard',
+    planTier:     row.plan_tier === 'B' ? 'B' : 'A',
     pointsMember: row.points_member === true && typeof row.crm_until === 'string' && row.crm_until.slice(0, 10) >= getCalendarDateJST(),
     phone:    typeof row.phone === 'string' && row.phone.trim() !== '' ? row.phone.trim() : null,
     lineUrl:  typeof row.line_url === 'string' && row.line_url.trim() !== '' && row.line_url.trim() !== '#' ? row.line_url.trim() : null,
@@ -103,7 +107,8 @@ export async function fetchSalons(
   };
   // card_boost 列を含めて取得。マイグレーション未適用の環境では列が無くクエリが失敗するため、
   // その場合は BASE 列（card_boost なし）で再取得してフォールバックする（サイトを落とさない）。
-  let res = await build(SALON_COLUMNS_WITH_CTA);
+  let res = await build(SALON_COLUMNS_WITH_TIER);
+  if (res.error) res = await build(SALON_COLUMNS_WITH_CTA);
   if (res.error) res = await build(SALON_COLUMNS_WITH_POINTS);
   if (res.error) res = await build(SALON_COLUMNS);
   if (res.error) res = await build(SALON_COLUMNS_BASE);
@@ -127,12 +132,17 @@ export function bumpBoundaryMs(nowMs: number = Date.now()): number {
  * bump 中の店（今朝6時以降に押した店）を「押した時刻の新しい順」で先頭に並べ替える。
  * 引数にはシャッフル済み配列を渡す想定（bump 対象外の店の並びはそのまま保つ・入力は破壊しない）。
  * 後から押した店が1位、前に押した店が2位…という本家型の並び。
+ * ★★ 第2129便（2026-12-17・カッキーさん）: 並べるのは【プランごと】。Aプランの全店のあとに、Bプランの全店。
+ *   Bプランの店が上位表示を押しても、Bプランの中で先頭になるだけ（押していないAプランの店より上には出ない）。
  */
 export function withBumpedFirst(salons: Salon[]): Salon[] {
   const boundary = bumpBoundaryMs();
   const isActive = (s: Salon) => !!s.bumpedAt && Date.parse(s.bumpedAt) >= boundary;
-  const bumped = salons.filter(isActive).sort((a, b) => Date.parse(b.bumpedAt!) - Date.parse(a.bumpedAt!));
-  return [...bumped, ...salons.filter((s) => !isActive(s))];
+  const rank = (group: Salon[]) => [
+    ...group.filter(isActive).sort((a, b) => Date.parse(b.bumpedAt!) - Date.parse(a.bumpedAt!)),
+    ...group.filter((s) => !isActive(s)),
+  ];
+  return [...rank(salons.filter((s) => s.planTier !== 'B')), ...rank(salons.filter((s) => s.planTier === 'B'))];
 }
 
 // ── 無料掲載枠（listing_plan='free'）─────────────────────────────

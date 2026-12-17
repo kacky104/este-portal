@@ -48,6 +48,7 @@ export type SalonForEdit = {
   jobs_enabled: boolean | null;
   booking_email: string | null;
   listing_plan: 'standard' | 'free' | null; // 掲載プラン（第368便）
+  plan_tier?: 'A' | 'B' | null; // 有料掲載のAプラン／Bプラン（第2129便）
   catchphrase: string | null; // 無料掲載枠のカード用の一言（第368便）
   official_url?: string | null; // 公式ホームページURL（第914便・/salons と店舗ページに出る）
   crm_until?: string | null; // フクエスCRM（有料）の利用期限 YYYY-MM-DD（2026-09-19）
@@ -91,6 +92,8 @@ export default function SalonEditModal({ salon, onClose, onSaved }: Props) {
   const [jobsEnabled,  setJobsEnabled]  = useState(salon.jobs_enabled ?? false);
   // 掲載プラン（第368便）。standard=本契約／free=無料掲載枠（簡易カード＋基本情報と口コミだけの詳細）。
   const [listingPlan,  setListingPlan]  = useState<'standard' | 'free'>(salon.listing_plan ?? 'standard');
+  // Aプラン／Bプラン（第2129便）。本契約（standard）の店だけに効く。
+  const [planTier,     setPlanTier]     = useState<'A' | 'B'>(salon.plan_tier === 'B' ? 'B' : 'A');
   // フクエスCRM（有料）の契約（2026-09-19）。空＝OFF。値が入っていれば ON（ON は 9999-12-31）。
   const [crmUntil, setCrmUntil] = useState<string>(salon.crm_until ? String(salon.crm_until).slice(0, 10) : '');
 
@@ -231,6 +234,7 @@ export default function SalonEditModal({ salon, onClose, onSaved }: Props) {
         jobs_enabled: jobsEnabled,
         booking_email: bookingEmail || null,
         listing_plan: listingPlan, // 掲載プラン（第368便）
+        plan_tier: planTier, // Aプラン／Bプラン（第2129便）
         crm_until: crmUntil || null, // フクエスCRM（有料）の利用期限（2026-09-19）
         catchphrase: form.catchphrase.trim(), // 無料掲載枠のカード用の一言（第368便）
         official_url: officialRaw || null, // 公式ホームページURL（第914便）
@@ -383,6 +387,18 @@ export default function SalonEditModal({ salon, onClose, onSaved }: Props) {
                 <option value="standard">本契約（standard）</option>
                 <option value="free">無料掲載枠（free）</option>
               </select>
+              {/* ★ 第2129便: 本契約のときだけ、Aプラン／Bプランを選ぶ */}
+              {listingPlan === 'standard' && (
+                <select
+                  aria-label="Aプラン・Bプラン"
+                  value={planTier}
+                  onChange={e => setPlanTier(e.target.value as 'A' | 'B')}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-pink-200"
+                >
+                  <option value="A">Aプラン（セラピスト2段）</option>
+                  <option value="B">Bプラン（1段・Aの下に表示）</option>
+                </select>
+              )}
             </div>
             {textField('一言（無料掲載枠のカード用・27文字まで）', 'catchphrase', '例: 博多駅チカ・当日予約OK')}
           </div>

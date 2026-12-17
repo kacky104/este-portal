@@ -80,10 +80,21 @@ type Salon = {
   is_hidden: boolean | null;
   booking_email: string | null;
   listing_plan: 'standard' | 'free' | null; // 掲載プラン（第368便）
+  plan_tier: 'A' | 'B' | null; // 有料掲載のAプラン／Bプラン（第2129便）
   catchphrase: string | null; // 無料掲載枠のカード用の一言（第368便）
   official_url: string | null; // 公式ホームページURL（第914便）
   crm_until: string | null; // フクエスCRM（有料）の利用期限（2026-09-19）
 };
+
+// ★ 第2129便: 掲載店舗一覧に出す、Aプラン／Bプランの札。
+function PlanTierBadge({ tier }: { tier: 'A' | 'B' | null }) {
+  const b = tier === 'B';
+  return (
+    <span className={`ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full border font-bold ${b ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`}>
+      {b ? 'B' : 'A'}
+    </span>
+  );
+}
 
 type AuthState = 'loading' | 'forbidden' | 'authorized';
 
@@ -221,7 +232,7 @@ export default function AdminDashboard() {
   const fetchSalons = useCallback(async () => {
     const { data, error } = await supabase
       .from('salons')
-      .select('id, name, area, area2, price, rating, owner_id, hours, phone, postal_code, address, access, closed_days, show_on_top, dispatch_type, jobs_enabled, is_hidden, booking_email, listing_plan, catchphrase, official_url, crm_until')
+      .select('id, name, area, area2, price, rating, owner_id, hours, phone, postal_code, address, access, closed_days, show_on_top, dispatch_type, jobs_enabled, is_hidden, booking_email, listing_plan, plan_tier, catchphrase, official_url, crm_until')
       .order('id', { ascending: true });
     if (error) {
       setFetchError('店舗データの取得に失敗しました');
@@ -829,6 +840,7 @@ export default function AdminDashboard() {
                       <p className="text-sm font-bold text-slate-800 break-all">
                         {salon.name ?? '—'}
                         {salon.listing_plan === 'free' && <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 font-bold">無料</span>}
+                        {salon.listing_plan !== 'free' && <PlanTierBadge tier={salon.plan_tier} />}
                         {salon.crm_until && <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold">セット</span>}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500">
@@ -888,6 +900,7 @@ export default function AdminDashboard() {
                         {salon.listing_plan === 'free' && (
                           <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 font-bold">無料</span>
                         )}
+                        {salon.listing_plan !== 'free' && <PlanTierBadge tier={salon.plan_tier} />}
                         {salon.crm_until && (
                           <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold">
                             セット

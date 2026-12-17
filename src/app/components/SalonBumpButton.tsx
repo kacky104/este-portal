@@ -43,6 +43,8 @@ export function SalonBumpButton({ salonId, operator = false }: { salonId: number
   const [used, setUsed] = useState(0);
   const [quota, setQuota] = useState(BUMP_QUOTA_BASE);
   const [bumpedAt, setBumpedAt] = useState<string | null>(null);
+  // ★ 第2129便: Bプランの店は、Bプランの中で先頭（Aプランより上には出ない）。説明文を変えるためだけに読む
+  const [planB, setPlanB] = useState(false);
   const [sending, setSending] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -122,6 +124,15 @@ export function SalonBumpButton({ salonId, operator = false }: { salonId: number
   useEffect(() => {
     load();
   }, [load]);
+
+  // ★ 第2129便: 回数の読みとは分ける（読めなくても、ボタンと残り回数は必ず出す）
+  useEffect(() => {
+    let alive = true;
+    sb.from('salons').select('plan_tier').eq('id', salonId).maybeSingle().then(({ data }) => {
+      if (alive) setPlanB((data?.plan_tier as string | null | undefined) === 'B');
+    });
+    return () => { alive = false; };
+  }, [salonId]);
 
   const remaining = Math.max(0, quota - used);
   // ★ 設定を触ったのに保存していない状態。★ ここを黙っていると「入れたつもり」が生まれる
@@ -241,7 +252,7 @@ export function SalonBumpButton({ salonId, operator = false }: { salonId: number
       {/* ★ 説明文はボタンの下（2026-09-06・カッキーさんの指示）。
           ★ 1文目だけ常に見せ、続きと注意書きは押して開く（既定は閉じる）。 */}
       <p className="text-xs text-slate-500 leading-relaxed text-center">
-        TOP・地域ページでお店が<span className="font-bold text-pink-600">先頭に表示</span>されます。
+        TOP・地域ページ{planB ? 'の「Bプランのお店」の中で、' : 'で'}お店が<span className="font-bold text-pink-600">先頭に表示</span>されます。
         {' '}
         <button
           type="button"
@@ -257,7 +268,8 @@ export function SalonBumpButton({ salonId, operator = false }: { salonId: number
       {detailOpen && (
         <div className="space-y-2">
           <ul className="text-[11px] text-slate-500 leading-relaxed list-disc pl-4 space-y-0.5">
-            <li>あとから他のお店が押すとその店が1位になり、あなたのお店は2位、3位…と順に下がります。</li>
+            {planB && <li>Aプランのお店の下に表示されます。</li>}
+            <li>あとから{planB ? '他のBプランの' : '他の'}お店が押すとその店が1位になり、あなたのお店は2位、3位…と順に下がります。</li>
             <li>回数は毎朝6時にリセットされます（1日40回）。</li>
             <li>上位表示の効果も翌朝6時に解除され、通常の表示順（6時間ごとにシャッフル）に戻ります。</li>
             <li>反映まで数分かかる場合があります。</li>

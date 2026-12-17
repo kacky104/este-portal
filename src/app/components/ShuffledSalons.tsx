@@ -139,8 +139,15 @@ function TherapistMiniCard({ therapist, index, showAge = false, compact = false,
 
 // ── Therapist mini cards row (hover auto-scroll / touch swipe) ──
 
+// ★ 第2129便（2026-12-17・カッキーさん）: Aプランの店はセラピストの横スクロールを【2段】にする（Bプランは今までの1段）。
+//   ・縦に詰めて並べる（1人目=左上・2人目=左下・3人目=次の列の上）＝今すぐ・出勤中の方が左に集まる。
+//   ・2段は最大19人＋「一覧を見る」＝ちょうど10列。1段は今までどおり最大10人＋「一覧を見る」。
+//   ・4人に満たない店は2段にしない（1〜2列だけになって右ががらんと空くため）。
+const TWO_ROW_MIN = 4;
+const TWO_ROW_MAX = 19;
+
 // ★ moreImageUrl（第218便）: 末尾「一覧を見る」タイルの画像。★ /admin「セラピスト共通画像設定」で運営が置く（出勤中・新人の横スクロールと同じ1枚）。
-function TherapistMiniCardsRow({ therapists, salonId, showAge = false, compact = false, large = false, moreImageUrl = null }: { therapists: TherapistThumb[]; salonId: number; showAge?: boolean; compact?: boolean; large?: boolean; moreImageUrl?: string | null }) {
+function TherapistMiniCardsRow({ therapists, salonId, showAge = false, compact = false, large = false, moreImageUrl = null, twoRows = false }: { twoRows?: boolean; therapists: TherapistThumb[]; salonId: number; showAge?: boolean; compact?: boolean; large?: boolean; moreImageUrl?: string | null }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const rafRef    = useRef<number | null>(null);
 
@@ -162,12 +169,12 @@ function TherapistMiniCardsRow({ therapists, salonId, showAge = false, compact =
     }
   };
 
-  const displayed = therapists.slice(0, 10);
+  const displayed = therapists.slice(0, twoRows ? TWO_ROW_MAX : 10);
 
   return (
     <div
       ref={scrollRef}
-      className="flex gap-[3px] overflow-x-auto pb-1"
+      className={`${twoRows ? 'grid grid-rows-2 grid-flow-col auto-cols-max justify-start' : 'flex'} gap-[3px] overflow-x-auto pb-1`}
       style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' } as React.CSSProperties}
       onMouseEnter={startScroll}
       onMouseLeave={stopScroll}
@@ -357,7 +364,7 @@ function AutoFitAreaBadges({ labels, dispatchOnly }: { labels: string[]; dispatc
 
 // ── Salon card ────────────────────────────────────────────────
 
-export function SalonCard({ salon, therapists, showAge = false, areaNextToDuty = false, ratingAtBottom = false, compactTherapists = false, showSaveButton = false, wideDesktop = false, nameBanner = false, bleedTherapists = false, largeThumbs = false, moreImageUrl = null, tabCounts }: { salon: Salon; therapists: TherapistThumb[]; showAge?: boolean; areaNextToDuty?: boolean; ratingAtBottom?: boolean; compactTherapists?: boolean; showSaveButton?: boolean; wideDesktop?: boolean; nameBanner?: boolean; bleedTherapists?: boolean; largeThumbs?: boolean; moreImageUrl?: string | null; tabCounts?: SalonCardTabCount }) {
+export function SalonCard({ salon, therapists, showAge = false, areaNextToDuty = false, ratingAtBottom = false, compactTherapists = false, showSaveButton = false, wideDesktop = false, nameBanner = false, bleedTherapists = false, largeThumbs = false, moreImageUrl = null, tabCounts, planRows = false }: { /** ★ 第2129便: true の画面（TOP・地域ページ）だけ、Aプランの店のセラピストを2段にする */ planRows?: boolean; salon: Salon; therapists: TherapistThumb[]; showAge?: boolean; areaNextToDuty?: boolean; ratingAtBottom?: boolean; compactTherapists?: boolean; showSaveButton?: boolean; wideDesktop?: boolean; nameBanner?: boolean; bleedTherapists?: boolean; largeThumbs?: boolean; moreImageUrl?: string | null; tabCounts?: SalonCardTabCount }) {
   const router = useRouter();
   const onDutyCount = therapists.filter(t => t.onDuty).length;
 
@@ -442,12 +449,15 @@ export function SalonCard({ salon, therapists, showAge = false, areaNextToDuty =
   // ★ 第1534便: サムネ列は「画面に近づいてから」描く（NearViewport）。トップでは店舗カードが全部ファーストビューの下にあり、
   //   取得が終わった瞬間に全カードぶん（約1,600要素・画像176枚）を1回で描いていた＝PageSpeed の TBT が 0.1〜2.7秒と大きく揺れる元。
   //   描くまでは同じ高さの空枠を置くので、描いたときに下が動かない。データ（therapists）・件数・タブは今までどおり。
+  const twoRows = planRows && salon.planTier === 'A' && therapists.length >= TWO_ROW_MIN;
   const therapistThumbs = therapists.length > 0 ? (
     <NearViewport
       className={`${compactTherapists ? 'mb-2' : 'mb-4'}${bleedTherapists ? ' -mx-3 lg:mx-0' : ''}`}
-      placeholderClassName={largeThumbs ? 'h-[173px] lg:h-[138px]' : compactTherapists ? 'h-[138px]' : 'h-[157px]'}
+      placeholderClassName={twoRows
+        ? (largeThumbs ? 'h-[345px] lg:h-[275px]' : compactTherapists ? 'h-[275px]' : 'h-[313px]')
+        : largeThumbs ? 'h-[173px] lg:h-[138px]' : compactTherapists ? 'h-[138px]' : 'h-[157px]'}
     >
-      <TherapistMiniCardsRow therapists={therapists} salonId={salon.id} showAge={showAge} compact={compactTherapists} large={largeThumbs} moreImageUrl={moreImageUrl} />
+      <TherapistMiniCardsRow therapists={therapists} salonId={salon.id} showAge={showAge} compact={compactTherapists} large={largeThumbs} moreImageUrl={moreImageUrl} twoRows={twoRows} />
     </NearViewport>
   ) : null;
 
@@ -845,6 +855,7 @@ export function ShuffledSalons({ salons, areas, showAge = false, areaNextToDuty 
       bleedTherapists={bleedTherapists}
       largeThumbs={largeThumbs}
       moreImageUrl={moreImageUrl}
+      planRows
       // ★ 第1126便: 数を渡した画面（TOP）だけタブを出す。数が無い店は 0 件（薄く出る）
       tabCounts={cardTabCounts ? (cardTabCounts[salon.id] ?? { diary: 0, coupon: 0 }) : undefined}
     />
