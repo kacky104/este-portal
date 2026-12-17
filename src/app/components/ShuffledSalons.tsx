@@ -128,8 +128,8 @@ function TherapistMiniCard({ therapist, index, showAge = false, compact = false,
         {showAge && isNewFaceActive(therapist.isNewFace, therapist.newFaceSince) && (
           <div className="mb-0.5"><NewBadge /></div>
         )}
-        {/* ★ 第2131便（カッキーさん）: 名前が長く出るように、年齢は半角カッコ・すき間なし（!showAge のときは NEW との間に 4px） */}
-        <div className={`flex items-center min-w-0 ${showAge ? '' : 'gap-1'}`}>
+        {/* ★ 第2131便（カッキーさん）: 名前が長く出るように、年齢は半角カッコ・すき間は 1px（第2132便。2px にすると 390px 幅で名前が5→4文字に減る）（!showAge のときは NEW との間に 4px） */}
+        <div className={`flex items-center min-w-0 ${showAge ? 'gap-px' : 'gap-1'}`}>
           <p className="font-bold text-[11px] leading-tight drop-shadow line-clamp-1 min-w-0">{therapist.name}</p>
           {showAge && therapist.age && (
             <span className="font-bold text-[11px] leading-tight drop-shadow flex-shrink-0">({therapist.age})</span>
