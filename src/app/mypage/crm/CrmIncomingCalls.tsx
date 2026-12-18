@@ -2,7 +2,7 @@
 
 // フクエスCRM 着信ポップ（CTI・第1686便・2026-10-28）。設計メモ_2026-10-28_CTI着信ポップ_D方式.md §4
 // ★ CrmShell に1つだけ置く → どのタブを開いていても右上にポップが出る（カッキーさん決定①）。
-// ★ 3 秒ごとに getCrmIncomingCalls（軽い読み）。端末もテスト着信も無い店は最初の1回で enabled: false → それ以上聞かない。
+// ★ 3 秒ごとに getCrmIncomingCalls（軽い読み・/api/crm/incoming 経由）。端末もテスト着信も無い店は最初の1回で enabled: false → それ以上聞かない。
 // ★ ポップの中身は lookupCtiCaller（受付フォームと同じ台帳・グループ共有の判定）。
 // ★ 「見た」は【このブラウザだけ】（localStorage の lastId）。複数の画面を開いていれば全部に出る（受付2人でも OK）。
 // ★ 音は既定で鳴らす（決定②）。ブラウザは画面を一度触るまで音を出せないので、最初の操作で音の仕組みを起こす（unlockAlarmAudio）。
@@ -12,12 +12,12 @@
 //   「小さくする」で今までの右上のカードにたたむ（カードの「詳細」でまた開く）。
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getCrmIncomingCalls, lookupCtiCaller, type CrmIncomingCall, type CtiCallerInfo } from '@/app/actions/crmCti';
+import type { CrmIncomingCall, CtiCallerInfo, getCrmIncomingCalls, lookupCtiCaller } from '@/app/actions/crmCti';
 import { CRM_CATEGORY_CLASS, CRM_CATEGORY_LABEL } from '@/app/lib/crm/types';
 import { alarmAudioReady, playAlarmOnce, resumeAlarmAudio, unlockAlarmAudio, vibrateAlarm } from '@/app/lib/crm/alarmSound';
 import { ctiPrefs, ctiLastId, setCtiLastId } from '@/app/lib/crm/ctiPrefs';
 import { crmGroupBadge } from '@/lib/crmGroup';
-import { safeAction, useCrmLinks } from './CrmBase';
+import { useCrmLinks } from './CrmBase';
 import { createClient } from '@/app/lib/supabase/client';
 import { CtiCallPanel, fmtTel, withQuery } from './CtiCallPanel';
 
@@ -29,6 +29,12 @@ const POLL_MS = 3_000;
 //   ・印を読めないとき（SQL の前・通信の失敗）は、その回は今までどおり Server Action で聞く（遅れない）
 //   ・印が動かなくても、SERVER_EVERY 回に1回（約60秒ごと）は Server Action で確かめる（印の付け忘れ・トリガーが無いときの保険）
 //   ・端末の無い店（60秒ごと）も、印が動いていなければ聞かない。IDLE_SERVER_EVERY 回に1回（約10分ごと）だけ確かめる
+// ★★ 第2135便（2026-12-19・オイルクエスト様の「1日経つとポップが出ない」の点検で見つけた弱点）:
+//   Server Action を直接呼ばず /api/crm/incoming に聞く（理由は route.ts）。開いたままデプロイをまたいでも止まらない。
+//   読めない状態が続いたら、上に赤い帯を出す（前は何も出さずに止まっていた）。
+const FAIL_WARN = 5;             // 続けて何回読めなかったら帯を出すか（約15秒。一瞬の圏外では出さない）
+const FAIL_RETRY_MS = 10_000;    // 帯を出したあとの聞き直しの間隔
+const ASK_TIMEOUT_MS = 15_000;   // 返事が来ないまま見張りが止まらないように
 const SERVER_EVERY = 20;
 const IDLE_SERVER_EVERY = 10;
 const IDLE_MS = 60_000; // 端末もテスト着信も無い店：1 分ごとに「まだ無いか」だけ軽く聞く（★ 第1686便の直し：前は止めっぱなしで、テスト着信を入れても画面更新まで出なかった）
@@ -46,6 +52,22 @@ type Card = {
   info: CtiCallerInfo | null | 'loading' | 'failed';
 };
 
+type Fail = { ok: false; error: string };
+async function ask<T>(body: Record<string, unknown>): Promise<T | Fail> {
+  try {
+    const res = await fetch('/api/crm/incoming', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(ASK_TIMEOUT_MS),
+    });
+    return await res.json() as T | Fail;
+  } catch {
+    return { ok: false, error: '通信できませんでした' };
+  }
+}
+const askCalls = (salonId: number, after: number | null) => ask<Awaited<ReturnType<typeof getCrmIncomingCalls>>>({ salonId, after });
+const askCaller = (salonId: number, phone: string) => ask<Awaited<ReturnType<typeof lookupCtiCaller>>>({ salonId, phone });
+
 function hhmm(iso: string): string {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -55,6 +77,7 @@ export function CrmIncomingCalls({ salonId, adminSalonQuery }: { salonId: number
   const [cards, setCards] = useState<Card[]>([]);
   const [openKey, setOpenKey] = useState<string | null>(null); // ★ 第1994便: 大きな窓で開いているカード
   const [now, setNow] = useState(() => Date.now()); // 「◯分前」「薄くなる」の再描画（15 秒ごと・着信のたび）
+  const [watchErr, setWatchErr] = useState(''); // ★ 第2135便: 着信を確かめられない状態が続いているとき
   const lastIdRef = useRef<number | null>(null);
   const enabledRef = useRef<boolean>(true);
   const cardsRef = useRef<Card[]>([]);
@@ -114,7 +137,7 @@ export function CrmIncomingCalls({ salonId, adminSalonQuery }: { salonId: number
       document.addEventListener('visibilitychange', back);
     }
     for (const t of toLookup) {
-      safeAction(lookupCtiCaller(salonId, t.phone)).then((r) => {
+      askCaller(salonId, t.phone).then((r) => {
         setCards((cur) => cur.map((x) => (x.key === t.key ? { ...x, info: r.ok ? r : 'failed' } : x)));
       });
     }
@@ -128,10 +151,11 @@ export function CrmIncomingCalls({ salonId, adminSalonQuery }: { salonId: number
     let sinceServer = 0;                 // 最後に Server Action で聞いてから、印だけで済ませた回数
     let idleMark: number | null = null;  // 端末の無い店で、最後に見た印の番号
     let first = true;
+    let fails = 0;                       // 続けて読めなかった回数
     /** 店ごとの印（最後の着信の番号）。読めなければ null */
     const readMark = async (): Promise<number | null> => {
       try {
-        const { data, error } = await createClient().from('crm_cti_marks').select('last_call_id').eq('salon_id', salonId).maybeSingle();
+        const { data, error } = await createClient().from('crm_cti_marks').select('last_call_id').eq('salon_id', salonId).abortSignal(AbortSignal.timeout(ASK_TIMEOUT_MS)).maybeSingle();
         if (error) return null;
         return data ? Number(data.last_call_id) || 0 : 0;
       } catch { return null; }
@@ -156,9 +180,11 @@ export function CrmIncomingCalls({ salonId, adminSalonQuery }: { salonId: number
         }
         first = false;
         sinceServer = 0;
-        const r = await safeAction(getCrmIncomingCalls(salonId, lastIdRef.current));
+        const r = await askCalls(salonId, lastIdRef.current);
         if (!alive) return;
         if (r.ok) {
+          fails = 0;
+          setWatchErr('');
           if (!r.enabled) { enabledRef.current = false; return; }
           enabledRef.current = true;
           // 開いた直後: このブラウザで最後に見た id より後だけを「新しい」とみなす
@@ -170,10 +196,15 @@ export function CrmIncomingCalls({ salonId, adminSalonQuery }: { salonId: number
           arrive(calls);
           if (r.latestId != null) { lastIdRef.current = r.latestId; setCtiLastId(salonId, r.latestId); }
         }
-        // 読めなかったときは次の周でもう一度（画面には出さない）
+        // 読めなかったときは、次の周で印を見ずにもう一度聞く。続いたら帯を出す（着信を使っていない店には出さない）
+        if (!r.ok) {
+          first = true;
+          fails += 1;
+          if (fails >= FAIL_WARN && enabledRef.current) setWatchErr(r.error || '読み込めませんでした');
+        }
       } finally {
         busy = false;
-        if (alive) timer = setTimeout(() => { void poll(); }, enabledRef.current ? POLL_MS : IDLE_MS);
+        if (alive) timer = setTimeout(() => { void poll(); }, !enabledRef.current ? IDLE_MS : fails >= FAIL_WARN ? FAIL_RETRY_MS : POLL_MS);
       }
     };
     // ★ テスト着信のボタン（設定タブ）→ 待たずにすぐ聞く
@@ -189,7 +220,15 @@ export function CrmIncomingCalls({ salonId, adminSalonQuery }: { salonId: number
     return () => clearInterval(t);
   }, [cards.length]);
 
-  if (cards.length === 0) return null;
+  const warnBar = watchErr ? (
+    <div role="alert" className="fixed inset-x-2 bottom-3 z-[70] mx-auto flex max-w-[560px] items-center gap-3 border-2 border-rose-600 bg-rose-50 px-3 py-2 shadow-xl">
+      <p className="min-w-0 flex-1 text-[13px] font-bold leading-relaxed text-rose-800">
+        着信ポップが止まっています（{watchErr}）。入力中のものを保存してから「画面を更新」を押してください。
+      </p>
+      <button type="button" onClick={() => window.location.reload()} className="shrink-0 bg-rose-600 px-3 py-2 text-[13px] font-bold text-white">画面を更新</button>
+    </div>
+  ) : null;
+  if (cards.length === 0) return warnBar;
   const q = adminSalonQuery ? Object.fromEntries(new URLSearchParams(adminSalonQuery)) : {};
   const opened = openKey ? cards.find((x) => x.key === openKey) ?? null : null;
   const closeCard = (key: string) => { setCards((cur) => cur.filter((x) => x.key !== key)); setOpenKey((k) => (k === key ? null : k)); };
@@ -197,6 +236,7 @@ export function CrmIncomingCalls({ salonId, adminSalonQuery }: { salonId: number
 
   return (
     <>
+    {warnBar}
     {opened && (
       <CtiCallPanel
         call={{ ...opened.call, count: opened.count }}
