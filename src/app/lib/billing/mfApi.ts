@@ -1,7 +1,7 @@
 // マネーフォワード クラウド会計 API（第1435便・2026-10-13・カッキーさん）。★ サーバー専用・読むだけ。
 //   ・APIキー（Vercel の MF_API_KEY・オーナーが発行・利用可能サービス＝クラウド会計のみ）→ POST /auth/exchange で JWT（1時間）
 //   ・会計 API は https://api-accounting.moneyforward.com/api/v3 。APIキー認証では office_code（事業者番号）が必須
-//   ・事業者番号は MF_OFFICE_CODE（無ければ うさぎのひとやすみ合同会社 5486-7297）
+//   ・事業者番号は MF_OFFICE_CODE（無ければ ツナッチ合同会社 5486-7297）
 //   ・★ このファイルからは GET しかしない（仕訳の登録・削除はしない）
 
 const EXCHANGE_URL = 'https://api.biz.moneyforward.com/auth/exchange';

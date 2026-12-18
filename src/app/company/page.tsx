@@ -5,6 +5,7 @@ import { SiteFooter } from '@/app/components/SiteFooter';
 // 運営会社（2026-10-23・Twilio の事業者審査で「会社名とサイトの関連付け」を示すためのページ）。
 // サイト内からはリンクしない・noindex・sitemap に入れない。審査が通った後も消さずに置いておく
 // （承認後の見直しで会社名が見つからないと番号停止のおそれがあるため）。
+// ★ 第2134便（2026-12-18）: 社名変更（12/15）。Twilio の登録が新しい社名になるまで、旧社名も並べて出す（済んだら旧社名を外す）。
 export const metadata: Metadata = {
   title: '運営会社｜フクエス',
   robots: { index: false, follow: false },
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 const ROWS: { label: string; value: React.ReactNode }[] = [
-  { label: '会社名', value: 'うさぎのひとやすみ合同会社' },
+  { label: '会社名', value: 'ツナッチ合同会社（旧：うさぎのひとやすみ合同会社）' },
   { label: '法人番号', value: '8290003017410' },
   { label: '運営サイト', value: 'フクエス（https://fukues.com）／フクエスワーク（https://fukues.com/jobs）／fukuX（https://fukues.com/x）' },
   {
@@ -49,7 +50,7 @@ export default function CompanyPage() {
           </table>
         </div>
         <p className="mt-6 text-xs text-slate-500 leading-relaxed">
-          Operated by うさぎのひとやすみ合同会社 (Corporate Number: 8290003017410). Contact: info@fukues.com
+          Operated by ツナッチ合同会社 (formerly うさぎのひとやすみ合同会社; Corporate Number: 8290003017410). Contact: info@fukues.com
         </p>
       </main>
 
