@@ -8,7 +8,7 @@ import { useConecfActing } from '../ConecfSession';
 import { useConecfHref } from '../ConecfBase';
 import { useToast } from '@/app/components/useToast';
 import { getConecfBump, getEsutamaAppealRows, type ConecfBumpSlot, type EsutamaAppealRowSlot } from '@/app/actions/conecfBump';
-import { ESUTAMA_APPEAL_ROW_SLUG, esutamaAppealRowLabel, type EsutamaAppealRowKey } from '@/lib/esutamaAppealRows';
+import { ESUTAMA_APPEAL_ALL_SLUG, ESUTAMA_APPEAL_ROW_SLUG, esutamaAppealRowLabel, type EsutamaAppealRowKey } from '@/lib/esutamaAppealRows';
 import { CARD, SITES, BumpRow, ShineStyle, FukuesBumpRow, type SiteTheme } from './BumpParts';
 
 // コネックエフ「上位表示設定」（第1305便で駅ちかを作り、第1306便でフクエスも同じ画面に入れた・2026-10-08・カッキーさん）。
@@ -86,6 +86,21 @@ function SiteSection({ site, heading, enabled }: { site: SiteTheme; heading: str
           {data.slots.length > 0 && (appealRows
             ? (
               <ul className="space-y-2">
+                {/* ★ 第2137便（オイルクエスト様のご要望）: 3つを同じ設定にする入口。残りは3つのうち少ないもの・最後はいちばん新しいもの */}
+                {appealRows.length > 1 && (() => {
+                  const ok = appealRows.every((r) => r.hasCredential && !r.linkOff);
+                  const all = appealRows.every((r) => r.enabled);
+                  const rems = appealRows.map((r) => (r.countStale ? (r.quota ?? 10) : r.remaining));
+                  return (
+                    <li>
+                      <BumpRow href={href(`/bump/esutama/${ESUTAMA_APPEAL_ALL_SLUG}`)} theme={ROW_THEME.esutama}
+                        name={<>集客アピール<span className={`ml-1.5 ${all && ok ? '' : 'text-slate-500'}`}>3つまとめて</span></>}
+                        lit={all && ok} remaining={rems.some((x) => x === null) ? null : Math.min(...(rems as number[]))} quota={appealRows[0].quota}
+                        enabled={all} lastAt={appealRows.map((r) => r.lastAt).filter((x): x is string => !!x).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null}
+                        note={ok ? undefined : 'ID・PW 未登録'} />
+                    </li>
+                  );
+                })()}
                 {appealRows.map((r) => {
                   const ok = r.hasCredential && !r.linkOff;
                   const rem = r.countStale ? (r.quota ?? 10) : r.remaining;

@@ -9,10 +9,10 @@ import { useLoadOnMount } from '../../../conecfClientUtil';
 import { ConecfShell } from '../../../ConecfShell';
 import { useConecfHref } from '../../../ConecfBase';
 import { useToast } from '@/app/components/useToast';
-import { getConecfBump, getEsutamaAppealRows, saveEsutamaAppealRow, runEsutamaAppealRowNow, saveEsutamaAppealWeekTimes, type ConecfBumpSlot, type EsutamaAppealRowSlot } from '@/app/actions/conecfBump';
+import { getConecfBump, getEsutamaAppealRows, saveEsutamaAppealRow, runEsutamaAppealRowNow, saveEsutamaAppealAll, stopEsutamaAppealAll, saveEsutamaAppealWeekTimes, type ConecfBumpSlot, type EsutamaAppealRowSlot } from '@/app/actions/conecfBump';
 import { APPEAL_WEEK_KEYS, APPEAL_WEEK_LABEL, APPEAL_WEEK_TIMES_MAX, appealBusinessWeekKey, type AppealWeekKey, type AppealWeekTimes } from '@/lib/esutamaAppealWeek';
-import { esutamaAppealRowFromSlug, esutamaAppealRowLabel, ESUTAMA_APPEAL_INTERVAL_CHOICES } from '@/lib/esutamaAppealRows';
-import { ScheduleEditor } from '../../ScheduleEditor';
+import { ESUTAMA_APPEAL_ALL_SLUG, esutamaAppealRowFromSlug, esutamaAppealRowLabel, ESUTAMA_APPEAL_INTERVAL_CHOICES } from '@/lib/esutamaAppealRows';
+import { ScheduleEditor, type ScheduleSaveInput } from '../../ScheduleEditor';
 import { SITES, SlotCard } from '../../BumpParts';
 import { conecfConfirm } from '@/app/conecf/ConecfConfirm';
 import { parseBumpTimesText } from '@/lib/ekichikaBump';
@@ -84,15 +84,77 @@ function RowBody({ rowKey, enabled, onToast }: { rowKey: string; enabled: boolea
   );
 }
 
+// ★★ 第2137便（2026-12-19・オイルクエスト様のご要望）: 3つまとめて（/bump/esutama/all）。店舗情報・クーポン情報・お店体験談に同じ設定を入れる。
+//   画面に出すのは店舗情報の設定。3つがそろっていないときは、その旨と「保存で置き換わる」確認を出す
+function AllBody({ enabled, onToast }: { enabled: boolean; onToast: (m: string) => void }) {
+  const href = useConecfHref();
+  const [rows, setRows] = useState<EsutamaAppealRowSlot[] | undefined>(undefined);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    const res = await getEsutamaAppealRows();
+    if (!res.ok) { setError(res.error); return; }
+    if (!res.data.ready || res.data.rows.length === 0) { setError('準備中です（運営事務局までご連絡ください）'); return; }
+    setRows(res.data.rows); setError('');
+  }, []);
+  useLoadOnMount(load);
+  if (error) return <div className="bg-white border border-slate-200 p-5 text-[16px] text-slate-500">読み込めませんでした（{error}）<Link href={href('/bump')} className="ml-2 underline">一覧へ</Link></div>;
+  if (rows === undefined) return <div className="bg-white border border-slate-200 p-5 text-[16px] text-slate-400">読み込み中…</div>;
+  const base = rows[0];
+  const names = rows.map((x) => esutamaAppealRowLabel(x.rowKey)).join('・');
+  const sig = (x: EsutamaAppealRowSlot) => (x.times ? 't' + x.times.join(',') : [x.startMin, x.endMin, x.intervalMin].join(':'));
+  const diff = rows.filter((x) => sig(x) !== sig(base));
+  const weekDiff = rows.some((x) => !sameWeek(x.weekTimes ?? {}, base.weekTimes ?? {}));
+  const allOn = rows.every((x) => x.enabled);
+  const someOn = rows.some((x) => x.enabled);
+  const rems = rows.map((x) => (x.countStale ? (x.quota ?? 10) : x.remaining));
+  const s: ConecfBumpSlot = {
+    ...base, enabled: allOn, hasCredential: rows.every((x) => x.hasCredential), linkOff: rows.some((x) => x.linkOff),
+    remaining: rems.some((x) => x === null) ? null : Math.min(...(rems as number[])), countStale: false,
+    lastAt: rows.map((x) => x.lastAt).filter((x): x is string => !!x).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null,
+  };
+  const save = async (i: ScheduleSaveInput) => {
+    // ★ 「止める」は、それぞれの時刻・時間帯を残したまま止めるだけ（店舗情報の設定で上書きしない）
+    if (allOn && !i.enabled) return stopEsutamaAppealAll();
+    if (diff.length > 0 && !(await conecfConfirm(`今は3つの設定が同じではありません。${names}のすべてが、この画面の設定に置き換わります。よろしいですか？`, { ok: '置き換える' }))) return { ok: false as const, error: '保存していません' };
+    return saveEsutamaAppealAll({ enabled: i.enabled ? true : null, startMin: i.startMin, endMin: i.endMin, intervalMin: i.intervalMin, times: i.times ?? [] });
+  };
+  const hasWeek = rows.some((x) => weekDays(x.weekTimes ?? {}) > 0);
+  const todayKey = appealBusinessWeekKey(new Date());
+  const todayN = base.weekTimes?.[todayKey]?.length ?? 0;
+  const activeOverride = !hasWeek ? undefined : {
+    label: weekDiff ? '曜日ごとの時刻指定・3つの時刻は別々'
+      : todayN > 0 ? `曜日ごとの時刻指定・今日は${APPEAL_WEEK_LABEL[todayKey]}曜の${todayN}回` : `今日（${APPEAL_WEEK_LABEL[todayKey]}曜）は曜日ごとの時刻なし`,
+    note: '「曜日ごとの時刻指定」に時刻が入っている曜日は、そちらで押します（このタブの設定は使いません）。',
+  };
+  return (
+    <div className="space-y-3">
+      <p className="border border-violet-200 bg-violet-50 px-4 py-3 text-[16px] font-bold text-slate-700 leading-relaxed">
+        ここで保存すると、{names}の3つが同じ設定になります。
+        {(diff.length > 0 || weekDiff) && <span className="block text-[15px] text-amber-800">今は3つの設定が同じではありません。下に出ているのは{esutamaAppealRowLabel(base.rowKey)}の設定です。</span>}
+        {someOn && !allOn && <span className="block text-[15px] text-amber-800">今、自動更新中なのは{rows.filter((x) => x.enabled).map((x) => esutamaAppealRowLabel(x.rowKey)).join('・')}だけです。</span>}
+      </p>
+      <ScheduleEditor activeOverride={activeOverride} key={rows.map((x) => [x.enabled, sig(x)].join('|')).join('/')}
+        s={s} enabled={enabled} onToast={onToast} onSaved={load}
+        name={names} siteName="エステ魂" defaultQuota={10} choices={ESUTAMA_APPEAL_INTERVAL_CHOICES}
+        heading={<>エステ魂　<span className="text-violet-600">集客アピール（3つまとめて）</span></>}
+        save={save} run={() => runEsutamaAppealRowNow({ row: base.rowKey, rows: rows.map((x) => x.rowKey) })} what="アピール"
+        extraTab={base.weekTimes ? {
+          label: '曜日ごとの時刻指定',
+          content: <WeekTimesEditor all rowKey={base.rowKey} week={base.weekTimes} allRows={rows} enabled={enabled} onToast={onToast} onSaved={load} />,
+        } : undefined} />
+    </div>
+  );
+}
+
 // ★ 第2048便（2026-11-28・オイルクエスト様のご要望）: 曜日ごとの時刻指定（月〜日それぞれ10個まで・朝6時はじまりの1日）
 // ★ 第2050便: 入力を「時刻指定更新」と同じ形に（1行に1つの時刻・×で消す・＋時刻を足す）。説明文をタブの位置に合わせる
 // ★ 第2136便（2026-12-19・オイルクエスト様「3つを10個、7日間設定が大変だった」）:
-//   ① 保存する項目を選べる（店舗情報・クーポン情報・お店体験談を3つまとめて）② いまの曜日の時刻を、ほかの曜日へコピー ③ 時刻をまとめて貼り付け
+//   ① 3つまとめて保存（第2137便で、一覧の「3つまとめて」の画面＝all のときだけにした。行ごとの画面はその行だけ）② いまの曜日の時刻を、ほかの曜日へコピー ③ 時刻をまとめて貼り付け
 const sameWeek = (a: AppealWeekTimes, b: AppealWeekTimes) => APPEAL_WEEK_KEYS.every((k) => (a[k] ?? []).join(',') === (b[k] ?? []).join(','));
 const weekDays = (w: AppealWeekTimes) => APPEAL_WEEK_KEYS.filter((k) => (w[k]?.length ?? 0) > 0).length;
 
-function WeekTimesEditor({ rowKey, week, allRows, enabled, onToast, onSaved }: {
-  rowKey: string; week: AppealWeekTimes; allRows: EsutamaAppealRowSlot[]; enabled: boolean; onToast: (m: string) => void; onSaved: () => void;
+function WeekTimesEditor({ rowKey, week, allRows, all = false, enabled, onToast, onSaved }: {
+  rowKey: string; week: AppealWeekTimes; allRows: EsutamaAppealRowSlot[]; all?: boolean; enabled: boolean; onToast: (m: string) => void; onSaved: () => void;
 }) {
   // ★ 第2051便（カッキーさん）: はじめは「月」。「今日」の印と、今日の曜日へ合わせるのはやめた（保存のあとも開いている曜日のまま）
   const [tab, setTab] = useState<AppealWeekKey>('mon');
@@ -100,8 +162,7 @@ function WeekTimesEditor({ rowKey, week, allRows, enabled, onToast, onSaved }: {
   const [rows, setRows] = useState<Record<AppealWeekKey, string[]>>(() => Object.fromEntries(APPEAL_WEEK_KEYS.map((k) => [k, (week[k] ?? []).map(pad)])) as Record<AppealWeekKey, string[]>);
   const [busy, setBusy] = useState(false);
   const others = allRows.filter((x) => x.rowKey !== rowKey && x.weekTimes);
-  // ★ はじめの印: いま開いている項目＋同じ時刻が入っている項目（前に3つまとめて保存していれば、次も3つに印が付く）
-  const [targets, setTargets] = useState<string[]>(() => [rowKey, ...others.filter((x) => weekDays(week) > 0 && sameWeek(x.weekTimes!, week)).map((x) => x.rowKey)]);
+  const targets = all ? [rowKey, ...others.map((x) => x.rowKey)] : [rowKey];
   const [paste, setPaste] = useState('');
   const count = (k: AppealWeekKey) => rows[k].filter((v) => v.trim() !== '').length;
   const cur = rows[tab];
@@ -196,29 +257,8 @@ function WeekTimesEditor({ rowKey, week, allRows, enabled, onToast, onSaved }: {
         </div>
       </div>
 
-      {/* ① 3つまとめて保存 */}
-      {others.length > 0 && (
-        <div className="border border-emerald-200 bg-emerald-50 p-3 space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-[16px] font-bold text-slate-700">この時刻を保存する項目</p>
-            {targets.length < others.length + 1 && (
-              <button type="button" disabled={!enabled} onClick={() => setTargets(allRows.filter((x) => x.weekTimes).map((x) => x.rowKey))}
-                className="px-3 py-1 text-[15px] font-bold text-emerald-800 border border-emerald-400 bg-white hover:bg-emerald-100 disabled:opacity-40">{others.length + 1}つとも選ぶ</button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {allRows.filter((x) => x.weekTimes).map((x) => (
-              <label key={x.rowKey} className="inline-flex items-center gap-2 text-[16px] font-bold text-slate-700 cursor-pointer">
-                <input type="checkbox" className="h-5 w-5 accent-emerald-700" checked={targets.includes(x.rowKey)} disabled={!enabled || x.rowKey === rowKey}
-                  onChange={(e) => setTargets((p) => (e.target.checked ? [...p, x.rowKey] : p.filter((k) => k !== x.rowKey)))} />
-                {esutamaAppealRowLabel(x.rowKey)}
-              </label>
-            ))}
-          </div>
-          {stopped.length > 0 && (
-            <p className="text-[14px] font-bold text-amber-800">{stopped.map((x) => esutamaAppealRowLabel(x.rowKey)).join('・')}は自動更新が止まっています。時刻を保存しても、その項目の画面で自動更新を始めるまで押しません。</p>
-          )}
-        </div>
+      {stopped.length > 0 && (
+        <p className="border border-amber-300 bg-amber-50 px-3 py-2 text-[14px] font-bold text-amber-800">{stopped.map((x) => esutamaAppealRowLabel(x.rowKey)).join('・')}は自動更新が止まっています。時刻を保存しても、自動更新を始めるまで押しません。</p>
       )}
       <div className="flex items-center gap-3 flex-wrap border-t border-slate-100 pt-3">
         <button type="button" onClick={() => void save()} disabled={busy || !enabled}
@@ -236,7 +276,7 @@ export default function ConecfEsutamaBumpSlotPage() {
   const { toast, showToast } = useToast();
   return (
     <ConecfShell current="bump" title="エステ魂の集客ワンクリックアピール" toast={toast}>
-      {(a) => rowKey ? <RowBody rowKey={rowKey} enabled={!!a.enabledAt} onToast={showToast} /> : (Number.isInteger(slotNo) && slotNo >= 1
+      {(a) => String(params?.slot ?? '') === ESUTAMA_APPEAL_ALL_SLUG ? <AllBody enabled={!!a.enabledAt} onToast={showToast} /> : rowKey ? <RowBody rowKey={rowKey} enabled={!!a.enabledAt} onToast={showToast} /> : (Number.isInteger(slotNo) && slotNo >= 1
         ? <Body slotNo={slotNo} enabled={!!a.enabledAt} onToast={showToast} />
         : <div className="bg-white border border-slate-200 p-5 text-[14px] text-slate-500">枠の指定が正しくありません。</div>)}
     </ConecfShell>

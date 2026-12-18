@@ -347,14 +347,49 @@ export async function saveEsutamaAppealWeekTimes(input: { row: string; rows?: st
   return { ok: true, data: { days: APPEAL_WEEK_KEYS.filter((k) => (week[k]?.length ?? 0) > 0).length } };
 }
 
-export async function runEsutamaAppealRowNow(input: { row: string }): Promise<Result<{ note: string }>> {
-  if (!isEsutamaAppealRowKey(input.row)) return { ok: false, error: '行の指定が不正です' };
+/**
+ * ★ 第2137便（2026-12-19・オイルクエスト様のご要望）: 店舗情報・クーポン情報・お店体験談の3つに、同じ設定を1回で保存する。
+ *   enabled … true＝3つとも始める／null＝自動のオン・オフは今のまま（行が無ければ停止で作る）。times … []＝タイマー更新
+ */
+export async function saveEsutamaAppealAll(input: { enabled: true | null; startMin: number; endMin: number; intervalMin: number; times: number[] }): Promise<Result<{ perDay: number }>> {
+  const r = await resolve(true);
+  if (!r.ok) return r;
+  const setting = { enabled: true, startMin: Number(input.startMin), endMin: Number(input.endMin), intervalMin: Number(input.intervalMin) };
+  if (!isValidBumpSetting(setting) || !isCustomBumpInterval(setting.intervalMin)) return { ok: false, error: '時間帯か間隔の値が正しくありません（間隔は10〜240分）' };
+  const times = normalizeBumpTimes(input.times);
+  if (times && times.length > BUMP_TIMES_MAX) return { ok: false, error: `時刻は${BUMP_TIMES_MAX}個までです` };
+  const cur = await r.svc.from('conecf_esutama_appeal_rows').select('row_key, auto').eq('salon_id', r.salonId);
+  if (cur.error) return { ok: false, error: '保存できませんでした。時間をおいてお試しください' };
+  const autoOf = new Map((cur.data ?? []).map((x) => [String(x.row_key), x.auto === true]));
+  const now = new Date().toISOString();
+  const { error } = await r.svc.from('conecf_esutama_appeal_rows').upsert(ESUTAMA_APPEAL_ROWS.map((k) => ({
+    salon_id: r.salonId, row_key: k, auto: input.enabled === true ? true : (autoOf.get(k) ?? false),
+    start_min: setting.startMin, end_min: setting.endMin, interval_min: setting.intervalMin,
+    times: times ?? null, times_done_at: times ? now : null, updated_at: now,
+  })), { onConflict: 'salon_id,row_key' });
+  if (error) return { ok: false, error: '保存できませんでした。時間をおいてお試しください' };
+  return { ok: true, data: { perDay: bumpSlotsPerDay({ ...setting, times: times ?? null }) } };
+}
+
+/** ★ 第2137便: 3つとも自動更新を止める（時刻・時間帯の設定は、それぞれそのまま残す） */
+export async function stopEsutamaAppealAll(): Promise<Result<{ perDay: number }>> {
+  const r = await resolve(true);
+  if (!r.ok) return r;
+  const { error } = await r.svc.from('conecf_esutama_appeal_rows')
+    .update({ auto: false, updated_at: new Date().toISOString() }).eq('salon_id', r.salonId);
+  if (error) return { ok: false, error: '止められませんでした。時間をおいてお試しください' };
+  return { ok: true, data: { perDay: 0 } };
+}
+
+export async function runEsutamaAppealRowNow(input: { row: string; rows?: string[] }): Promise<Result<{ note: string }>> {
+  const targets = [...new Set(Array.isArray(input.rows) && input.rows.length > 0 ? input.rows : [input.row])];
+  if (!targets.every(isEsutamaAppealRowKey)) return { ok: false, error: '行の指定が不正です' };
   const r = await resolve(true);
   if (!r.ok) return r;
   try {
     const f = await startRelayFlow({
       salonId: r.salonId, provider: 'esutama', slot: 1, intent: 'bump_push', actor: 'shop:' + r.userId,
-      bump: { force: true }, esutamaAppeal: { rows: [input.row] },
+      bump: { force: true }, esutamaAppeal: { rows: targets },
     });
     if (!f.ok) return { ok: false, error: f.note };
     return { ok: true, data: { note: f.note } };

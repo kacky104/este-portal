@@ -12,6 +12,9 @@ export const ESUTAMA_APPEAL_ROW_SLUG: Record<EsutamaAppealRowKey, string> = {
   'shop_exp,guest_appeal': 'exp',
 };
 
+/** ★ 第2137便: 「3つまとめて」の画面（/bump/esutama/all） */
+export const ESUTAMA_APPEAL_ALL_SLUG = 'all';
+
 export function esutamaAppealRowFromSlug(slug: string): EsutamaAppealRowKey | null {
   const hit = (Object.entries(ESUTAMA_APPEAL_ROW_SLUG) as Array<[EsutamaAppealRowKey, string]>).find(([, v]) => v === slug);
   return hit ? hit[0] : null;
