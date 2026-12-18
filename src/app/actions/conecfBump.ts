@@ -10,7 +10,7 @@ import { isValidBumpSetting, bumpSlotsPerDay, bumpCountStale, bumpResetMinOf, bu
 import { operatorActingSalonId, scopeConecfSalon } from '@/app/lib/conecf/actingSalon';
 import { ekichikaAreaFromUrl } from '@/lib/ekichikaArea';
 import { ESUTAMA_APPEAL_ROWS } from '@/lib/esutamaAppeal';
-import { isEsutamaAppealRowKey } from '@/lib/esutamaAppealRows';
+import { isEsutamaAppealRowKey, esutamaAppealRowLabel } from '@/lib/esutamaAppealRows';
 import { APPEAL_WEEK_KEYS, APPEAL_WEEK_LABEL, APPEAL_WEEK_TIMES_MAX, normalizeAppealWeekTimes, hasAppealWeekTimes, type AppealWeekTimes } from '@/lib/esutamaAppealWeek';
 
 // コネックエフ「駅ちか上位表示」の受け口（第1305便・2026-10-08）。
@@ -318,9 +318,12 @@ export async function saveEsutamaAppealRow(input: { row: string; enabled: boolea
 /**
  * ★ 第2048便（オイルクエスト様のご要望）: 曜日ごとの時刻指定を保存する（行ごと・曜日ごとに10個まで）。
  *   空の曜日は「毎日同じ時刻（上の設定）」で押す。★ 保存した時刻より前の、過ぎたばかりの時刻はあとから押さない（times_done_at を今に）
+ *   ★ 第2136便（2026-12-19・オイルクエスト様のご要望）: rows … 同じ時刻を、店舗情報・クーポン情報・お店体験談の複数の行にまとめて保存する。
+ *     rows が無ければ row の1行だけ（開いたままの古い画面のため）。
  */
-export async function saveEsutamaAppealWeekTimes(input: { row: string; week: Record<string, string> }): Promise<Result<{ days: number }>> {
-  if (!isEsutamaAppealRowKey(input.row)) return { ok: false, error: '行の指定が不正です' };
+export async function saveEsutamaAppealWeekTimes(input: { row: string; rows?: string[]; week: Record<string, string> }): Promise<Result<{ days: number }>> {
+  const targets = [...new Set(Array.isArray(input.rows) && input.rows.length > 0 ? input.rows : [input.row])];
+  if (!targets.every(isEsutamaAppealRowKey)) return { ok: false, error: '行の指定が不正です' };
   const r = await resolve(true);
   if (!r.ok) return r;
   const raw: Record<string, number[]> = {};
@@ -331,9 +334,15 @@ export async function saveEsutamaAppealWeekTimes(input: { row: string; week: Rec
     if (times.length > 0) raw[k] = times;
   }
   const week = normalizeAppealWeekTimes(raw);
+  // ★ 第2136便: まだ行が無い項目があれば、どれも保存しない（ここで行を作ると「3行まとめて」の自動から外れてしまう・保存できたふりもしない）
+  const have = await r.svc.from('conecf_esutama_appeal_rows').select('row_key').eq('salon_id', r.salonId).in('row_key', targets);
+  if (have.error) return { ok: false, error: '保存できませんでした。時間をおいてお試しください' };
+  const haveKeys = new Set((have.data ?? []).map((x) => String(x.row_key)));
+  const missing = targets.filter((k) => !haveKeys.has(k));
+  if (missing.length > 0) return { ok: false, error: `${missing.map(esutamaAppealRowLabel).join('・')}は、先に「タイマー更新」のタブで「設定を保存」を押してください` };
   const { error } = await r.svc.from('conecf_esutama_appeal_rows')
     .update({ week_times: hasAppealWeekTimes(week) ? week : null, times_done_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('salon_id', r.salonId).eq('row_key', input.row);
+    .eq('salon_id', r.salonId).in('row_key', targets);
   if (error) return { ok: false, error: '保存できませんでした（曜日ごとの時刻は準備中の可能性があります。運営事務局までご連絡ください）' };
   return { ok: true, data: { days: APPEAL_WEEK_KEYS.filter((k) => (week[k]?.length ?? 0) > 0).length } };
 }
