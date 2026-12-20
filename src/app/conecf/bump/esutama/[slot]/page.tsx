@@ -104,6 +104,9 @@ function AllBody({ enabled, onToast }: { enabled: boolean; onToast: (m: string) 
   const sig = (x: EsutamaAppealRowSlot) => (x.times ? 't' + x.times.join(',') : [x.startMin, x.endMin, x.intervalMin].join(':'));
   const diff = rows.filter((x) => sig(x) !== sig(base));
   const weekDiff = rows.some((x) => !sameWeek(x.weekTimes ?? {}, base.weekTimes ?? {}));
+  // ★ 第2138便: どのタブが違うのかを書く。7曜日とも曜日ごとの時刻があれば、タイマー／時刻指定の違いは動きに関係しない
+  const diffWhat = rows.every((x) => x.times) ? '「時刻指定更新」の時刻' : '「タイマー更新」「時刻指定更新」の設定';
+  const tabUnused = rows.every((x) => weekDays(x.weekTimes ?? {}) === APPEAL_WEEK_KEYS.length);
   const allOn = rows.every((x) => x.enabled);
   const someOn = rows.some((x) => x.enabled);
   const rems = rows.map((x) => (x.countStale ? (x.quota ?? 10) : x.remaining));
@@ -130,7 +133,10 @@ function AllBody({ enabled, onToast }: { enabled: boolean; onToast: (m: string) 
     <div className="space-y-3">
       <p className="border border-violet-200 bg-violet-50 px-4 py-3 text-[16px] font-bold text-slate-700 leading-relaxed">
         ここで保存すると、{names}の3つが同じ設定になります。
-        {(diff.length > 0 || weekDiff) && <span className="block text-[15px] text-amber-800">今は3つの設定が同じではありません。下に出ているのは{esutamaAppealRowLabel(base.rowKey)}の設定です。</span>}
+        {weekDiff && <span className="block text-[15px] text-amber-800">「曜日ごとの時刻指定」の時刻が、3つで違います。下に出ているのは{esutamaAppealRowLabel(base.rowKey)}の時刻です。</span>}
+        {diff.length > 0 && (tabUnused
+          ? <span className="block text-[15px] font-normal text-slate-500">{diffWhat}が3つで違いますが、毎日「曜日ごとの時刻指定」で押しているため、今は使っていません。</span>
+          : <span className="block text-[15px] text-amber-800">{diffWhat}が、3つで違います。下に出ているのは{esutamaAppealRowLabel(base.rowKey)}の設定です。</span>)}
         {someOn && !allOn && <span className="block text-[15px] text-amber-800">今、自動更新中なのは{rows.filter((x) => x.enabled).map((x) => esutamaAppealRowLabel(x.rowKey)).join('・')}だけです。</span>}
       </p>
       <ScheduleEditor activeOverride={activeOverride} key={rows.map((x) => [x.enabled, sig(x)].join('|')).join('/')}
