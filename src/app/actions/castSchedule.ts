@@ -182,7 +182,7 @@ export async function getCastScheduleDay(
     m.svc.from('crm_work_days').select('room, break_start_min, break_end_min')
       .eq('salon_id', m.salonId).eq('therapist_id', m.therapistId).eq('business_date', date).maybeSingle(),
     // ★ 第1213便: キャンセルの予約も読む（消えたように見せず「キャンセル」と出すため）。画面側でタイムラインからは外す
-    m.svc.from('salon_bookings').select('id, customer_id, slot_start, slot_end, course_name, customer_name, crm_items, status, pay_total, price_total')
+    m.svc.from('salon_bookings').select('id, customer_id, slot_start, slot_end, course_min, course_name, customer_name, crm_items, status, pay_total, price_total')
       .eq('salon_id', m.salonId).eq('therapist_id', m.therapistId)
       .gte('slot_start', from).lt('slot_start', to).order('slot_start').order('id'),
     // ★ 第1412便: お店の報酬確定（あれば、確定の報酬＋手当を出す＝CRM のセラピスト欄と同じ）
@@ -227,7 +227,9 @@ export async function getCastScheduleDay(
   const pts = priceOn ? await pointsYenBySalon(m.svc, m.salonId) : new Map<string, number>();
   const bookings: CastScheduleBooking[] = (bs ?? []).map((b) => {
     const s = Math.round((new Date(String(b.slot_start)).getTime() - base) / 60000);
-    const e = b.slot_end ? Math.round((new Date(String(b.slot_end)).getTime() - base) / 60000) : s + 60;
+    // ★ 第2140便（2026-12-20・オイルクエスト様）: 終わりは施術の終わり（開始＋course_min・延長込み）。slot_end はインターバル込みなので、course_min が無い古い予約だけに使う
+    const cm = Number(b.course_min) || 0;
+    const e = cm > 0 ? s + cm : b.slot_end ? Math.round((new Date(String(b.slot_end)).getTime() - base) / 60000) : s + 60;
     const it = itemsOf(b.crm_items);
     const cid = b.customer_id == null ? null : Number(b.customer_id);
     return {
@@ -308,7 +310,7 @@ export async function getCastUpcomingBookings(viewAs: number | null = null): Pro
   // ★ いま接客中の予約も「これから」に入れる（始まりが少し前でも、終わりがまだ先なら残す）ので、6時間前から読んで下で絞る
   const { data: bs, error } = await m.svc
     .from('salon_bookings')
-    .select('id, slot_start, slot_end, course_name, customer_name, crm_items, status')
+    .select('id, slot_start, slot_end, course_min, course_name, customer_name, crm_items, status')
     .eq('salon_id', m.salonId)
     .eq('therapist_id', m.therapistId)
     .gte('slot_start', new Date(now - 6 * 3600_000).toISOString())
@@ -322,7 +324,8 @@ export async function getCastUpcomingBookings(viewAs: number | null = null): Pro
     const s = new Date(String(b.slot_start)).getTime();
     if (!Number.isFinite(s)) continue;
     const eRaw = b.slot_end ? new Date(String(b.slot_end)).getTime() : NaN;
-    const e = Number.isFinite(eRaw) ? eRaw : s + 60 * 60_000;
+    const cm = Number(b.course_min) || 0; // ★ 第2140便: 施術の終わり（インターバルを入れない）
+    const e = cm > 0 ? s + cm * 60_000 : Number.isFinite(eRaw) ? eRaw : s + 60 * 60_000;
     if (e <= now) continue; // もう終わった予約
     // 営業日（朝6時区切り・JST）: 0:00〜5:59 に始まる予約は前の日のぶん
     const date = new Date(s + 9 * 3600_000 - 6 * 3600_000).toISOString().slice(0, 10);

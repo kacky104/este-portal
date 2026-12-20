@@ -182,10 +182,8 @@ export function crmMessageValue(key: string, c: CrmMessageContext): string | nul
     case '終了': return hm(serviceEndISO(c));
     case '開始（25時表記）': return hm24(c.slotStartISO, c.date);
     case '終了（25時表記）': return hm24(serviceEndISO(c), c.date);
-    case '時間': {
-      const min = (c.courseMin || 0) + ext.reduce((s, i) => s + (Number(i.minutes) || 0), 0);
-      return min > 0 ? `${min}分` : '';
-    }
+    // ★ 第2140便: courseMin は延長込み（受付の画面がコース＋延長で入れる）。前は延長を2回足していた
+    case '時間': return c.courseMin > 0 ? `${c.courseMin}分` : '';
     case '女子': return c.therapistId == null ? '' : c.therapistName;
     case '女子（フリーなら「フリー」）': return c.therapistId == null ? 'フリー' : `${c.therapistName}さん`;
     case 'お客様名': return c.customerName;
