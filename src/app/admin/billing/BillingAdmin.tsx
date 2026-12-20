@@ -9,6 +9,7 @@ import {
 } from '@/app/actions/billingAdmin';
 import { InvoiceSheet } from '@/app/components/billing/InvoiceSheet';
 import { DepositCandidates } from './DepositCandidates';
+import { BillingHelp } from './BillingHelp';
 import { addMonths, billingMonthForIssueDay, calcTotals, dateLabel, dueDateOf, issueMonthOf, lineAmount, linesForMonth, monthLabel, yen } from '@/lib/billing';
 
 // 管理画面「請求書」（第825便で1枚の表に・第826便で事務員さん向けの並びに・第827便で左のサイドバー＋ページ分けに・2026-09-25・カッキーさん）。
@@ -387,42 +388,7 @@ export function BillingAdmin({
               )}
 
               {/* ？ 使い方 */}
-              {page === 'help' && (
-                <div className="mt-4 bg-white border border-slate-200 p-5 text-[15px] space-y-4 max-w-3xl">
-                  <h2 className="font-black text-lg">？ 使い方</h2>
-                  <div>
-                    <p className="font-bold">毎月1日ごろにすること</p>
-                    <ol className="list-decimal ml-5 mt-1 space-y-1">
-                      <li>左の <b>「① 発行する」</b> を開く。今日発行する分（来月分）の店が並んでいます。</li>
-                      <li>店の「中身を確かめる」で金額と請求先を見る。直すところがあれば、その枠の中で料金や割引を足せます。</li>
-                      <li>店にチェックして、下の <b>「チェックした店に発行する」</b>。店舗様のマイページに請求書が出て、お知らせのメールが届きます。</li>
-                    </ol>
-                  </div>
-                  <div>
-                    <p className="font-bold">振込があったら</p>
-                    <ol className="list-decimal ml-5 mt-1 space-y-1">
-                      <li>左の <b>「② 入金待ち」</b> を開く。期限を過ぎた店は赤く出ます。</li>
-                      <li>通帳と照らして <b>「入金済みにする」</b>。日付は今日、方法は契約どおり（振込／現金）で入ります。別の日なら「請求書を見る」から入れてください。</li>
-                      <li>20日を過ぎても入金がない店には <b>「マイページに帯を出す」</b>。その店のマイページの上に黄色い「お支払いのお願い」が出ます（押した店だけ・入金済みにすると自動で消えます）。</li>
-                      <li>期限を過ぎても入金がない店には <b>「期限切れメールを送る」</b>。押したときだけ送ります（自動では送りません）。「行き違いでしたらご容赦ください」の一言が入ります。</li>
-                    </ol>
-                  </div>
-                  <div>
-                    <p className="font-bold">新しい店と契約したら</p>
-                    <ol className="list-decimal ml-5 mt-1 space-y-1">
-                      <li>左の <b>「契約」</b> でその店の「料金を入れる」。品目を選ぶと金額が入ります。</li>
-                      <li>「いつまで？」は普通「ずっと」。キャンペーンなら「◯月分まで」や「この月だけ」。割引はマイナスで入ります。</li>
-                      <li>宛名やメールを変えたいときは、同じ枠の「③ 請求先・支払い方法」。</li>
-                    </ol>
-                  </div>
-                  <div className="border-t border-slate-100 pt-3 text-sm text-slate-600 space-y-1">
-                    <p>★ 料金は<b>前の月に前払い</b>です。「11月分」は 10月1日に発行し、お支払い期限は 10月25日。</p>
-                    <p>★ 金額をまちがえて発行したら、その店の「請求書を見る」→「取り消して作り直す」。取り消した請求書は店舗様に「取り消し」と出ます。</p>
-                    <p>★ 請求書の PDF はサーバーでは作りません。店舗様も運営も、請求書の画面から「印刷・PDFで保存」です。</p>
-                    <p>★ 屋号・住所・振込先を変えるときは「⚙ 設定」。発行済みの請求書は発行したときの内容のまま残ります。</p>
-                  </div>
-                </div>
-              )}
+              {page === 'help' && <BillingHelp onOpen={changePage} canEditSettings={canEditSettings} />}
             </>
           )}
         </main>
