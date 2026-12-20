@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getMediaShellState, type MediaShellState } from '@/app/actions/mediaShell';
+import { clearStaffSalon, keepStaffSalon, readStaffSalon } from '../MypageStaffBar';
 
 // フクエスリンクの外枠の状態（ログイン・店・赤帯・コネックエフ切替済みか）を【1回だけ】読んで配る（第1120便・2026-10-03）。
 //
@@ -29,8 +30,11 @@ export function MediaSessionProvider({ children }: { children: React.ReactNode }
 
   const refresh = useCallback((): Promise<void> => {
     if (inflightRef.current) return inflightRef.current;
-    const p = getMediaShellState()
-      .then((s) => { setState(s); setError(false); loadedAtRef.current = Date.now(); })
+    const staffSalon = readStaffSalon(); // ★ 第2147便: 店舗様は null
+    const p = getMediaShellState(staffSalon)
+      .then((s) => {
+        if (staffSalon !== null) { if (s.ok && s.staff) keepStaffSalon(staffSalon); else clearStaffSalon(); }
+        setState(s); setError(false); loadedAtRef.current = Date.now(); })
       .catch(() => { setError(true); })
       .finally(() => { inflightRef.current = null; });
     inflightRef.current = p;

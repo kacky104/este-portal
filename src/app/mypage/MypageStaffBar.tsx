@@ -19,22 +19,42 @@ export function readStaffSalon(): number | null {
 export function keepStaffSalon(id: number): void {
   try { window.sessionStorage.setItem(KEY, String(id)); } catch { /* 覚えられなくても、URL の番号で動く */ }
 }
+/** ★ 第2147便: サーバーが「入っている」と答えた番号だけ（URL は見ない）。帯を出すかどうかに使う */
+export function keptStaffSalon(): number | null {
+  if (typeof window === 'undefined') return null;
+  try { return valid(window.sessionStorage.getItem(KEY)); } catch { return null; }
+}
 export function clearStaffSalon(): void {
   try { window.sessionStorage.removeItem(KEY); } catch { /* 何もしない */ }
 }
 
 export const STAFF_ENTRY_OVER = '入ってから12時間たったか、使えなくなりました。\n店舗一覧（fukues.com/staff）から、もう一度理由を選んで開いてください。';
 
+/**
+ * ★ 第2147便: 画面を開いたときの入口の判定（求人・写メ日記の連携ページ）。番号が無いとき＝店舗様は、サーバーに聞かない。
+ *   none … 店舗様として続ける／id … この店を操作中／over … 入り直してもらう
+ */
+export async function resolveStaffSalon(): Promise<{ kind: 'none' } | { kind: 'id'; id: number } | { kind: 'over' }> {
+  const want = readStaffSalon();
+  if (want === null) return { kind: 'none' };
+  const r = await checkMypageStaffEntry(want);
+  if (r.ok) { keepStaffSalon(want); return { kind: 'id', id: want }; }
+  clearStaffSalon();
+  return r.staff ? { kind: 'over' } : { kind: 'none' };
+}
+
 /** 帯。★ 5分ごとと、画面に戻ったときに、まだ入っていてよいかを聞く（切れたあとに「保存しました」と出て、実は保存されない、を防ぐ） */
-export function MypageStaffBar({ salonId, salonName, onOver }: { salonId: number; salonName: string; onOver: () => void }) {
+export function MypageStaffBar({ salonId, salonName, onOver }: { salonId: number; salonName: string; /** 切れたとき。渡さなければ、この部品が画面をおおって案内する */ onOver?: () => void }) {
   const [until, setUntil] = useState('');
+  const [over, setOver] = useState(false);
+  const finish = () => { clearStaffSalon(); if (onOver) onOver(); else setOver(true); };
   useEffect(() => {
     let alive = true;
     const check = async () => {
       try {
         const r = await checkMypageStaffEntry(salonId);
         if (!alive) return;
-        if (r.ok) setUntil(r.expiresAt); else onOver();
+        if (r.ok) setUntil(r.expiresAt); else finish();
       } catch { /* 通信できないだけ。次の回でもう一度 */ }
     };
     void check();
@@ -47,12 +67,19 @@ export function MypageStaffBar({ salonId, salonName, onOver }: { salonId: number
   useEffect(() => {
     if (!until) return;
     const ms = Date.parse(until) - Date.now();
-    if (ms <= 0) { onOver(); return; }
-    const t = setTimeout(onOver, ms);
+    const t = setTimeout(finish, Math.max(0, ms));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [until]);
 
+  if (over) {
+    return (
+      <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-white px-6 text-center">
+        <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-600">{STAFF_ENTRY_OVER}</p>
+        <a href="/staff" className="border border-slate-800 bg-white px-4 py-2 text-[14px] font-bold text-slate-900">店舗一覧へ</a>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-amber-300 px-4 py-2 text-slate-900 md:px-6">
       <b className="text-[14px] leading-snug">運営スタッフとして「{salonName || `店舗 ${salonId}`}」を操作中</b>

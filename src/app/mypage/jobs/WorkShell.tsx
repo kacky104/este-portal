@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import type { JobsPageDecision } from './useJobsGate';
 import { useNewApplicationCount, NewCountBadge } from './useNewApplications';
+import { MypageStaffBar, keptStaffSalon } from '../MypageStaffBar';
 
 // フクエスワーク（求人）の外枠 ——【別サイトの見た目】（第220便・2026-09-08・カッキーさんの指示）。
 //
@@ -130,9 +131,11 @@ export function WorkShell({
     );
   }
 
+  // ★ 第2147便: 運営スタッフが操作中か（ここまで来るのは読み込みのあと＝ブラウザの中だけ）。応募者の個人情報は見せない
+  const staffSalon = keptStaffSalon();
   // ★ 項目の並びは1か所（NAV）。★ PCのサイドバーとスマホのドロワーで同じものを描く。
   const navList = (onNavigate?: () => void) =>
-    NAV.map((n) => {
+    NAV.filter((n) => staffSalon === null || n.key !== 'applications').map((n) => {
       const on = n.key === current;
       return (
         <div key={n.key} className="contents">
@@ -204,6 +207,7 @@ export function WorkShell({
       {/* ── 右側 ───────────────────────────────────────── */}
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+          {staffSalon !== null && <MypageStaffBar salonId={staffSalon} salonName={salonName ?? ''} />}
           {/* ★★ スマホの頭の帯（2026-09-08・カッキーさんの指示）。★ 印＋「フクエスワーク」。
               ★ 緑を基調（サイドバーの印・選択中の項目と同じ #059669→#84CC16）。
               ★ PC は左サイドバーの頭に同じものが出ているので、ここには出さない。 */}

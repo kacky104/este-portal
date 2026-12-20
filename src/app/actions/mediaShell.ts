@@ -2,6 +2,7 @@
 
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { computeStoreLinkAlerts } from '@/app/lib/media/storeStallHold';
 import type { MediaLinkAlert } from '@/lib/mediaLinkStall';
 
@@ -21,20 +22,24 @@ export type MediaShellState =
       /** ★ 店が無ければ null（★ 画面は「店舗情報が見つかりません」を出す） */
       salon: { id: number; name: string | null; conecfEnabledAt: string | null } | null;
       alerts: MediaLinkAlert[];
+      /** ★ 第2147便: 運営スタッフとして、この店を操作中 */
+      staff?: boolean;
     }
   | { ok: false; reason: 'login' };
 
-export async function getMediaShellState(): Promise<MediaShellState> {
+export async function getMediaShellState(staffSalonId: number | null = null): Promise<MediaShellState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, reason: 'login' };
   const email = user.email ?? '';
 
+  // ★ 第2147便: 運営スタッフ（/staff から理由を選んで入っている店だけ）。番号が無いとき＝店舗様は調べない
+  const staff = staffSalonId != null && (await staffMayOperate(user.id, Number(staffSalonId), 'mypage'));
   // ★ 店は本人の権限（RLS）で読む（★ useMediaGate と同じ引き方・.single() を使わない理由も同じ）
   const { data: salon } = await supabase
     .from('salons')
     .select('id, name, conecf_enabled_at')
-    .eq('owner_id', user.id)
+    .eq(staff ? 'id' : 'owner_id', staff ? Number(staffSalonId) : user.id)
     .order('is_hidden', { ascending: true })
     .order('id', { ascending: true })
     .limit(1)
@@ -52,5 +57,6 @@ export async function getMediaShellState(): Promise<MediaShellState> {
     email,
     salon: { id: salonId, name: (salon.name as string | null) ?? null, conecfEnabledAt: (salon.conecf_enabled_at as string | null) ?? null },
     alerts,
+    ...(staff ? { staff: true } : {}),
   };
 }

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { MediaPageDecision } from '@/lib/mediaVisibility';
 import { useMediaSession } from './MediaSession';
+import { MypageStaffBar } from '../MypageStaffBar';
 import { SET_PLAN_PRICE_LABEL } from '@/lib/setPlan';
 
 // 媒体連携のページの外枠 ——【フクエスリンク】（第60便で見た目を差し替え）。
@@ -262,6 +263,8 @@ export function MediaShell({
       {/* ── 右側 ───────────────────────────────────────── */}
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+          {/* ★ 第2147便: 運営スタッフが操作中 */}
+          {st?.staff && salonId != null && <MypageStaffBar salonId={salonId} salonName={salonName ?? ''} />}
           {/* ★ スマホの頭の帯（第296便）。★ 押すとホームへ戻る（フクエスワーク・公式HP管理と同じ作法）。 */}
           <Link
             href="/mypage/media"

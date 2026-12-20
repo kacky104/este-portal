@@ -6,6 +6,7 @@ import { useJobsGate } from '../useJobsGate';
 import { useMyJob } from '../useMyJob';
 import { WorkShell } from '../WorkShell';
 import { useToast } from '@/app/components/useToast';
+import { keptStaffSalon } from '../../MypageStaffBar';
 
 // 新着情報（第220便）。★ 旧「求人」タブの新着情報（work_news）をそのまま1画面にした。
 // ★ 求人が未作成のときは出す先が無いので、作る場所を案内する（真っ白にしない）。
@@ -49,7 +50,7 @@ export default function WorkNewsPage() {
           </Link>
         </div>
       ) : (
-        <JobNewsManager salonId={salonId} />
+        <JobNewsManager salonId={salonId} operator={keptStaffSalon() !== null} />
       )}
     </WorkShell>
   );

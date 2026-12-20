@@ -11,6 +11,7 @@ import { useMyJob } from './useMyJob';
 import { WorkShell, NavIcon, type WorkNavKey } from './WorkShell';
 import { useToast } from '@/app/components/useToast';
 import { useNewApplicationCount, NewCountBadge } from './useNewApplications';
+import { keptStaffSalon } from '../MypageStaffBar';
 
 // フクエスワークのホーム（第220便・2026-09-08・カッキーさんの指示で /mypage の「求人」タブから独立）。
 //
@@ -129,7 +130,10 @@ export default function WorkHomePage() {
           { key: 'applications', href: '/mypage/jobs/applications', label: '応募', desc: '届いた応募を見る・連絡済みにする', badge: newApplications },
           { key: 'line', href: '/mypage/jobs/line', label: 'LINEの履歴', desc: 'LINEボタン・QRが使われた数を見る', badge: 0 },
           { key: 'news', href: '/mypage/jobs/news', label: '新着情報', desc: '求人ページのお知らせを書く', badge: 0 },
-        ] as Array<{ key: WorkNavKey; href: string; label: string; desc: string; badge: number }>).map((t) => (
+        ] as Array<{ key: WorkNavKey; href: string; label: string; desc: string; badge: number }>)
+          // ★ 第2147便: 運営スタッフには「応募」を出さない（応募者の個人情報）
+          .filter((t) => t.key !== 'applications' || keptStaffSalon() === null)
+          .map((t) => (
           <Link
             key={t.href}
             href={t.href}

@@ -6,6 +6,7 @@ import { useJobsGate } from '../useJobsGate';
 import { useMyJob } from '../useMyJob';
 import { WorkShell } from '../WorkShell';
 import { useToast } from '@/app/components/useToast';
+import { keptStaffSalon } from '../../MypageStaffBar';
 
 // 応募（第220便）。★ 旧「求人」タブの応募一覧をそのまま1画面にした。
 // ★ 求人が未作成のときは、応募が来ようがないので、作る場所を案内する（真っ白にしない）。
@@ -27,7 +28,12 @@ export default function WorkApplicationsPage() {
       current="applications"
       toast={toast}
     >
-      {loading ? (
+      {salonId != null && keptStaffSalon() !== null ? (
+        // ★ 第2147便: サーバー（getJobApplications）でも断っている
+        <div className="bg-white border border-slate-200 shadow-sm p-5">
+          <p className="text-[14px] text-slate-500">応募した方の情報は、運営スタッフには表示しません。</p>
+        </div>
+      ) : loading ? (
         <div className="bg-white border border-slate-200 shadow-sm p-5">
           <p className="text-[14px] text-slate-400">読み込み中です…</p>
         </div>

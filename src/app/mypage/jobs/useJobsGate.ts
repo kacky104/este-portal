@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/app/lib/supabase/client';
+import { resolveStaffSalon, STAFF_ENTRY_OVER } from '../MypageStaffBar';
 
 // フクエスワーク（/mypage/jobs）の入口の判定。★ フクエスリンクの useMediaGate と同じ役割。
 //
@@ -46,12 +47,20 @@ export function useJobsGate(): {
         return;
       }
 
+      // ★ 第2147便: 運営スタッフ（/staff から入っている店）。店舗様は 'none'
+      const st = await resolveStaffSalon().catch(() => null);
+      if (!st || st.kind === 'over') {
+        setLoadError(st ? STAFF_ENTRY_OVER : '読み込めませんでした。ページを開き直してください。');
+        setReady(true);
+        return;
+      }
+
       // ★ /mypage・フクエスリンクと同じ引き方。★ .single() を使わない理由も同じ
       //   （同じオーナーで2件ヒットしうる）。
       const { data, error } = await supabase
         .from('salons')
         .select('id, name, jobs_enabled')
-        .eq('owner_id', user.id)
+        .eq(st.kind === 'id' ? 'id' : 'owner_id', st.kind === 'id' ? st.id : user.id)
         .order('is_hidden', { ascending: true })
         .order('id', { ascending: true })
         .limit(1)

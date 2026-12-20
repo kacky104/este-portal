@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/app/lib/supabase/client';
+import { MypageStaffBar, STAFF_ENTRY_OVER, keptStaffSalon, resolveStaffSalon } from '../MypageStaffBar'; // ★ 第2147便
 import { getMediaCredentials, saveMediaCredential } from '@/app/actions/mediaCredentials';
 import { FUKUES_LINK_CONSENT_SECTIONS, FUKUES_LINK_CONSENT_AGREE_LABEL } from '@/lib/mediaConsent';
 
@@ -45,8 +46,10 @@ export default function DiaryLinkPage() {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push('/owner/login?redirectTo=' + encodeURIComponent('/mypage/diary-link')); return; }
+      const st = await resolveStaffSalon().catch(() => null);
+      if (!st || st.kind === 'over') { setLoadError(st ? STAFF_ENTRY_OVER : '読み込めませんでした。ページを開き直してください。'); setLoading(false); return; }
       const { data, error } = await supabase
-        .from('salons').select('id, is_hidden').eq('owner_id', user.id)
+        .from('salons').select('id, is_hidden').eq(st.kind === 'id' ? 'id' : 'owner_id', st.kind === 'id' ? st.id : user.id)
         .order('is_hidden', { ascending: true }).limit(1);
       const id = !error && data && data[0] ? Number(data[0].id) : null;
       if (id == null) { setLoadError('店舗情報が見つかりませんでした。'); setLoading(false); return; }
@@ -77,6 +80,7 @@ export default function DiaryLinkPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8">
+      {salonId != null && keptStaffSalon() !== null && <div className="mx-auto mb-4 max-w-lg"><MypageStaffBar salonId={salonId} salonName="" /></div>}
       <div className="mx-auto max-w-lg">
         <h1 className="text-[20px] font-black text-slate-800">駅ちかの写メ日記をフクエスに反映</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-slate-600">

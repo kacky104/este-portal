@@ -964,7 +964,7 @@ export default function MyPage() {
   const staffMode = staffSalonId !== null;
   // ★ 第2145便: スタッフが ?tab=support で開いたら「今すぐ」へ（中身を描かないので真っ白になる）
   useEffect(() => { if (staffSalonId !== null && activeTab === 'support') setActiveTab('available'); }, [staffSalonId, activeTab]);
-  const mediaVisible = !staffMode && canSeeMedia({ ownerId: userId, adminUuid: ADMIN_UUID, unlocked: mediaUnlocked });
+  const mediaVisible = canSeeMedia({ ownerId: userId, adminUuid: ADMIN_UUID, unlocked: mediaUnlocked });
   // 「運営から」タブの未読お知らせ件数（SupportTab が読み込み時に通知・タブバッジ表示用）。
   const [supportUnread, setSupportUnread] = useState(0);
   // ★★ 第1176便（カッキーさん）: 運営からのお知らせ（ops_notices）を新しく公開したら、サイドバーの「運営事務局」にバッジを付ける。
@@ -3031,7 +3031,10 @@ export default function MyPage() {
   // ★★ 第665便（2026-09-22・カッキーさんの指示）: 文字リンクを画像バナーに置き換えた（./SidebarBanner.tsx）。
   //   ★ 行き先は上の hpNav のまま: 申し込み前→/mypage/site（第1172便より前は /hp/templates）・公開中→/hp/{slug}/admin（管理画面）。
   //   ★ 制作中・停止中は押せない表示（薄く＋「準備中」の札）。
+  // ★ 第2147便: 運営スタッフの「関連サイト」は、求人（契約店だけ）とフクエスリンクだけ。新しいタブで開くので、店の番号を付けて渡す
+  const staffQuery = staffMode ? `?salon=${staffSalonId}` : '';
   const renderHpLink = (pc: boolean) => {
+    if (staffMode) return null;
     // ★ まだ読んでいないあいだは描かない（上の hpNav のコメント参照）。
     if (!hpNav) return null;
     return (
@@ -3058,7 +3061,7 @@ export default function MyPage() {
     ? `/x/u/${encodeURIComponent(xShopHandle)}`
     : ((salon?.fukux_url ?? '').trim() || '/mypage/fukux');
   // ★★ 第664便（2026-09-22・カッキーさんの指示）: 文字リンクを画像バナーに置き換えた（./SidebarBanner.tsx）。行き先は上の fukuxHref のまま。
-  const renderFukuxLink = (pc: boolean) => (
+  const renderFukuxLink = (pc: boolean) => staffMode ? null : (
     <SidebarBanner
       pc={pc}
       href={fukuxHref}
@@ -3078,7 +3081,7 @@ export default function MyPage() {
   const crmBannerHref = crmOn
     ? (CRM_REDIRECT_FROM_FUKUES ? CRM_ORIGIN : '/mypage/crm')
     : (CRM_REDIRECT_FROM_FUKUES ? CRM_ORIGIN + '/about' : '/crm/about');
-  const renderCrmSoon = (pc: boolean) => (
+  const renderCrmSoon = (pc: boolean) => staffMode ? null : (
     <SidebarBanner
       pc={pc}
       href={crmBannerHref}
@@ -3122,10 +3125,10 @@ export default function MyPage() {
   // ★★ 第663便（2026-09-22・カッキーさんの指示）: 文字リンクを画像バナーに置き換えた（./SidebarBanner.tsx）。
   //   ★ 契約店（jobs_enabled）は今までどおり管理画面 /mypage/jobs へ・未対応の応募の数を右上に。
   //   ★ 未契約店にも出し、押すと公開サイト /jobs へ（フクエスワークを知ってもらう入口）。
-  const renderJobsLink = (pc: boolean) => (
+  const renderJobsLink = (pc: boolean) => staffMode && !salon?.jobs_enabled ? null : (
     <SidebarBanner
       pc={pc}
-      href={salon?.jobs_enabled ? '/mypage/jobs' : '/jobs'}
+      href={salon?.jobs_enabled ? `/mypage/jobs${staffQuery}` : '/jobs'}
       src="/mypage/sidebar/jobs.webp"
       alt="フクエスワーク　福岡でメンズエステのお仕事探し"
       badge={salon?.jobs_enabled && newApplications > 0 ? <NewCountBadge count={newApplications} /> : undefined}
@@ -3138,7 +3141,7 @@ export default function MyPage() {
   //   契約が済んだ店にご案内（料金・「ご契約後に切り替えるを押せるようになります」）が出ると混乱するため。
   //   ★ 新しい読み取りは無い（crmOn は上で読んでいる値）。読めなかったときは false＝今までどおりご案内へ。
   //   ★ ご案内のページ（/mypage/conecf）は残してある（契約前の店はここを通る）。切り替えるときの注意は conecf.com のホームの確認にも出る。
-  const renderConecfLink = (pc: boolean) => (
+  const renderConecfLink = (pc: boolean) => staffMode ? null : (
     <SidebarBanner
       pc={pc}
       href={conecfOn || crmOn ? CONECF_ORIGIN : '/mypage/conecf'}
@@ -3226,15 +3229,15 @@ export default function MyPage() {
   const mediaBannerOn = MEDIA_BANNER_SALON_IDS.includes(Number(salon?.id)) && conecfLoaded && !conecfOn;
   // ★★ 第1659便（2026-10-25・カッキーさん）: 駅ちかの ID・PW だけを入れるページ（/mypage/diary-link）への画像バナー。
   //   ★ 置き場所は「店舗情報」の最後（フリーページの下）。★ 出す店は DIARY_LINK_SALON_IDS（いまはアバンティ様だけ）。
-  const diaryLinkOn = !staffMode && DIARY_LINK_SALON_IDS.includes(Number(salon?.id));
+  const diaryLinkOn = DIARY_LINK_SALON_IDS.includes(Number(salon?.id));
   const renderDiaryLink = (pc: boolean) => (
-    <SidebarBanner pc={pc} href="/mypage/diary-link" src="/mypage/sidebar/diary-link.webp" alt="駅ちかの写メ日記をフクエスにも自動で掲載　ID・パスワードを入れるだけ" />
+    <SidebarBanner pc={pc} href={`/mypage/diary-link${staffQuery}`} src="/mypage/sidebar/diary-link.webp" alt="駅ちかの写メ日記をフクエスにも自動で掲載　ID・パスワードを入れるだけ" />
   );
   const renderMediaLink = (pc: boolean) => (
     <SidebarBanner
       pc={pc}
       // ★ 第858便（案B）: コネックエフに切り替えたお店はフクエスリンクを使えない（enableConecf・setMediaLinkMode で止めている）→ ご案内に「使えません」を出す
-      href={conecfOn ? '/mypage/media/intro?conecf=1' : mediaInUse === false ? '/mypage/media/intro' : '/mypage/media'}
+      href={staffMode ? `/mypage/media${staffQuery}` : conecfOn ? '/mypage/media/intro?conecf=1' : mediaInUse === false ? '/mypage/media/intro' : '/mypage/media'}
       src="/mypage/sidebar/link-v2.webp"
       alt="フクエスリンク　フクエスを自動で更新"
     />
@@ -3510,12 +3513,12 @@ export default function MyPage() {
                   {renderSidebarAlerts(() => setDrawerOpen(false))}
                 </div>
                 {MOBILE_OTHER_SECTIONS.map((sec) => {
-                  if (staffMode && sec.group === '関連サイト') return null; // ★ 第2145便: 別ページ（求人・フクエスリンクなど）は次の便
                   const keys = sec.keys.filter(navVisible);
                   const isSites = sec.group === '関連サイト';
                   const withMedia = isSites && mediaVisible && mediaBannerOn;
                   // ★ 「関連サイト」は中の画面が0個でも残す（★ 全店舗に出す外部リンクが入っているため）。
                   if (keys.length === 0 && !isSites) return null;
+                  if (isSites && staffMode && !salon?.jobs_enabled && !withMedia) return null; // ★ 第2147便: 中身が1つも無いときは見出しも出さない
                   return (
                     <div key={sec.group || '(見出しなし)'} className="contents">
                       {sec.group ? (
@@ -3576,7 +3579,6 @@ export default function MyPage() {
               ★ たたんである見出しの中身は【描かない】（隠すのではなく描かない）。 */}
           <nav aria-label="マイページのメニュー" className="hidden md:flex md:flex-col md:pt-2 md:pb-40">
             {NAV_SECTIONS.map((sec) => {
-              if (staffMode && sec.group === '関連サイト') return null; // ★ 第2145便
               // 求人はフクエスワーク掲載（jobs_enabled）契約店のみ表示。
               const keys = sec.keys.filter(navVisible);
               // ★ 「関連サイト」にはフクエスリンク（媒体連携）も入る。★ 出す相手にしか描かない（第54便）。
@@ -3586,6 +3588,7 @@ export default function MyPage() {
               //   ★ 第184便より前は、求人も媒体連携も無い店舗で「関連サイト」が丸ごと消えていた。
               const alwaysShown = sec.group === '関連サイト';
               if (keys.length === 0 && !withMedia && !alwaysShown) return null;
+              if (alwaysShown && staffMode && !salon?.jobs_enabled && !withMedia) return null; // ★ 第2147便
               const open = navGroupIsOpen(sec.group);
               return (
                 <div key={sec.group || '(見出しなし)'} className="contents">
@@ -3717,7 +3720,7 @@ export default function MyPage() {
                     ★ マイページを開いたまま媒体連携を見られるようにする。
                       店舗は「マイページの内容を見ながら媒体連携をいじる」ため、行き来が要る。 */}
                 <Link
-                  href="/mypage/media"
+                  href={`/mypage/media${staffQuery}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-2 inline-block text-[12px] font-bold text-rose-700 underline"

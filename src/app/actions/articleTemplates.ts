@@ -67,7 +67,7 @@ async function assertSalonOwner(salonId: number): Promise<Result<{ userId: strin
   if (!salon) return { ok: false, error: '店舗が見つかりません' };
 
   const isOwner = (salon.owner_id as string | null) === user.id;
-  if (!isOwner && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'conecf'))) return { ok: false, error: 'この店舗の操作権限がありません' };
+  if (!isOwner && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, ['conecf', 'mypage']))) return { ok: false, error: 'この店舗の操作権限がありません' };
   return { ok: true, data: { userId: user.id } };
 }
 
