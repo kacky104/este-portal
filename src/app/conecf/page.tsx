@@ -15,9 +15,12 @@ import { FUKUES_ORIGIN } from '@/lib/crmHost';
 // ★★ 「コネックエフに切り替える」（第399便・カッキーさんの決定）。★ 押す前に、何が変わるかを言う。
 // ★★ 第1241便（カッキーさん）: セット（コネックエフ＋フクエスCRM・月額22,000円 税込）を契約していない店には、
 //   切り替えるボタンの代わりに料金と「お申し込みは運営へ」を出す（canSwitch=false）。サーバー（enableConecf）でも止めている。
-function SwitchCard({ enabledAt, canSwitch, applyHref, onToast }: { enabledAt: string | null; canSwitch: boolean; applyHref: string; onToast: (m: string) => void }) {
+function SwitchCard({ enabledAt, canSwitch, staff, applyHref, onToast }: { enabledAt: string | null; /** ★ 第2144便: 運営スタッフとして操作中 */ staff: boolean; canSwitch: boolean; applyHref: string; onToast: (m: string) => void }) {
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [released, setReleased] = useState(false);
+  const staffReady = !staff || (agreed && released);
   const [done, setDone] = useState<string | null>(enabledAt);
   // ★ 第400便: 駅ちかから反映が残っているとき、止めてよいかを聞く
   const [reading, setReading] = useState<string[] | null>(null);
@@ -41,7 +44,7 @@ function SwitchCard({ enabledAt, canSwitch, applyHref, onToast }: { enabledAt: s
 
   const onGo = async (stopRead = false) => {
     setBusy(true);
-    const res = await enableConecf({ stopRead });
+    const res = await enableConecf({ stopRead, ...(staff ? { staffConfirmed: agreed && released } : {}) });
     setBusy(false);
     if (!res.ok) {
       if (res.readingSites && res.readingSites.length > 0) { setReading(res.readingSites); return; }
@@ -82,9 +85,22 @@ function SwitchCard({ enabledAt, canSwitch, applyHref, onToast }: { enabledAt: s
               現在、<b>{reading.join('・')}</b>から出勤などを反映させています。{reading.join('・')}からの反映を止めてコネックエフからの反映に切り替えますか？
             </div>
           )}
+          {staff && (
+            <div className="border border-slate-300 bg-white px-3 py-2.5 space-y-2 text-[14px] font-bold text-slate-800">
+              <p className="text-[12.5px] text-slate-500">運営スタッフの確認（お店の画面には出ません）</p>
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 flex-none accent-indigo-600" />
+                お店から、切り替えの了承をもらいました
+              </label>
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" checked={released} onChange={(e) => setReleased(e.target.checked)} className="mt-0.5 h-5 w-5 flex-none accent-indigo-600" />
+                他社の連携サービスは、解除済みか、使っていません
+              </label>
+            </div>
+          )}
           <div className="flex gap-2">
-            <button type="button" onClick={() => { setAsk(false); setReading(null); }} disabled={busy} className="px-4 py-2 border border-slate-300 bg-white text-[14px] font-bold text-slate-600">やめる</button>
-            <button type="button" onClick={() => void onGo(reading !== null)} disabled={busy} className="px-5 py-2 bg-indigo-600 text-white text-[14px] font-bold disabled:opacity-50">
+            <button type="button" onClick={() => { setAsk(false); setAgreed(false); setReleased(false); setReading(null); }} disabled={busy} className="px-4 py-2 border border-slate-300 bg-white text-[14px] font-bold text-slate-600">やめる</button>
+            <button type="button" onClick={() => void onGo(reading !== null)} disabled={busy || !staffReady} className="px-5 py-2 bg-indigo-600 text-white text-[14px] font-bold disabled:opacity-50">
               {busy ? '切り替えています…' : reading ? '反映を止めて切り替える' : '切り替える'}
             </button>
           </div>
@@ -105,6 +121,7 @@ export default function ConecfHomePage() {
           <SwitchCard
             enabledAt={access.enabledAt}
             canSwitch={access.contract}
+            staff={access.staff === true}
             applyHref={`${FUKUES_ORIGIN}/mypage?tab=support&apply=crm`}
             onToast={showToast}
           />

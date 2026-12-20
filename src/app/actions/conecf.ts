@@ -4,7 +4,7 @@ import { readShiftEnabled, shiftAllowedForSalon } from '@/app/lib/shift/access';
 import { countShiftNew } from '@/app/lib/shift/newCount';
 import { createClient } from '@/app/lib/supabase/server';
 import { ADMIN_UUID } from '@/app/lib/admin';
-import { isActiveOpsStaff, staffMayOperate } from '@/app/lib/opsStaff';
+import { isActiveOpsStaff, recordStaffConecfSwitch, staffEnteredByRequest, staffMayOperate } from '@/app/lib/opsStaff';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { hasConecfEsutamaOptions, hasConecfZenkokuOptions, hasConecfVanillaBlog, hasConecfJob109Bump, hasConecfEkichikaMovies, hasConecfEkichikaMagazines, hasConecfEkichikaRankImages } from '@/app/lib/conecf/navFlags';
 import { setMediaLinkMode } from '@/app/actions/mediaCredentials';
@@ -220,12 +220,12 @@ export async function getConecfShellState(): Promise<ConecfShellState> {
 
 /**
  * ★★ 「コネックエフに切り替える」（第399便・カッキーさんの決定）。
- * ★ 店舗様が自分で押す。★ 押すと salons.conecf_enabled_at に今の時刻が入り、
+ * ★ 店舗様が自分で押す（★ 第2144便: 頼まれたときは運営スタッフも押せる）。★ 押すと salons.conecf_enabled_at に今の時刻が入り、
  *   セラピストの追加・写真・年齢・サイズ・公開・出勤を /mypage で直せなくなる（案B）。
  * ★ 戻すのは運営だけ（★ 行ったり来たりの事故を避ける）。★ ここでは戻す口を作らない。
  * ★ すでに入っていれば何もしない（★ 日付を上書きしない）。
  */
-export async function enableConecf(input: { stopRead?: boolean } = {}): Promise<
+export async function enableConecf(input: { stopRead?: boolean; /** ★ 第2144便: 運営スタッフだけ。お店の了承と他社サービスの解除を確かめた */ staffConfirmed?: boolean } = {}): Promise<
   | { ok: true; enabledAt: string }
   | { ok: false; error: string; readingSites?: string[] }
 > {
@@ -233,7 +233,14 @@ export async function enableConecf(input: { stopRead?: boolean } = {}): Promise<
   if (!a.ok) return { ok: false, error: 'ログインが必要です' };
   if (a.salonId == null) return { ok: false, error: '店舗が選ばれていません' };
   if (a.enabledAt) return { ok: true, enabledAt: a.enabledAt };
-  if (a.staff) return { ok: false, error: 'コネックエフへの切り替えは、店舗様か運営本人が行ってください' }; // ★ 第2143便
+  // ★ 第2144便（カッキーさん）: 運営スタッフも切り替えられる。「お店から頼まれた」で入り、2つの確認に印を付けたときだけ
+  let staffId: string | null = null;
+  if (a.staff) {
+    const { data: { user } } = await (await createClient()).auth.getUser();
+    if (!user || !(await staffEnteredByRequest(user.id, a.salonId))) return { ok: false, error: '切り替えは「お店から頼まれた」で入ったときだけできます。店舗一覧から入り直してください' };
+    if (input.staffConfirmed !== true) return { ok: false, error: 'お店の了承と、他社の連携サービスの確認に印を付けてください' };
+    staffId = user.id;
+  }
   // ★ 第1241便: セット（コネックエフ＋フクエスCRM）を契約していない店は切り替えられない。
   //   ★ 第1243便: 運営の店も同じ（切り替えたあと契約が無いと「止めている店」になるため。試すときは /admin でセットを ON にしてから）
   if (!a.contract) return { ok: false, error: SET_PLAN_NEED_MESSAGE };
@@ -252,6 +259,10 @@ export async function enableConecf(input: { stopRead?: boolean } = {}): Promise<
     if (input.stopRead !== true) {
       return { ok: false, error: `いま ${names.join('・')} から反映しています`, readingSites: names };
     }
+  }
+  // ★ 第2144便: 何かを変える前に、誰が押したかを残す
+  if (staffId && !(await recordStaffConecfSwitch(staffId, a.salonId))) return { ok: false, error: '記録を残せなかったので、切り替えていません。もう一度お試しください' };
+  if ((reading ?? []).length > 0) {
     for (const r of reading ?? []) {
       const res = await setMediaLinkMode({ salonId: a.salonId, provider: String(r.provider), slot: Number(r.slot ?? 1), mode: 'none' });
       if (!res.ok) return { ok: false, error: `${providerLabel(String(r.provider))}からの反映を止められませんでした: ${res.error}` };

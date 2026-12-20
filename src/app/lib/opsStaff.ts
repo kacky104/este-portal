@@ -36,6 +36,32 @@ export async function staffMayOperate(userId: string | null | undefined, salonId
   return !!data;
 }
 
+/**
+ * ★ 第2144便: コネックエフへの切り替えを押してよいか＝いちばん新しい入った記録が「お店から頼まれた」のときだけ。
+ * ★ 読めなかったときは false（通さない）
+ */
+export async function staffEnteredByRequest(userId: string, salonId: number): Promise<boolean> {
+  const since = new Date(Date.now() - OPS_STAFF_ENTRY_HOURS * 3600_000).toISOString();
+  const { data, error } = await createServiceClient()
+    .from('ops_staff_logs').select('reason')
+    .eq('user_id', userId).eq('salon_id', salonId).eq('service', 'conecf').gte('created_at', since)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) { console.error('[opsStaff] 記録を読めませんでした', error.message); return false; }
+  return data?.reason === 'request';
+}
+
+/** ★ 第2144便: 切り替えを押した記録（/admin「お店に入った記録」に出る）。★ 残せなかったら false＝切り替えない */
+export async function recordStaffConecfSwitch(userId: string, salonId: number): Promise<boolean> {
+  const svc = createServiceClient();
+  const { data: me } = await svc.from('ops_staff').select('name').eq('user_id', userId).maybeSingle();
+  const { error } = await svc.from('ops_staff_logs').insert({
+    user_id: userId, staff_name: String(me?.name ?? ''), salon_id: salonId, service: 'conecf', reason: 'request',
+    memo: '★ コネックエフへの切り替えを押しました（お店の了承・他社サービスの解除を確認）',
+  });
+  if (error) { console.error('[opsStaff] 切り替えの記録を残せませんでした', error.message); return false; }
+  return true;
+}
+
 /** /moderation の仕事（口コミ審査・求人・書類・請求書）をしてよい人か */
 export async function canModerate(userId: string | null | undefined): Promise<boolean> {
   if (!userId) return false;
