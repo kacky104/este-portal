@@ -15,6 +15,7 @@ import {
 import { HpEditor } from './HpEditor';
 import { HpAnalyticsView } from '@/app/components/HpAnalyticsView';
 import { HpShell } from './HpShell';
+import { keepStaffSalon } from '@/app/mypage/MypageStaffBar';
 import { HP_ADMIN_NAV, type HpAdminSection } from './adminNav';
 
 // 店舗ドメイン/admin の本体（2026-08-09 段階3）。
@@ -62,7 +63,10 @@ export function HpAdminApp({
 
   const load = useCallback(async () => {
     const res = await getHpAdminContext(siteKey);
-    if (res.ok) setView({ kind: 'ready', ctx: res.ctx });
+    if (res.ok) {
+      if (res.ctx.staff) keepStaffSalon(Number(res.ctx.site.salon_id)); // ★ 第2152便: 「マイページへ戻る」で同じ店に戻れるように
+      setView({ kind: 'ready', ctx: res.ctx });
+    }
     else setView({ kind: 'login', notice: res.error });
   }, [siteKey]);
 
@@ -130,6 +134,7 @@ export function HpAdminApp({
       onSelect={setSection}
       mypageHref={mypageHref}
       toast={toast}
+      staffSalonId={ctx.staff ? Number(site.salon_id) : null}
     >
       <div className="space-y-4">
         {/* ── ホーム ＝ 公開の状態・ドメイン・ページを見る ── */}

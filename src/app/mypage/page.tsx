@@ -3031,16 +3031,17 @@ export default function MyPage() {
   // ★★ 第665便（2026-09-22・カッキーさんの指示）: 文字リンクを画像バナーに置き換えた（./SidebarBanner.tsx）。
   //   ★ 行き先は上の hpNav のまま: 申し込み前→/mypage/site（第1172便より前は /hp/templates）・公開中→/hp/{slug}/admin（管理画面）。
   //   ★ 制作中・停止中は押せない表示（薄く＋「準備中」の札）。
-  // ★ 第2147便: 運営スタッフの「関連サイト」は、求人（契約店だけ）とフクエスリンクだけ。新しいタブで開くので、店の番号を付けて渡す
+  // ★ 第2147便: 運営スタッフの「関連サイト」は、求人（契約店だけ）・フクエスリンク・公式HP（公開中だけ）。新しいタブで開くので、店の番号を付けて渡す
   const staffQuery = staffMode ? `?salon=${staffSalonId}` : '';
   const renderHpLink = (pc: boolean) => {
-    if (staffMode) return null;
+    // ★ 第2152便: 運営スタッフは、公開中のサイトの管理画面だけ（申し込み受付中・制作中は出さない）
+    if (staffMode && hpSite?.status !== 'live') return null;
     // ★ まだ読んでいないあいだは描かない（上の hpNav のコメント参照）。
     if (!hpNav) return null;
     return (
       <SidebarBanner
         pc={pc}
-        href={hpNav.href}
+        href={staffMode ? `${hpNav.href}${staffQuery}` : hpNav.href}
         // ★ 第674便: 画像を差し替えたら【ファイル名を変える】（同じ名前だとブラウザや配信の一時保存で古い絵が出続けた）
         src="/mypage/sidebar/hp-v5.webp"
         alt="フクエスサイト　公式ホームページを無料で作成"
@@ -3518,7 +3519,7 @@ export default function MyPage() {
                   const withMedia = isSites && mediaVisible && mediaBannerOn;
                   // ★ 「関連サイト」は中の画面が0個でも残す（★ 全店舗に出す外部リンクが入っているため）。
                   if (keys.length === 0 && !isSites) return null;
-                  if (isSites && staffMode && !salon?.jobs_enabled && !withMedia) return null; // ★ 第2147便: 中身が1つも無いときは見出しも出さない
+                  if (isSites && staffMode && !salon?.jobs_enabled && !withMedia && hpSite?.status !== 'live') return null; // ★ 第2147便: 中身が1つも無いときは見出しも出さない
                   return (
                     <div key={sec.group || '(見出しなし)'} className="contents">
                       {sec.group ? (
@@ -3588,7 +3589,7 @@ export default function MyPage() {
               //   ★ 第184便より前は、求人も媒体連携も無い店舗で「関連サイト」が丸ごと消えていた。
               const alwaysShown = sec.group === '関連サイト';
               if (keys.length === 0 && !withMedia && !alwaysShown) return null;
-              if (alwaysShown && staffMode && !salon?.jobs_enabled && !withMedia) return null; // ★ 第2147便
+              if (alwaysShown && staffMode && !salon?.jobs_enabled && !withMedia && hpSite?.status !== 'live') return null; // ★ 第2147便
               const open = navGroupIsOpen(sec.group);
               return (
                 <div key={sec.group || '(見出しなし)'} className="contents">

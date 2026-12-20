@@ -1,5 +1,6 @@
 'use client';
 
+import { MypageStaffBar } from '@/app/mypage/MypageStaffBar';
 import { useEffect, useState } from 'react';
 import { HP_ADMIN_NAV, HP_ADMIN_TITLE, type HpAdminSection } from './adminNav';
 
@@ -54,7 +55,7 @@ function NavIcon({ k }: { k: HpAdminSection }) {
 const ON_BG = 'linear-gradient(90deg,#BE123C,#FB7185)';
 
 export function HpShell({
-  salonName, salonDomain, current, sections, onSelect, mypageHref, toast, children,
+  salonName, salonDomain, current, sections, onSelect, mypageHref, toast, children, staffSalonId = null,
 }: {
   salonName: string;
   /** ★ サイドバーの頭に小さく出す（★ どのサイトを触っているかの目印）。無ければ出さない。 */
@@ -65,6 +66,8 @@ export function HpShell({
   onSelect: (k: HpAdminSection) => void;
   /** ★ 「マイページへ戻る」の行き先。★ 店舗ドメインで開いているときは絶対URLが渡る。 */
   mypageHref: string;
+  /** ★ 第2152便: 運営スタッフが操作中の店（帯を出す）。店舗様・運営本人は null */
+  staffSalonId?: number | null;
   toast?: string;
   children: React.ReactNode;
 }) {
@@ -152,7 +155,8 @@ export function HpShell({
             ★ サイドバーの下の空いている所へ。★ ここで直せないこと（デザイン・公開・ドメイン）は
               すべて運営が受けるので、迷ったらここ、と1か所だけ示す。
             ★ リンクはマイページのお問い合わせタブ（/mypage?tab=support）。★ 同じタブで開く。 */}
-        <div className="px-4 py-6 mt-6 border-t border-slate-100 text-center">
+        {/* ★ 第2152便: 問い合わせはスタッフには開けないので出さない */}
+        {staffSalonId === null && <div className="px-4 py-6 mt-6 border-t border-slate-100 text-center">
           <p className="text-[12.5px] text-slate-400 leading-relaxed">
             ホームページのことでご不明な点は、<br />運営事務局までお問い合わせください。
           </p>
@@ -163,12 +167,13 @@ export function HpShell({
           >
             お問い合わせ先
           </a>
-        </div>
+        </div>}
       </aside>
 
       {/* ── 右側 ───────────────────────────────────────── */}
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+          {staffSalonId !== null && <MypageStaffBar salonId={staffSalonId} salonName={salonName} />}
           {/* ★ スマホの頭の帯。★ 押すとホームへ戻る（フクエスワークと同じ作法）。 */}
           <button
             type="button"
@@ -273,7 +278,7 @@ export function HpShell({
             </a>
 
             {/* ★ スマホのドロワーにも同じ行き先を置く（第293便）。★ PCだけにあるものを作らない。 */}
-            <div className="px-4 py-5 border-t border-slate-100 text-center">
+            {staffSalonId === null && <div className="px-4 py-5 border-t border-slate-100 text-center">
               <p className="text-[12px] text-slate-400 leading-relaxed">
                 ホームページのことでご不明な点は、<br />運営事務局までお問い合わせください。
               </p>
@@ -284,7 +289,7 @@ export function HpShell({
               >
                 お問い合わせ先
               </a>
-            </div>
+            </div>}
           </nav>
         </div>
       )}

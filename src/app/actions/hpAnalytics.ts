@@ -43,7 +43,7 @@ async function assertOwner(salonId: number): Promise<{ ok: true } | Fail> {
   if (user.id === ADMIN_UUID) return { ok: true };
   const svc = createServiceClient();
   const { data: s } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
-  if (!s || ((s.owner_id as string | null) !== user.id && !(await staffMayOperate(user.id, salonId, 'conecf')))) return { ok: false, error: 'このお店の解析は見られません' };
+  if (!s || ((s.owner_id as string | null) !== user.id && !(await staffMayOperate(user.id, salonId, ['conecf', 'mypage'])))) return { ok: false, error: 'このお店の解析は見られません' };
   return { ok: true };
 }
 

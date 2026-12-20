@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import {
   type HpSite,
   type HpContentInput,
@@ -59,6 +60,8 @@ export type HpAdminContext = {
   role:       HpAdminRole;
   /** お問い合わせフォームの通知先メール（第1717便）。salon_sites.contact_email。空=未設定 */
   contactEmail: string;
+  /** ★ 第2152便: 運営スタッフが、お店の代わりに操作中（できることはオーナーと同じ） */
+  staff?: boolean;
 };
 
 // ── 認証・権限 ─────────────────────────────────────────
@@ -72,6 +75,7 @@ type Resolved = {
   site:     HpSite;
   salonName: string;
   role:     HpAdminRole;
+  staff:    boolean;
 };
 
 /**
@@ -112,6 +116,9 @@ async function resolveAccess(siteKey: string): Promise<Resolved | Err> {
   let role: HpAdminRole | null = null;
   if (user.id === ADMIN_UUID) role = 'operator';
   else if (ownerId && ownerId === user.id) role = 'owner';
+  // ★ 第2152便: 運営スタッフ（マイページに理由を選んで入っている店だけ）。公開中のサイトの編集だけ＝オーナーと同じ扱い
+  const staff = !role && (await staffMayOperate(user.id, Number(site.salon_id), 'mypage'));
+  if (staff) role = 'owner';
   if (!role) return { ok: false, error: 'このサイトを操作する権限がありません' };
   // ★ 第1950便（カッキーさん 11/12）: お店様に渡すのは【公開と同時】。
   //   ★ 非公開（制作中）・停止中のあいだは運営だけが操作できる（管理画面・プレビューとも）。
@@ -126,6 +133,7 @@ async function resolveAccess(siteKey: string): Promise<Resolved | Err> {
     site,
     salonName,
     role,
+    staff,
   };
 }
 
@@ -168,6 +176,7 @@ export async function getHpAdminContext(
       salonName: r.salonName,
       role:      r.role,
       contactEmail,
+      ...(r.staff ? { staff: true } : {}),
     },
   };
 }
@@ -254,6 +263,7 @@ export async function confirmHpDesign(
 ): Promise<{ ok: true; site: HpSite } | Err> {
   const r = await resolveAccess(siteKey);
   if ('ok' in r) return r;
+  if (r.staff) return { ok: false, error: 'デザインの確定は運営事務局で行います' }; // ★ 第2152便
   if (r.site.design_locked) {
     return { ok: false, error: 'デザインは確定済みです。変更をご希望の場合は運営事務局までご連絡ください' };
   }
