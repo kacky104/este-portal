@@ -34,26 +34,22 @@ async function SalonSection() {
 
 async function ReviewSection({ initial, isAdmin }: { initial: ReviewTab; isAdmin: boolean }) {
   const { views, approvedViews, hiddenViews } = await loadModerationReviews();
-  const note = 'mb-4 text-[14px] text-slate-600';
   return (
     <ReviewTabs initial={initial} tabs={[
       { id: 'reviews', label: '口コミ審査', count: views.length, body: (
         <>
-          <p className={note}>承認すると公開ページに表示されます。</p>
           {views.length === 0 ? <div className={EMPTY}>審査待ちの口コミはありません。</div>
             : <div className="space-y-4">{views.map((v) => <ReviewModeration key={v.reviewId} {...v} />)}</div>}
         </>
       ) },
       { id: 'approved', label: '承認済み', count: approvedViews.length, body: (
         <>
-          <p className={note}>非公開にすると公開ページから消えます（「非公開」から戻せます）。</p>
           {approvedViews.length === 0 ? <div className={EMPTY}>公開中の口コミはありません。</div>
             : <Suspense fallback={null}><ApprovedReviewsPaginated reviews={approvedViews} pageSize={50} /></Suspense>}
         </>
       ) },
       { id: 'hidden', label: '非公開', count: hiddenViews.length, body: (
         <>
-          <p className={note}>審査で却下したものも入ります。</p>
           {hiddenViews.length === 0 ? <div className={EMPTY}>非公開の口コミはありません。</div>
             : <Suspense fallback={null}><ApprovedReviewsPaginated reviews={hiddenViews} pageSize={50} hiddenList canDelete={isAdmin} /></Suspense>}
         </>
