@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
-import { canModerate } from '@/app/lib/opsStaff';
+import { canModerate, opsStaffCan, staffMayOperate } from '@/app/lib/opsStaff';
 import { sendApplicationMail } from '@/app/lib/jobs/sendApplicationMail';
 import { normalizePhone, isValidPhone } from '@/app/lib/validation/phone';
 // 'use server' ファイルは async 関数以外を export できないため、定数・型は非serverモジュールから import する。
@@ -192,7 +192,9 @@ async function assertSalonOwner(
     .maybeSingle();
   if (error || !salon) return { ok: false, error: '店舗が見つかりません' };
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== userId && !(opts?.noOpsStaff ? MODERATOR_UUIDS.includes(userId) : await isJobStaff(userId))) {
+  // ★ 第2163便: お店のマイページ・コネックエフに入っているスタッフは、入ってから12時間は4つの数字を聞かない（ほかの画面と同じ）
+  const staffInside = async () => (await staffMayOperate(userId, salonId, ['mypage', 'conecf'])) && (await opsStaffCan(userId, 'jobs'));
+  if (ownerId !== userId && !(opts?.noOpsStaff ? MODERATOR_UUIDS.includes(userId) : (await isJobStaff(userId)) || (await staffInside()))) {
     return { ok: false, error: 'この店舗の求人を操作する権限がありません' };
   }
   return { ok: true };

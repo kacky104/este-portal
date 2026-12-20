@@ -1,9 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
-import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
-import { ADMIN_UUID } from '@/app/lib/admin';
-import { readOpsStaffHidden } from '@/app/lib/opsStaff';
 import type { OpsStaffItem } from '@/lib/opsStaffItems';
 import { isCrmActive } from '@/app/lib/crm/auth';
 import { areaLabel } from '@/app/lib/areaLabel';
@@ -14,7 +11,8 @@ import { StaffSalonList, type StaffSalon } from './StaffSalonList';
 import { StaffShell } from './StaffShell';
 import { StaffTools } from './StaffTools';
 import { ReviewTabs } from './ReviewTabs';
-import { STAFF_TITLE, staffSections, toReviewTab, toStaffSection, type ReviewTab } from './staffNav';
+import { staffGate } from './staffGate';
+import { STAFF_TITLE, toReviewTab, toStaffSection, type ReviewTab } from './staffNav';
 
 // 運営スタッフのページ（第2142便）。★ 第2149便: /admin と同じ左サイドバーの形に。開いた項目の分だけ読む。
 export const dynamic = 'force-dynamic';
@@ -61,13 +59,10 @@ async function ReviewSection({ initial, isAdmin }: { initial: ReviewTab; isAdmin
 }
 
 export default async function StaffPage({ searchParams }: { searchParams: Promise<{ s?: string | string[] }> }) {
-  // ★ layout と二重に確かめる（下で service_role を使うため）
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const hidden = user.id === ADMIN_UUID ? [] : await readOpsStaffHidden(user.id);
-  if (hidden === null) return null;
-  const sections = staffSections(hidden);
+  // ★ layout と二重に確かめる（下で service_role を使うため）。★ 第2163便: 4つの数字もここで
+  const gate = await staffGate();
+  if (!gate.ok) return gate.view;
+  const { hidden, sections, isAdmin, pinUntil } = gate;
 
   const { s } = await searchParams;
   // ★ 第2162便: 出さない項目の URL を開いたときは、出してよい項目の1つ目へ
@@ -78,11 +73,11 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     .from('therapist_reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending');
 
   return (
-    <StaffShell section={section} sections={sections} pendingReviews={count ?? 0}>
+    <StaffShell section={section} sections={sections} pinUntil={pinUntil} pendingReviews={count ?? 0}>
       <h2 className="mb-4 text-lg font-black text-slate-800">{section ? STAFF_TITLE[section] : ''}</h2>
       {section === null ? <div className={EMPTY}>使える項目がまだありません。運営の責任者に伝えてください。</div>
         : section === 'salons' ? <SalonSection hidden={hidden} />
-        : section === 'reviews' ? <ReviewSection initial={toReviewTab(s)} isAdmin={user.id === ADMIN_UUID} />
+        : section === 'reviews' ? <ReviewSection initial={toReviewTab(s)} isAdmin={isAdmin} />
           : <StaffTools />}
     </StaffShell>
   );

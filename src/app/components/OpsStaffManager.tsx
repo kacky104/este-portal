@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adminAddOpsStaff, adminListOpsStaff, adminSetOpsStaffActive, adminSetOpsStaffHidden, type OpsStaffLogRow, type OpsStaffRow } from '@/app/actions/opsStaff';
+import { adminAddOpsStaff, adminListOpsStaff, adminResetStaffPin, adminSetOpsStaffActive, adminSetOpsStaffHidden, type OpsStaffLogRow, type OpsStaffRow } from '@/app/actions/opsStaff';
 import { AdminHelp } from '@/app/components/AdminHelp';
 import { OPS_STAFF_ITEMS, type OpsStaffItem } from '@/lib/opsStaffItems';
 
@@ -64,6 +64,15 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
     setStaff((list) => (list ?? []).map((x) => (x.userId === s.userId ? { ...x, hidden } : x)));
     onToast(`${s.name} さんに出す項目を変えました`);
   };
+  const resetPin = async (s: OpsStaffRow) => {
+    if (!window.confirm(`${s.name} さんの4つの数字をリセットします。次に開いたとき、ご本人が決め直します。`)) return;
+    setBusy(true);
+    const r = await adminResetStaffPin({ userId: s.userId });
+    setBusy(false);
+    if (!r.ok) { setError(r.error); return; }
+    onToast(`${s.name} さんの数字をリセットしました`);
+    await load();
+  };
   const toggle = async (s: OpsStaffRow) => {
     if (s.isActive && !window.confirm(`${s.name} さんを止めます。次の操作から、お店の画面にも審査画面にも入れなくなります。`)) return;
     setBusy(true);
@@ -86,6 +95,7 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
           '公開中の口コミは「非公開にする」までです（戻せます）。完全な削除は運営本人だけが、口コミの「非公開」のタブからできます。',
           'セラピストの削除・連携サイトの ID・パスワードの登録削除も、スタッフにはできません（変更はできます）。',
           'コネックエフへの切り替えは、「お店から頼まれた」で入ったときだけできます。押すと、下の記録に残ります。元に戻せるのは運営本人だけです。',
+          'スタッフは、初めて /staff を開いたときに自分で4つの数字を決めます（1人ずつ別・12時間で入れ直し・5回まちがえると15分入れません）。忘れたときは「数字をリセット」を押してください。決めた数字は、ここにも出ません。',
           '名前の下のチェックで、その人に出す項目を選べます。外した項目は、次の操作からすぐ使えなくなります。求人を外すと、マイページのフクエスワークも使えません。',
           '「止める」を押すと、次の操作からすぐ使えなくなります。',
         ]}
@@ -111,6 +121,9 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
                 <p className="break-all text-[11px] text-gray-500">{s.email}</p>
               </div>
               <span className={`text-xs font-bold ${s.isActive ? 'text-emerald-700' : 'text-gray-400'}`}>{s.isActive ? '使えます' : `止めています${s.stoppedAt ? `（${dt(s.stoppedAt)}）` : ''}`}</span>
+              {s.hasPin ? (
+                <button type="button" onClick={() => void resetPin(s)} disabled={busy} className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-600 disabled:opacity-50">数字をリセット</button>
+              ) : <span className="text-xs text-gray-400">数字はまだ</span>}
               <button type="button" onClick={() => void toggle(s)} disabled={busy}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${s.isActive ? 'border-rose-200 text-rose-600' : 'border-emerald-200 text-emerald-700'}`}>{s.isActive ? '止める' : '再開する'}</button>
               <div className="basis-full"><ItemChecks hidden={s.hidden} disabled={busy} onChange={(h) => void setHidden(s, h)} /></div>

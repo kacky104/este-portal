@@ -7,12 +7,13 @@ import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
 import { isActiveOpsStaff, readOpsStaffHidden, staffEntryExpiresAt, staffMayOperate } from '@/app/lib/opsStaff';
 import { cleanOpsStaffItems, type OpsStaffItem } from '@/lib/opsStaffItems';
+import { staffPinExpiresAt } from '@/app/lib/opsStaffPin';
 import { isCrmActive } from '@/app/lib/crm/auth';
 import { CRM_ORIGIN } from '@/lib/crmHost';
 import { CONECF_ORIGIN } from '@/lib/conecfHost';
 
 type Err = { ok: false; error: string };
-export type OpsStaffRow = { userId: string; name: string; email: string; isActive: boolean; createdAt: string; stoppedAt: string | null; hidden: OpsStaffItem[] };
+export type OpsStaffRow = { userId: string; name: string; email: string; isActive: boolean; createdAt: string; stoppedAt: string | null; hidden: OpsStaffItem[]; hasPin: boolean };
 export type OpsStaffLogRow = { id: number; staffName: string; salonName: string; service: string; reason: string; memo: string; createdAt: string };
 
 async function currentUserId(): Promise<string | null> {
@@ -31,10 +32,12 @@ export async function adminListOpsStaff(): Promise<{ ok: true; staff: OpsStaffRo
   const a = await requireAdmin();
   if (!a.ok) return a;
   const svc = createServiceClient();
-  const [st, lg] = await Promise.all([
+  const [st, lg, pn] = await Promise.all([ // pn … 4つの数字を決めてあるか（第2163便）
     svc.from('ops_staff').select('user_id, name, is_active, created_at, stopped_at, hidden_items').order('created_at'),
     svc.from('ops_staff_logs').select('id, staff_name, salon_id, service, reason, memo, created_at').order('id', { ascending: false }).limit(100),
+    svc.from('ops_staff_pins').select('user_id'),
   ]);
+  const pinned = new Set((pn.data ?? []).map((r) => String(r.user_id)));
   if (st.error) return { ok: false, error: `読み込めませんでした: ${st.error.message}` };
   if (lg.error) return { ok: false, error: `読み込めませんでした: ${lg.error.message}` };
   const staff = await Promise.all((st.data ?? []).map(async (r) => {
@@ -43,6 +46,7 @@ export async function adminListOpsStaff(): Promise<{ ok: true; staff: OpsStaffRo
       userId: String(r.user_id), name: String(r.name), email: data?.user?.email ?? '（不明）',
       isActive: r.is_active === true, createdAt: String(r.created_at), stoppedAt: (r.stopped_at as string | null) ?? null,
       hidden: cleanOpsStaffItems(r.hidden_items),
+      hasPin: pinned.has(String(r.user_id)),
     };
   }));
   const ids = [...new Set((lg.data ?? []).map((r) => Number(r.salon_id)))];
@@ -104,6 +108,18 @@ export async function adminSetOpsStaffActive(input: { userId: string; active: bo
   return { ok: true };
 }
 
+/** ★ 第2163便: 4つの数字をリセット（忘れたとき）。次に /staff を開いたとき、本人が決め直す。入れてあったブラウザも入れ直し */
+export async function adminResetStaffPin(input: { userId: string }): Promise<{ ok: true } | Err> {
+  const a = await requireAdmin();
+  if (!a.ok) return a;
+  const svc = createServiceClient();
+  const id = String(input.userId);
+  const s = await svc.from('ops_staff_pin_sessions').delete().eq('user_id', id);
+  const p = await svc.from('ops_staff_pins').delete().eq('user_id', id);
+  const error = s.error ?? p.error;
+  return error ? { ok: false, error: `リセットできませんでした: ${error.message}` } : { ok: true };
+}
+
 /** ★ 第2162便: この人に出さない項目を決める（空＝全部出す）。次の操作からすぐ効く */
 export async function adminSetOpsStaffHidden(input: { userId: string; hidden: OpsStaffItem[] }): Promise<{ ok: true } | Err> {
   const a = await requireAdmin();
@@ -127,6 +143,7 @@ export async function enterSalonAsStaff(input: { salonId: number; service: 'crm'
   if (!Number.isInteger(salonId) || salonId <= 0) return { ok: false, error: '店舗が不正です' };
   if (input.service !== 'crm' && input.service !== 'conecf' && input.service !== 'mypage') return { ok: false, error: '開く画面が不正です' };
   if (hidden.includes(input.service)) return { ok: false, error: 'この画面は使えない設定になっています' };
+  if (!root && !(await staffPinExpiresAt(userId))) return { ok: false, error: '4つの数字を入れ直してください（画面を更新すると出ます）' };
   if (input.reason !== 'request' && input.reason !== 'trouble') return { ok: false, error: '入る理由を選んでください' };
   const svc = createServiceClient();
   const { data: salon, error: sErr } = await svc.from('salons').select('id, crm_until').eq('id', salonId).maybeSingle();

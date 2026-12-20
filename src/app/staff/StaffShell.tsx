@@ -6,7 +6,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition, type ReactNode } from 'react';
+import { useEffect, useState, useTransition, type ReactNode } from 'react';
+import { forgetStaffPinHere } from '@/app/actions/staffPin';
 import { createClient } from '@/app/lib/supabase/client';
 import { clearStaffSalon } from '@/app/mypage/MypageStaffBar';
 import { STAFF_NAV, staffHref, type StaffSection } from './staffNav';
@@ -15,11 +16,19 @@ function Badge({ n }: { n: number }) {
   return <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center bg-pink-500 px-1 text-[10px] font-black leading-none text-white">{n}</span>;
 }
 
-export function StaffShell({ section, sections, pendingReviews, children }: { section: StaffSection | null; sections: StaffSection[]; pendingReviews: number; children: ReactNode }) {
+export function StaffShell({ section, sections, pinUntil, pendingReviews, children }: { section: StaffSection | null; sections: StaffSection[]; /** ★ 第2163便: 4つの数字がいつまで効くか（運営本人は null） */ pinUntil: string | null; pendingReviews: number; children: ReactNode }) {
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [moving, startMove] = useTransition();
   const [next, setNext] = useState<StaffSection | null>(null);
+  // ★ 第2163便: 12時間たったら、数字を入れる画面に戻す（開いたままのとき・画面に戻ったとき）
+  useEffect(() => {
+    if (!pinUntil) return;
+    const check = () => { if (document.visibilityState === 'visible' && Date.now() >= Date.parse(pinUntil)) router.refresh(); };
+    const t = setInterval(check, 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check); };
+  }, [pinUntil, router]);
   // ★ 押した項目をすぐ選んだ色にする（中身が届くまで待たせない）
   const selected = moving && next ? next : section;
 
@@ -32,6 +41,7 @@ export function StaffShell({ section, sections, pendingReviews, children }: { se
   };
   const signOut = async () => {
     clearStaffSalon();
+    await forgetStaffPinHere().catch(() => {});
     await createClient().auth.signOut();
     router.push('/login?redirectTo=/staff');
   };

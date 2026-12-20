@@ -10,6 +10,7 @@
 // ★ 'use server' は付けない（下請け。action からだけ呼ぶ）。
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
+import { staffPinExpiresAt } from '@/app/lib/opsStaffPin';
 import { cleanOpsStaffItems, type OpsStaffItem } from '@/lib/opsStaffItems';
 
 export type OpsStaffService = 'crm' | 'conecf' | 'mypage';
@@ -83,10 +84,10 @@ export async function recordStaffConecfSwitch(userId: string, salonId: number): 
   return true;
 }
 
-/** 口コミ審査・求人・請求書をしてよい人か（審査スタッフは全部・運営スタッフは項目ごと） */
+/** 口コミ審査・求人・請求書をしてよい人か（審査スタッフは全部・運営スタッフは項目ごと。★ 第2163便: 4つの数字を入れてあるブラウザだけ） */
 export async function canModerate(userId: string | null | undefined, item: 'reviews' | 'jobs' | 'billing'): Promise<boolean> {
   if (!userId) return false;
-  return MODERATOR_UUIDS.includes(userId) || opsStaffCan(userId, item);
+  return MODERATOR_UUIDS.includes(userId) || ((await opsStaffCan(userId, item)) && (await staffPinExpiresAt(userId)) !== null);
 }
 
 /** /staff を開いてよい人か（運営本人も確認のため開ける） */
