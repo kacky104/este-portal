@@ -53,7 +53,6 @@ export function StaffShell({ section, pendingReviews, children }: { section: Sta
           })}
         </div>
       ))}
-      <div className="px-4 pb-1 pt-4 text-[13px] tracking-wider text-slate-400">ほかの画面</div>
       <Link href="/staff/billing" className="flex items-center gap-2 border-l-4 border-l-transparent px-4 py-3 text-[16px] text-[#212121] transition-colors hover:bg-pink-50/40 hover:text-pink-600">請求書</Link>
     </nav>
   );

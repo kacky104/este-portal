@@ -3,9 +3,7 @@
 export type StaffSection = 'salons' | 'reviews' | 'jobs';
 
 export const STAFF_NAV: { label: string; items: { id: StaffSection; label: string }[] }[] = [
-  { label: '店舗管理', items: [{ id: 'salons', label: '掲載店舗一覧' }] },
-  { label: '口コミ', items: [{ id: 'reviews', label: '口コミ管理' }] },
-  { label: '求人', items: [{ id: 'jobs', label: '求人管理（フクエスワーク）' }] },
+  { label: '店舗管理', items: [{ id: 'salons', label: '掲載店舗一覧' }, { id: 'reviews', label: '口コミ管理' }, { id: 'jobs', label: '求人管理（フクエスワーク）' }] },
 ];
 
 export const STAFF_TITLE: Record<StaffSection, string> = Object.fromEntries(
