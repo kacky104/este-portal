@@ -49,9 +49,9 @@ export const CRM_MESSAGE_VARS: Array<{ group: string; vars: CrmMessageVar[] }> =
     vars: [
       { key: '日付', label: '日付（例 11/12(木)）', example: '11/12(木)' },
       { key: '開始', label: '開始時刻', example: '23:40' },
-      { key: '終了', label: '終了時刻', example: '0:50' },
+      { key: '終了', label: '終了時刻（インターバルは入りません）', example: '0:50' },
       { key: '開始（25時表記）', label: '開始（深夜は24時・25時…）', example: '23:40' },
-      { key: '終了（25時表記）', label: '終了（深夜は24時・25時…）', example: '24:50' },
+      { key: '終了（25時表記）', label: '終了（深夜は24時・25時…・インターバルは入りません）', example: '24:50' },
       { key: '時間', label: 'コース＋延長の分数', example: '70分' },
     ],
   },
@@ -144,6 +144,16 @@ function hm24(iso: string, ymd: string): string {
   return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
 }
 
+/**
+ * ★ 第2139便（2026-12-20・オイルクエスト様「女の子に送る詳細にインターバルも入ってしまう」）: 施術の終わり。
+ *   slotEndISO は次の予約まで空ける分（インターバル）込みの枠の終わりなので、開始＋courseMin で出す（courseMin は延長込み）。
+ *   courseMin が無い古い予約だけ、今までどおり枠の終わり
+ */
+function serviceEndISO(c: CrmMessageContext): string {
+  const start = new Date(c.slotStartISO).getTime();
+  return c.courseMin > 0 && Number.isFinite(start) ? new Date(start + c.courseMin * 60_000).toISOString() : c.slotEndISO;
+}
+
 function ofKind(items: CrmMessageItem[], kind: string): CrmMessageItem[] {
   return items.filter((i) => i.kind === kind);
 }
@@ -169,9 +179,9 @@ export function crmMessageValue(key: string, c: CrmMessageContext): string | nul
   switch (key) {
     case '日付': return dateLabel(c.date);
     case '開始': return hm(c.slotStartISO);
-    case '終了': return hm(c.slotEndISO);
+    case '終了': return hm(serviceEndISO(c));
     case '開始（25時表記）': return hm24(c.slotStartISO, c.date);
-    case '終了（25時表記）': return hm24(c.slotEndISO, c.date);
+    case '終了（25時表記）': return hm24(serviceEndISO(c), c.date);
     case '時間': {
       const min = (c.courseMin || 0) + ext.reduce((s, i) => s + (Number(i.minutes) || 0), 0);
       return min > 0 ? `${min}分` : '';
