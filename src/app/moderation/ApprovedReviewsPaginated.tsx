@@ -35,11 +35,11 @@ export function ApprovedReviewsPaginated({
   const goTo = (n: number) => {
     const target = Math.min(Math.max(1, n), totalPages);
     if (target === page) return;
-    if (target === 1) {
-      router.replace(pathname, { scroll: false });
-    } else {
-      router.replace(`${pathname}?page=${target}`, { scroll: false });
-    }
+    // ★ 第2149便: ほかの項目（/staff の ?s=approved）は残す
+    const q = new URLSearchParams(searchParams.toString());
+    if (target === 1) q.delete('page'); else q.set('page', String(target));
+    const qs = q.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   const btnClass =

@@ -35,9 +35,9 @@ export function StaffSalonList({ salons }: { salons: StaffSalon[] }) {
   const badge = 'border px-1.5 py-px text-[11px] font-bold';
   return (
     <>
-      <ul className="divide-y divide-slate-200 border border-slate-200 bg-white">
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
         {salons.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">
+          <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 lg:px-5">
             <span className="w-7 flex-none text-right text-[12px] text-slate-400 tabular-nums">{s.id}</span>
             <div className="min-w-0 flex-1 basis-[200px]">
               <p className="break-words text-[15px] font-bold text-slate-900">{s.name || '（店名なし）'}</p>
@@ -51,13 +51,13 @@ export function StaffSalonList({ salons }: { salons: StaffSalon[] }) {
             </div>
             <div className="flex flex-wrap gap-2">
               <a href={`/salon/${s.id}`} target="_blank" rel="noopener noreferrer"
-                className={`border border-slate-300 bg-white px-3 py-2 text-[13px] font-bold text-slate-600 hover:bg-slate-50 ${s.hidden ? 'invisible' : ''}`}>掲載ページ</a>
+                className={`rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] font-bold text-slate-600 hover:bg-slate-50 ${s.hidden ? 'invisible' : ''}`}>掲載ページ</a>
               <button type="button" onClick={() => start(s, 'mypage')}
-                className="bg-pink-500 px-3 py-2 text-[13px] font-bold text-white hover:opacity-90">マイページ</button>
+                className="rounded-lg bg-pink-500 px-3 py-2 text-[13px] font-bold text-white hover:opacity-90">マイページ</button>
               <button type="button" onClick={() => start(s, 'crm')} disabled={!s.crm}
-                className="bg-[#1e2a5a] px-4 py-2 text-[13px] font-bold text-white hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400">CRM</button>
+                className="rounded-lg bg-[#1e2a5a] px-4 py-2 text-[13px] font-bold text-white hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400">CRM</button>
               <button type="button" onClick={() => start(s, 'conecf')} disabled={!s.crm}
-                className="bg-indigo-600 px-3 py-2 text-[13px] font-bold text-white hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400">コネックエフ</button>
+                className="rounded-lg bg-indigo-600 px-3 py-2 text-[13px] font-bold text-white hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400">コネックエフ</button>
             </div>
           </li>
         ))}
