@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { ADMIN_UUID } from '@/app/lib/admin';
-import { CONECF_ACT_COOKIE, actingSalonIdFor } from '@/lib/conecfActing';
+import { CONECF_ACT_COOKIE, actingSalonIdFor, parseActingSalonId } from '@/lib/conecfActing';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 
 // コネックエフ: 「いま操作する店」をどれにするか（第1399便・2026-10-11・カッキーさん）。
 // ★ 決めごとは src/lib/conecfActing.ts。ここは cookie を読んで当てるだけ。
@@ -9,15 +10,23 @@ import { CONECF_ACT_COOKIE, actingSalonIdFor } from '@/lib/conecfActing';
 //   その読み方を1か所にそろえる（scopeConecfSalon）:
 //     ・ふつう（店舗様）          … 今までどおり owner_id = 自分・非表示でない店を先・id の若い順で1件
 //     ・運営が店を選んでいるとき … その店（id）
-//   ★ 店舗様のときは cookie を見ない（operatorActingSalonId が運営アカウント以外に必ず null を返す）。
+//   ★ 店舗様は cookie があっても効かない（operatorActingSalonId が、運営本人と運営スタッフ以外に必ず null を返す）。
 //   ★ 読み取りは増えない（cookie を読むだけ。DB への問い合わせは今までと同じ1本）。
 
-/** 運営として操作中の店の番号。★ 運営アカウント以外は必ず null */
+/**
+ * 運営として操作中の店の番号。★ 運営本人と運営スタッフ以外は必ず null
+ * ★ 第2143便: 運営スタッフは、cookie の店に【/staff で理由を選んで12時間以内に入っている】ときだけ。
+ *   店舗様のブラウザには cookie が無いので、名簿の問い合わせは増えない（あっても staffMayOperate が false を返す）。
+ */
 export async function operatorActingSalonId(userId: string | null | undefined): Promise<number | null> {
-  if (!userId || userId !== ADMIN_UUID) return null;   // ★ 先に見る（店舗様のときは cookie に触りもしない）
+  if (!userId) return null;
   try {
     const store = await cookies();
-    return actingSalonIdFor({ userId, adminUuid: ADMIN_UUID, cookie: store.get(CONECF_ACT_COOKIE)?.value });
+    const raw = store.get(CONECF_ACT_COOKIE)?.value;
+    if (userId === ADMIN_UUID) return actingSalonIdFor({ userId, adminUuid: ADMIN_UUID, cookie: raw });
+    const picked = parseActingSalonId(raw);
+    if (picked == null) return null;
+    return (await staffMayOperate(userId, picked, 'conecf')) ? picked : null;
   } catch {
     // ★ cookie を読めない場所から呼ばれたとき（無いはず）は「選んでいない」＝今までどおり自分の店
     return null;

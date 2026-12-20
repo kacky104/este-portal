@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { startRelayFlow } from '@/app/lib/media/relayFlow';
 import { postOneArticle } from '@/app/lib/media/articlePost';
 import { listMediaAudit } from '@/app/lib/media/mediaAudit';
@@ -66,7 +67,7 @@ async function assertSalonOwner(salonId: number): Promise<Result<{ userId: strin
   if (!salon) return { ok: false, error: '店舗が見つかりません' };
 
   const isOwner = (salon.owner_id as string | null) === user.id;
-  if (!isOwner && user.id !== ADMIN_UUID) return { ok: false, error: 'この店舗の操作権限がありません' };
+  if (!isOwner && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'conecf'))) return { ok: false, error: 'この店舗の操作権限がありません' };
   return { ok: true, data: { userId: user.id } };
 }
 

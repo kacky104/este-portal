@@ -1,6 +1,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 
 // ★ 第1777便（カッキーさん・2026-11-08）: セラピストページ（/cast）を店舗オーナー様が【見るだけ】で開けるように。
 //
@@ -39,7 +40,8 @@ export async function resolveCastTarget(viewAs?: number | string | null): Promis
   const salonId = Number(t.salon_id);
   if (user.id !== ADMIN_UUID) {
     const { data: s } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
-    if (!s || (s.owner_id as string | null) !== user.id) return null;
+    // ★ 第2143便: 運営スタッフ（コネックエフに理由を選んで入っている店だけ・見るだけ）
+    if (!s || ((s.owner_id as string | null) !== user.id && !(await staffMayOperate(user.id, salonId, 'conecf')))) return null;
   }
   return { therapistId: Number(t.id), salonId, viewer: 'owner' };
 }

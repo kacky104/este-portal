@@ -8,6 +8,7 @@ import { ADMIN_UUID } from '@/app/lib/admin';
 import { isActiveOpsStaff } from '@/app/lib/opsStaff';
 import { isCrmActive } from '@/app/lib/crm/auth';
 import { CRM_ORIGIN } from '@/lib/crmHost';
+import { CONECF_ORIGIN } from '@/lib/conecfHost';
 
 type Err = { ok: false; error: string };
 export type OpsStaffRow = { userId: string; name: string; email: string; isActive: boolean; createdAt: string; stoppedAt: string | null };
@@ -101,20 +102,20 @@ export async function adminSetOpsStaffActive(input: { userId: string; active: bo
   return { ok: true };
 }
 
-/** /staff の「CRM」→ 理由を記録して、開く先を返す。★ 記録できなかったら開かせない */
-export async function enterSalonAsStaff(input: { salonId: number; service: 'crm'; reason: 'request' | 'trouble'; memo?: string }): Promise<{ ok: true; url: string } | Err> {
+/** /staff の「CRM」「コネックエフ」→ 理由を記録して、開く先を返す。★ 記録できなかったら開かせない */
+export async function enterSalonAsStaff(input: { salonId: number; service: 'crm' | 'conecf'; reason: 'request' | 'trouble'; memo?: string }): Promise<{ ok: true; url: string } | Err> {
   const userId = await currentUserId();
   if (!userId) return { ok: false, error: 'ログインが必要です' };
   const root = userId === ADMIN_UUID;
   if (!root && !(await isActiveOpsStaff(userId))) return { ok: false, error: '運営スタッフ専用です' };
   const salonId = Number(input.salonId);
   if (!Number.isInteger(salonId) || salonId <= 0) return { ok: false, error: '店舗が不正です' };
-  if (input.service !== 'crm') return { ok: false, error: '開く画面が不正です' };
+  if (input.service !== 'crm' && input.service !== 'conecf') return { ok: false, error: '開く画面が不正です' };
   if (input.reason !== 'request' && input.reason !== 'trouble') return { ok: false, error: '入る理由を選んでください' };
   const svc = createServiceClient();
   const { data: salon, error: sErr } = await svc.from('salons').select('id, crm_until').eq('id', salonId).maybeSingle();
   if (sErr || !salon) return { ok: false, error: '店舗が見つかりません' };
-  if (!isCrmActive((salon.crm_until as string | null) ?? null)) return { ok: false, error: 'フクエスCRM の契約が無いお店です' };
+  if (!isCrmActive((salon.crm_until as string | null) ?? null)) return { ok: false, error: 'フクエスCRM・コネックエフの契約が無いお店です' };
   if (!root) {
     const { data: me } = await svc.from('ops_staff').select('name').eq('user_id', userId).maybeSingle();
     const { error } = await svc.from('ops_staff_logs').insert({
@@ -123,5 +124,6 @@ export async function enterSalonAsStaff(input: { salonId: number; service: 'crm'
     });
     if (error) return { ok: false, error: `記録できなかったので、開いていません: ${error.message}` };
   }
-  return { ok: true, url: `${CRM_ORIGIN}/?salon=${salonId}` };
+  // ★ コネックエフは cookie で店を選ぶ作りなので、開いた先の帯（OperatorBar）が act の番号をサーバーに渡す
+  return { ok: true, url: input.service === 'conecf' ? `${CONECF_ORIGIN}/?act=${salonId}` : `${CRM_ORIGIN}/?salon=${salonId}` };
 }

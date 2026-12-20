@@ -78,11 +78,13 @@ eq('★ いま scopeConecfSalon を通っているファイルは10以上', scop
 eq('★★★ どれも、その直前で operatorActingSalonId(user.id) を読んでいる',
   scoped.map((f) => { const s = read('src', 'app', 'actions', f); return (s.match(/const actingId = await operatorActingSalonId\(user\.id\);/g) || []).length >= (s.match(/scopeConecfSalon\(/g) || []).length; }), scoped.map(() => true));
 const lib = read('src', 'app', 'lib', 'conecf', 'actingSalon.ts');
-eq('★★★ cookie を読む前に、運営アカウントかを見ている', /if \(!userId \|\| userId !== ADMIN_UUID\) return null;[\s\S]*cookies\(\)/.test(lib), true);
+// ★ 第2143便: 運営スタッフも入れるようにした。運営本人でなければ、cookie の店に「理由を選んで入っているスタッフか」を必ず確かめる
+eq('★★★ 未ログインは cookie を読む前に断る・運営本人でなければ staffMayOperate を通ったときだけ店を返す',
+  [/if \(!userId\) return null;[\s\S]*cookies\(\)/.test(lib), /if \(userId === ADMIN_UUID\) return actingSalonIdFor\(/.test(lib), /return \(await staffMayOperate\(userId, picked, 'conecf'\)\) \? picked : null;/.test(lib)], [true, true, true]);
 eq('★★ 店舗様のときの読み方は今までと同じ並び（非表示でない店を先・id の若い順）', /q\.eq\('owner_id', userId\)\.order\('is_hidden', \{ ascending: true \}\)\.order\('id', \{ ascending: true \}\)/.test(lib), true);
 const conecf = read('src', 'app', 'actions', 'conecf.ts');
 eq('★★★ 店を選ぶ・一覧を読むのは運営だけ（先頭で確かめる）',
-  [/export async function setConecfActingSalon[\s\S]{0,200}if \(!\(await operatorUserId\(\)\)\) return/.test(conecf), /export async function listConecfOperatorSalons[\s\S]{0,200}if \(!\(await operatorUserId\(\)\)\) return/.test(conecf), /return user && user\.id === ADMIN_UUID \? user\.id : null;/.test(conecf)], [true, true, true]);
+  [/export async function setConecfActingSalon[\s\S]{0,260}if \(!\(await operatorUserId\(\)\) && !\(await staffMaySelect\(input\.salonId\)\)\) return/.test(conecf), /export async function listConecfOperatorSalons[\s\S]{0,200}if \(!\(await operatorUserId\(\)\)\) return/.test(conecf), /return user && user\.id === ADMIN_UUID \? user\.id : null;/.test(conecf)], [true, true, true]);
 eq('★★ cookie は httpOnly・期限なし（画面とサーバーの食い違いを作らない）', [/httpOnly: true/.test(conecf), /maxAge/.test(conecf)], [true, false]);
 eq('★★ 入口（getConecfAccess）も同じ cookie を見て、acting を返す', [/const actingId = await operatorActingSalonId\(user\.id\);/.test(conecf), /acting: \(\(picked\.owner_id as string \| null\) \?\? null\) !== user\.id/.test(conecf)], [true, true]);
 const cred = read('src', 'app', 'actions', 'mediaCredentials.ts');
@@ -93,9 +95,9 @@ const shell = read('src', 'app', 'conecf', 'ConecfShell.tsx');
 eq('★★ 帯は運営にだけ出す', /access\.role === 'operator' && <OperatorBar access=\{access\} \/>/.test(shell), true);
 // ★ 第1956便（2026-11-12・総点検）: 今の決まりに合わせた。 フクエスの上位表示（第1927便）・ココアは運営でも使えるようになった
 // ★ 第2088便: お知らせは第1963便から運営でも使える（fukuX への同時投稿だけ出さない）。今の決まりに合わせた
-eq('★ お知らせは運営でも使える（同時投稿だけ止める）・写真はまだ案内に替える',
+eq('★ お知らせも写真も、運営として使える（第2143便で写真も開けた。お知らせは同時投稿だけ止める）',
   [/operator=\{!!a\.acting\}/.test(read('src', 'app', 'conecf', 'announce', 'page.tsx')),
-   /if \(acting\) \{ onToast\(OPERATOR_NOT_YET_MESSAGE\); return; \}/.test(read('src', 'app', 'conecf', 'girls', '[id]', 'page.tsx'))], [true, true]);
+   /OPERATOR_NOT_YET_MESSAGE/.test(read('src', 'app', 'conecf', 'girls', '[id]', 'page.tsx'))], [true, false]);
 
 console.log(fail === 0 ? '\n★ すべて通った' : '\n★ NG ' + fail + ' 件');
 process.exit(fail === 0 ? 0 : 1);

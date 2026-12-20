@@ -25,6 +25,7 @@ import { splitSavableTherapistPhotos } from '@/lib/storageOwnPath';
 import {
   normalizeComments, normalizeQa, normalizeSiteFields, SITE_FIELD_PROVIDERS, type QaItem,
 } from '@/lib/conecfSiteFields';
+import { ADMIN_UUID } from '@/app/lib/admin';
 import { operatorActingSalonId, scopeConecfSalon } from '@/app/lib/conecf/actingSalon';
 import { loadCastIds } from '@/lib/mediaCastIds';
 import { needsConsent } from '@/lib/mediaConsent';
@@ -40,7 +41,7 @@ import { startMediaTherapistCreatePush } from '@/app/actions/mediaCredentials';
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 type Svc = ReturnType<typeof createServiceClient>;
 
-async function resolveSalon(opts: { write?: boolean } = {}): Promise<Result<{ svc: Svc; salonId: number; area: string | null }>> {
+async function resolveSalon(opts: { write?: boolean } = {}): Promise<Result<{ svc: Svc; salonId: number; area: string | null; /** ★ 第2143便: 運営スタッフとして操作中 */ asStaff: boolean }>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'ログインが必要です' };
@@ -54,7 +55,7 @@ async function resolveSalon(opts: { write?: boolean } = {}): Promise<Result<{ sv
   if (opts.write && !salon.conecf_enabled_at) return { ok: false, error: '保存するには、ホームで「コネックエフに切り替える」を押してください' };
   // ★ 第1243便: セット（コネックエフ＋フクエスCRM）を OFF にした店は、保存・取り込みを止める（見るのはできる）
   if (opts.write && isConecfStopped({ conecfEnabledAt: salon.conecf_enabled_at as string | null, crmUntil: (salon.crm_until as string | null) ?? null }, getCalendarDateJST())) return { ok: false, error: CONECF_STOPPED_MESSAGE };
-  return { ok: true, data: { svc, salonId: Number(salon.id), area: (salon.area as string | null) ?? null } };
+  return { ok: true, data: { svc, salonId: Number(salon.id), area: (salon.area as string | null) ?? null, asStaff: actingId != null && user.id !== ADMIN_UUID } };
 }
 
 async function ownTherapist(svc: Svc, salonId: number, therapistId: number) {
@@ -707,6 +708,7 @@ export async function deleteConecfGirl(input: { id: number; alsoSites: boolean }
   const r = await resolveSalon({ write: true });
   if (!r.ok) return r;
   const { svc, salonId } = r.data;
+  if (r.data.asStaff) return { ok: false, error: 'セラピストの削除は、店舗様か運営本人が行ってください' }; // ★ 第2143便
   const t = await ownTherapist(svc, salonId, Number(input.id));
   if (!t) return { ok: false, error: '女性が見つかりません（すでに削除されている可能性があります）' };
   const name = String(t.name ?? '');

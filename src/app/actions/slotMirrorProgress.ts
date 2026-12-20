@@ -8,6 +8,7 @@
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { createClient } from '@/app/lib/supabase/server';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { loadCastIds } from '@/lib/mediaCastIds';
 import { loadConecfOff } from '@/app/lib/conecf/targets';
 import { isWriteDirection } from '@/lib/mediaLinkMode';
@@ -31,7 +32,7 @@ export async function getSlotMirrorProgress(input: { salonId: string | number })
   const svc = createServiceClient();
   const { data: salon } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
   if (!salon) return { ok: false, error: '店舗が見つかりません' };
-  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID) return { ok: false, error: 'この店舗の操作権限がありません' };
+  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'conecf'))) return { ok: false, error: 'この店舗の操作権限がありません' };
   const { data: srcs, error } = await svc.from('salon_import_sources')
     .select('provider, slot, link_mode, is_enabled, shop_url').eq('salon_id', salonId).eq('provider', 'ekichika');
   if (error) return { ok: false, error: '枠を読めませんでした' };

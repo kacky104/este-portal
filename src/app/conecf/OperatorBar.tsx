@@ -6,6 +6,7 @@ import { listConecfOperatorSalons, setConecfActingSalon, type ConecfOperatorSalo
 import { operatorSalonNote, actingScreenIsStale, CONECF_ACT_SIGNAL_KEY } from '@/lib/conecfActing';
 import { useConecfSession } from './ConecfSession';
 import { useConecfHref } from './ConecfBase';
+import { takeActParam } from './staffAct';
 
 // コネックエフ: 運営だけに出る帯（第1399便・2026-10-11・カッキーさん）。
 //
@@ -55,6 +56,23 @@ export function OperatorBar({ access }: { access: Ok }) {
     try { window.localStorage.setItem(CONECF_ACT_SIGNAL_KEY, `${salonId ?? ''}:${Date.now()}`); } catch { /* 使えない環境では②に任せる */ }
   };
 
+  // ★ 第2143便: /staff から ?act=店 で開いたら、その店に切り替えてホームを読み直す（開いてよいかはサーバーが確かめる）
+  const tookRef = useRef(false);
+  useEffect(() => {
+    if (tookRef.current) return;
+    tookRef.current = true;
+    const id = takeActParam();
+    if (id == null) return;
+    void (async () => {
+      setBusy(true);
+      const res = await setConecfActingSalon({ salonId: id }).catch(() => ({ ok: false as const, error: '通信に失敗しました。店舗一覧からもう一度開いてください' }));
+      if (!res.ok) { setBusy(false); setError(res.error); return; }
+      signal(id);
+      reloadHome();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const onOpen = async () => {
     setOpen(true);
     setError('');
@@ -95,17 +113,22 @@ export function OperatorBar({ access }: { access: Ok }) {
       <div className="px-4 md:px-6 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
         {acting ? (
           <>
-            <b className="text-[14px] leading-snug">運営として「{access.salonName || `店舗 ${access.salonId}`}」を操作中</b>
+            <b className="text-[14px] leading-snug">{access.staff ? '運営スタッフ' : '運営'}として「{access.salonName || `店舗 ${access.salonId}`}」を操作中</b>
             <span className="text-[12.5px] leading-snug">保存・各サイトへの送信は、この店舗様の内容として実行されます。</span>
           </>
         ) : (
-          <span className="text-[13px] font-bold">運営メニュー</span>
+          <span className="text-[13px] font-bold">{busy ? '店舗を開いています…' : access.staff ? '運営スタッフ：店舗一覧から、開くお店を選んでください' : '運営メニュー'}</span>
         )}
         <span className="ml-auto flex flex-wrap items-center gap-2">
+          {access.staff ? (
+            // ★ 第2143便: スタッフは、入る理由を選ぶ /staff からだけ店を変えられる
+            <a href="https://fukues.com/staff" className={`${btn} inline-flex items-center ${acting ? 'border-slate-800 bg-white text-slate-900' : 'border-white/70 bg-transparent text-white'}`}>店舗一覧へ</a>
+          ) : (
           <button type="button" onClick={() => void onOpen()} disabled={busy}
             className={`${btn} ${acting ? 'border-slate-800 bg-white text-slate-900' : 'border-white/70 bg-transparent text-white'}`}>
             {acting ? '店舗を変える' : '店舗を選んで開く'}
           </button>
+          )}
           {acting && (
             <button type="button" onClick={() => void onStop()} disabled={busy} className={`${btn} border-slate-800 bg-slate-800 text-white`}>
               やめる
@@ -113,6 +136,7 @@ export function OperatorBar({ access }: { access: Ok }) {
           )}
         </span>
       </div>
+      {error && !open && <p className="mx-4 mb-2 border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-bold text-rose-700 md:mx-6">{error}</p>}
       {open && (
         <div className={`px-4 md:px-6 pb-3 ${acting ? '' : 'text-white'}`}>
           <div className="bg-white text-slate-900 border border-slate-300 p-3 space-y-2">

@@ -12,6 +12,7 @@ import { useConecfSession } from './ConecfSession';
 import { CONECF_NAV, AUTO_HUB_CHILDREN, type ConecfNavKey } from './conecfNav';
 import { CONECF_STOPPED_MESSAGE } from '@/lib/setPlan';
 import { OperatorBar } from './OperatorBar';
+import { rememberActParam } from './staffAct';
 
 /** ★ 第1775便（カッキーさん）: 上に貼り付く見出し（運営の帯・警告で高さが変わる）の高さを --conecf-header-h に入れる。
  *  週間スケジュールの日付の行は、この高さのすぐ下に貼り付く。 */
@@ -153,7 +154,10 @@ export function ConecfShell({
   // ★ ログインしていなければログイン画面へ
   const needLogin = access != null && !access.ok && access.reason === 'login';
   useEffect(() => {
-    if (needLogin) window.location.replace(href('/login'));
+    if (!needLogin) return;
+    // ★ 第2143便: /staff から ?act=店 で開いたとき、ログインのあと同じ店を開けるように覚える（番号だけ・このタブだけ）
+    rememberActParam();
+    window.location.replace(href('/login'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needLogin]);
 
@@ -248,7 +252,7 @@ export function ConecfShell({
     <div className={`mx-4 ${small ? 'my-2.5' : 'my-3'} rounded-xl bg-slate-50 px-3.5 py-2.5`}>
       <div className="flex items-center gap-2">
         <span className={`inline-block rounded px-1.5 py-px text-[10.5px] font-bold ${access.role === 'operator' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'}`}>
-          {access.role === 'operator' ? '運営' : '店舗'}
+          {access.role === 'operator' ? (access.staff ? '運営スタッフ' : '運営') : '店舗'}
         </span>
       </div>
       <div className="mt-1 text-[14px] font-bold leading-snug text-slate-800 break-words">

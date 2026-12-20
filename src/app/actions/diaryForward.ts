@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { forwardsDiaryFromFukues, diaryForwardAllowed } from '@/lib/diarySource';
 import { isConsentState } from '@/lib/therapistMediaConsent';
 import { findMediaSite } from '@/lib/mediaSites';
@@ -54,7 +55,7 @@ async function assertCanEdit(therapistId: number): Promise<Result<{ salonId: num
 
   const isSelf = (t.user_id as string | null) === user.id;
   const isOwner = (salon.owner_id as string | null) === user.id;
-  if (!isSelf && !isOwner && user.id !== ADMIN_UUID) return { ok: false, error: 'この店舗の操作権限がありません' };
+  if (!isSelf && !isOwner && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(t.salon_id), 'conecf'))) return { ok: false, error: 'この店舗の操作権限がありません' };
   return { ok: true, data: { salonId: Number(t.salon_id) } };
 }
 
@@ -177,7 +178,7 @@ export async function getSalonDiaryConsents(input: { salonId: string | number; p
   const svc = createServiceClient();
   const { data: salon } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
   if (!salon) return { ok: false, error: '店舗が見つかりません' };
-  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID) {
+  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'conecf'))) {
     return { ok: false, error: 'この店舗の操作権限がありません' };
   }
 
@@ -293,7 +294,7 @@ export async function getEsutamaDiaryStatus(input: { salonId: string | number })
   const svc = createServiceClient();
   const { data: salon } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
   if (!salon) return { ok: false, error: '店舗が見つかりません' };
-  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID) {
+  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'conecf'))) {
     return { ok: false, error: 'この店舗の操作権限がありません' };
   }
 
@@ -438,7 +439,7 @@ export async function getDiaryReadiness(input: { salonId: string | number }): Pr
   const svc = createServiceClient();
   const { data: salon } = await svc.from('salons').select('owner_id, diary_source, diary_write_pref').eq('id', salonId).maybeSingle();
   if (!salon) return { ok: false, error: '店舗が見つかりません' };
-  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID) return { ok: false, error: 'この店舗の操作権限がありません' };
+  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'conecf'))) return { ok: false, error: 'この店舗の操作権限がありません' };
 
   const empty = { applies: false, ekichikaUnlinked: [] };
   if (!forwardsDiaryFromFukues((salon.diary_source as string | null) ?? 'benry')) return { ok: true, data: empty };

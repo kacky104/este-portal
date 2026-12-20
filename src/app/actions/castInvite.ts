@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { createHash, randomBytes } from 'crypto';
 import { isConecfHost } from '@/lib/conecfHost';
 import { isCastIdEmail, makeCastTempPassword } from '@/lib/castLoginId';
@@ -56,7 +57,7 @@ async function assertOwner(salonId: number): Promise<OwnerOk | OwnerErr> {
   if (error || !salon) return { error: '店舗が見つかりません' };
 
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== user.id && user.id !== ADMIN_UUID) {
+  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'conecf'))) {
     return { error: 'この店舗の操作権限がありません' };
   }
   return { userId: user.id };

@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { fetchAllRows } from '@/app/lib/fetchAllRows';
 import { hpPageLabel, hpSourceKind, hpSourceLabel, jstDayHour, HP_EK_KINDS, type HpEkKind } from '@/lib/hpStats';
 import { sanitizeHpBlocks } from '@/app/lib/hpSite';
@@ -42,7 +43,7 @@ async function assertOwner(salonId: number): Promise<{ ok: true } | Fail> {
   if (user.id === ADMIN_UUID) return { ok: true };
   const svc = createServiceClient();
   const { data: s } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
-  if (!s || (s.owner_id as string | null) !== user.id) return { ok: false, error: 'このお店の解析は見られません' };
+  if (!s || ((s.owner_id as string | null) !== user.id && !(await staffMayOperate(user.id, salonId, 'conecf')))) return { ok: false, error: 'このお店の解析は見られません' };
   return { ok: true };
 }
 

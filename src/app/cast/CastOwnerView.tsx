@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { IMASUGU_COLUMNS } from '@/lib/therapistColumns';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
 import { FUKUES_ORIGIN } from '@/lib/crmHost';
@@ -50,7 +51,7 @@ export async function CastOwnerView({ therapistId, backHref }: { therapistId: st
   if (therapist && salonId != null) {
     const { data: salon } = await svc.from('salons').select('name, owner_id').eq('id', salonId).maybeSingle();
     salonName = (salon?.name as string | null) ?? null;
-    allowed = user.id === ADMIN_UUID || (!!salon && (salon.owner_id as string | null) === user.id);
+    allowed = user.id === ADMIN_UUID || (!!salon && (salon.owner_id as string | null) === user.id) || (await staffMayOperate(user.id, salonId, 'conecf')); // ★ 第2143便
   }
   // ★ ほかの店のセラピストは「見つかりません」と同じ答え（在否を答えない）
   if (!therapist || salonId == null || !allowed) {

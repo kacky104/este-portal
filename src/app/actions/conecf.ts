@@ -4,6 +4,7 @@ import { readShiftEnabled, shiftAllowedForSalon } from '@/app/lib/shift/access';
 import { countShiftNew } from '@/app/lib/shift/newCount';
 import { createClient } from '@/app/lib/supabase/server';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { isActiveOpsStaff, staffMayOperate } from '@/app/lib/opsStaff';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { hasConecfEsutamaOptions, hasConecfZenkokuOptions, hasConecfVanillaBlog, hasConecfJob109Bump, hasConecfEkichikaMovies, hasConecfEkichikaMagazines, hasConecfEkichikaRankImages } from '@/app/lib/conecf/navFlags';
 import { setMediaLinkMode } from '@/app/actions/mediaCredentials';
@@ -35,7 +36,7 @@ import { CONECF_ACT_COOKIE } from '@/lib/conecfActing';
 //   ・切り替え前・契約なし・止めている店の決まりは、運営が入っても同じ（その店の状態のまま）。
 
 export type ConecfAccess =
-  | { ok: true; role: 'owner' | 'operator'; email: string; salonId: number | null; salonName: string; enabledAt: string | null; contract: boolean; /** ★ 第1399便: 運営が、ほかの人の店を操作中 */ acting: boolean }
+  | { ok: true; role: 'owner' | 'operator'; email: string; salonId: number | null; salonName: string; enabledAt: string | null; contract: boolean; /** ★ 第1399便: 運営が、ほかの人の店を操作中 */ acting: boolean; /** ★ 第2143便: 運営スタッフ（運営本人ではない）。店は /staff から選ぶ */ staff?: boolean }
   | { ok: false; reason: 'login' }
   | { ok: false; reason: 'no_salon'; email: string };
 
@@ -66,9 +67,10 @@ export async function getConecfAccess(): Promise<ConecfAccess> {
         enabledAt: (picked.conecf_enabled_at as string | null) ?? null,
         contract: isSetPlanActive((picked.crm_until as string | null) ?? null, getCalendarDateJST()),
         acting: ((picked.owner_id as string | null) ?? null) !== user.id,
+        staff: user.id !== ADMIN_UUID,
       };
     }
-    return { ok: true, role: 'operator', email, salonId: null, salonName: '', enabledAt: null, contract: true, acting: false };
+    return { ok: true, role: 'operator', email, salonId: null, salonName: '', enabledAt: null, contract: true, acting: false, staff: user.id !== ADMIN_UUID };
   }
 
   const { data: salon } = await supabase
@@ -98,6 +100,11 @@ export async function getConecfAccess(): Promise<ConecfAccess> {
     return { ok: true, role: 'operator', email, salonId: null, salonName: '', enabledAt: null, contract: true, acting: false };
   }
 
+  // ★ 第2143便: 運営スタッフ。店を選んでいないあいだは中身が空で、帯から /staff へ行ってもらう
+  if (await isActiveOpsStaff(user.id)) {
+    return { ok: true, role: 'operator', email, salonId: null, salonName: '', enabledAt: null, contract: true, acting: false, staff: true };
+  }
+
   return { ok: false, reason: 'no_salon', email };
 }
 
@@ -110,6 +117,14 @@ async function operatorUserId(): Promise<string | null> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   return user && user.id === ADMIN_UUID ? user.id : null;
+}
+
+/** ★ 第2143便: 運営スタッフが、この店を選んでよいか */
+async function staffMaySelect(salonId: number | null): Promise<boolean> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  return salonId == null ? isActiveOpsStaff(user.id) : staffMayOperate(user.id, Number(salonId), 'conecf');
 }
 
 /** 店を選ぶ一覧（運営だけ）。★ 非表示の店も出す（準備中の店の設定を手伝うことがある）。id の若い順 */
@@ -143,7 +158,8 @@ export async function listConecfOperatorSalons(): Promise<{ ok: true; data: Cone
  *   ・★ 期限は付けない（ブラウザを閉じるか「やめる」まで）。画面を開いたまま期限が来て、画面とサーバーの店が食い違うのを避ける。
  */
 export async function setConecfActingSalon(input: { salonId: number | null }): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!(await operatorUserId())) return { ok: false, error: '運営アカウントでログインしてください' };
+  // ★ 第2143便: 運営スタッフは、/staff で理由を選んで入った店だけ選べる。外す（null）のはいつでもよい
+  if (!(await operatorUserId()) && !(await staffMaySelect(input.salonId))) return { ok: false, error: '店舗一覧（/staff）から、入る理由を選んで開いてください' };
   const store = await cookies();
   if (input.salonId == null) {
     store.delete(CONECF_ACT_COOKIE);
@@ -217,6 +233,7 @@ export async function enableConecf(input: { stopRead?: boolean } = {}): Promise<
   if (!a.ok) return { ok: false, error: 'ログインが必要です' };
   if (a.salonId == null) return { ok: false, error: '店舗が選ばれていません' };
   if (a.enabledAt) return { ok: true, enabledAt: a.enabledAt };
+  if (a.staff) return { ok: false, error: 'コネックエフへの切り替えは、店舗様か運営本人が行ってください' }; // ★ 第2143便
   // ★ 第1241便: セット（コネックエフ＋フクエスCRM）を契約していない店は切り替えられない。
   //   ★ 第1243便: 運営の店も同じ（切り替えたあと契約が無いと「止めている店」になるため。試すときは /admin でセットを ON にしてから）
   if (!a.contract) return { ok: false, error: SET_PLAN_NEED_MESSAGE };

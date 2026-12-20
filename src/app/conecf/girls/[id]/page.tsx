@@ -6,8 +6,6 @@ import { useEffect, useState } from 'react';
 import { uploadFileName } from '../../conecfClientUtil';
 import { ConecfShell } from '../../ConecfShell';
 import { useConecfHref } from '../../ConecfBase';
-import { useConecfActing } from '../../ConecfSession';
-import { OPERATOR_NOT_YET_MESSAGE } from '@/lib/conecfActing';
 import { useToast } from '@/app/components/useToast';
 import { createClient } from '@/app/lib/supabase/client';
 import { STORAGE_CACHE_CONTROL } from '@/app/lib/storage';
@@ -77,7 +75,6 @@ function FieldPair({ a, b }: { a: { label: string; badge?: '必須'; children: R
 }
 
 function EditBody({ id, enabled, onToast, initialTab = 'basic', autoInvite = false }: { id: number; enabled: boolean; onToast: (m: string) => void; initialTab?: Tab; autoInvite?: boolean }) {
-  const acting = useConecfActing();
   const href = useConecfHref();
   const [d, setD] = useState<ConecfGirlDetail | null>(null);
   const [error, setError] = useState('');
@@ -164,8 +161,7 @@ function EditBody({ id, enabled, onToast, initialTab = 'basic', autoInvite = fal
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    // ★ 第1399便: 写真のアップロードはブラウザから直接。運営がほかの人の店を操作中は、まだ使えない（次の便で対応）
-    if (acting) { onToast(OPERATOR_NOT_YET_MESSAGE); return; }
+    // ★ 第2143便: 運営として操作中も使える（保管庫の決まり: 運営本人＝第1285便の SQL・運営スタッフ＝第2143便の SQL）
     setUploading(slot);
     // ★★ 第2099便: 必ず jpg / png にしてから保存する（WebP・HEIC は駅ちか・エステ魂へ送れない）
     const photo = await toTherapistPhoto(file);

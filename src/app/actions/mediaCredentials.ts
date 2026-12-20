@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { consentCarrySource, operatorConsentBlocked, OPERATOR_FIRST_CONSENT_MESSAGE } from '@/lib/conecfActing';
 import { encryptSecret, maskSecret } from '@/lib/mediaCredentials';
 import { MEDIA_CONSENT_VERSION, FUKUES_LINK_CONSENT_VERSION, needsConsent, needsConecfConsent, needsFukuesLinkConsent, isReadOnlyConsent, conecfConsentMissingNote, consentSaveDecision } from '@/lib/mediaConsent';
@@ -83,7 +84,7 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 const PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109'];
 
 /** その店舗を操作してよいか（オーナー本人・運営）。 */
-async function assertSalonOwner(salonId: number): Promise<Result<{ userId: string; /** ★ 第1399便: 持ち主本人か（運営がほかの人の店を触っているときは false） */ isOwner: boolean }>> {
+async function assertSalonOwner(salonId: number): Promise<Result<{ userId: string; /** ★ 第1399便: 持ち主本人か（運営がほかの人の店を触っているときは false） */ isOwner: boolean; /** ★ 第2143便: 運営スタッフ */ isStaff: boolean }>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'ログインが必要です' };
@@ -93,8 +94,9 @@ async function assertSalonOwner(salonId: number): Promise<Result<{ userId: strin
   if (!salon) return { ok: false, error: '店舗が見つかりません' };
 
   const isOwner = (salon.owner_id as string | null) === user.id;
-  if (!isOwner && user.id !== ADMIN_UUID) return { ok: false, error: 'この店舗の操作権限がありません' };
-  return { ok: true, data: { userId: user.id, isOwner } };
+  const isStaff = !isOwner && user.id !== ADMIN_UUID && (await staffMayOperate(user.id, salonId, 'conecf'));
+  if (!isOwner && !isStaff && user.id !== ADMIN_UUID) return { ok: false, error: 'この店舗の操作権限がありません' };
+  return { ok: true, data: { userId: user.id, isOwner, isStaff } };
 }
 
 function validTarget(provider: string, slot: number): string | null {
@@ -532,6 +534,7 @@ export async function deleteMediaCredential(input: {
 
   const guard = await assertSalonOwner(salonId);
   if (!guard.ok) return guard;
+  if (guard.data.isStaff) return { ok: false, error: '登録の削除は、店舗様か運営本人が行ってください' }; // ★ 第2143便
 
   const svc = createServiceClient();
   const { error } = await svc

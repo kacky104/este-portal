@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { businessDateJSTFrom, getCalendarDateJST } from '@/lib/dutyStatus';
 import { conecfScreenBlockMessage } from '@/lib/setPlan';
 import { deleteTherapistCore } from '@/app/lib/therapistDelete';
@@ -25,7 +26,7 @@ const THERAPIST_BUCKET = 'therapist-photos';
 type Result = { ok: true } | { ok: false; error: string };
 
 // ログインユーザーがその salon の owner（または管理者UID）かをサーバー側で検証（castInvite.ts と同型）。
-async function assertOwner(salonId: number): Promise<{ userId: string } | { error: string }> {
+async function assertOwner(salonId: number): Promise<{ userId: string; isStaff: boolean } | { error: string }> {
   if (!Number.isFinite(salonId)) return { error: '対象店舗が不正です' };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -39,10 +40,11 @@ async function assertOwner(salonId: number): Promise<{ userId: string } | { erro
   if (error || !salon) return { error: '店舗が見つかりません' };
 
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== user.id && user.id !== ADMIN_UUID) {
+  const isStaff = ownerId !== user.id && user.id !== ADMIN_UUID && (await staffMayOperate(user.id, salonId, 'conecf')); // ★ 第2143便
+  if (ownerId !== user.id && user.id !== ADMIN_UUID && !isStaff) {
     return { error: 'この店舗の操作権限がありません' };
   }
-  return { userId: user.id };
+  return { userId: user.id, isStaff };
 }
 
 // 公開URL（.../storage/v1/object/public/{bucket}/{path}）→ バケット内パス。
@@ -76,6 +78,8 @@ export async function deleteTherapistWithCleanup(input: {
 
   const auth = await assertOwner(salonId);
   if ('error' in auth) return { ok: false, error: auth.error };
+
+  if (auth.isStaff) return { ok: false, error: 'セラピストの削除は、店舗様か運営本人が行ってください' }; // ★ 第2143便
 
   // ★★ 第1291便: コネックエフに切り替えた店の削除は、コネックエフで（公開・非公開の第407便と同じ形）。
   //   ★ マイページから消すと、駅ちか・エステ魂の削除（非表示）が走らず、連携の番号ごとフクエス側だけ消える

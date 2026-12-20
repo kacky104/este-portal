@@ -10,6 +10,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { normalizeHpSiteKey } from '@/app/lib/hpSite';
 import { gscQuery, type GscRow } from '@/lib/gsc';
 import { hpGscSiteUrl } from '@/lib/gscSiteSetup';
@@ -39,7 +40,7 @@ async function assertOwner(salonId: number): Promise<{ ok: true; admin: boolean 
   if (user.id === ADMIN_UUID) return { ok: true, admin: true };
   const svc = createServiceClient();
   const { data: s } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
-  if (!s || (s.owner_id as string | null) !== user.id) return { ok: false, error: 'このお店の解析は見られません' };
+  if (!s || ((s.owner_id as string | null) !== user.id && !(await staffMayOperate(user.id, salonId, 'conecf')))) return { ok: false, error: 'このお店の解析は見られません' };
   return { ok: true, admin: false };
 }
 

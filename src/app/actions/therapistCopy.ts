@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { generateCopyForTherapist } from '@/app/lib/therapistCopyCore';
 
 // ── AI紹介文生成（第30便・2026-08-24）────────────────────────────
@@ -68,7 +69,8 @@ async function assertOwner(
 
   const ownerId = (salon.owner_id as string | null) ?? null;
   const isAdmin = user.id === ADMIN_UUID;
-  if (ownerId !== user.id && !isAdmin) {
+  // ★ 第2143便: 運営スタッフも使える。枠を見ないのは運営本人だけ（スタッフは店舗様の月間枠の中で作る）
+  if (ownerId !== user.id && !isAdmin && !(await staffMayOperate(user.id, salonId, 'conecf'))) {
     return { error: 'この店舗の操作権限がありません' };
   }
   return { userId: user.id, isAdmin };
