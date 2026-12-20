@@ -11,16 +11,18 @@ import { useState, type ReactNode } from 'react';
 export function ModerationTabs({
   reviewsPending,
   reviewsApproved,
+  reviewsHidden,
   jobs,
   documents,
 }: {
   reviewsPending: ReactNode;
   reviewsApproved: ReactNode;
+  reviewsHidden: ReactNode; // ★ 第2154便
   jobs: ReactNode;
   documents: ReactNode;
 }) {
   const [tab, setTab] = useState<'reviews' | 'jobs' | 'docs'>('reviews');
-  const [reviewTab, setReviewTab] = useState<'pending' | 'approved'>('pending');
+  const [reviewTab, setReviewTab] = useState<'pending' | 'approved' | 'hidden'>('pending');
 
   // large=上段タブ（大きめ）。サブタブ（口コミ審査/承認済み）は従来サイズのまま。
   const pill = (selected: boolean, large = false) =>
@@ -52,6 +54,7 @@ export function ModerationTabs({
           {([
             ['pending', '口コミ審査'],
             ['approved', '承認済み'],
+            ['hidden', '非公開'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -66,6 +69,7 @@ export function ModerationTabs({
         </div>
         <div className={reviewTab === 'pending' ? '' : 'hidden'}>{reviewsPending}</div>
         <div className={reviewTab === 'approved' ? '' : 'hidden'}>{reviewsApproved}</div>
+        <div className={reviewTab === 'hidden' ? '' : 'hidden'}>{reviewsHidden}</div>
       </div>
 
       <div className={tab === 'jobs' ? '' : 'hidden'}>{jobs}</div>

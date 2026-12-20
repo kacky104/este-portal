@@ -15,7 +15,7 @@ import { notifyAdmin } from '@/app/lib/notifyAdmin';
 // ★ 認可・クライアント使い分け（厳守）
 // - 投稿（submitReview）は service_role を絶対に使わない。server/cookie 版 createClient で
 //   セッション付き insert（RLS が効く）。status は送らず DB default 'pending'。
-// - 承認/却下/削除のみ assertModerator（モデレーター許可リスト）通過後に createServiceClient を使う。
+// - 承認/却下/非公開/公開に戻すは assertModerator（モデレーター許可リスト）、完全な削除は assertAdmin（運営本人だけ・第2154便）を通ってから createServiceClient を使う。
 
 // /therapist/[id] の ISR キャッシュを即時更新。
 // ★★ 第33便で修正（禁則227）: 実URL指定は効かない。/therapist/[id] は generateStaticParams が
@@ -33,8 +33,7 @@ function revalidateSalon(): void {
 
 // ログインユーザーが管理者本人かをサーバー側で検証。通過しなければ throw し、
 // 以降の service_role 操作には絶対に到達させない。
-// ※現状は審査アクションが assertModerator を使うため未参照だが、将来の管理者専用操作のために残置。
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// ★ 第2154便: 口コミの完全な削除（deleteReview）で使う。
 async function assertAdmin(): Promise<string> {
   const supabase = await createClient();
   const {
@@ -298,10 +297,43 @@ export async function rejectReview(reviewId: string): Promise<void> {
   }
 }
 
-// 削除：assertAdmin 通過後に service_role で該当行を取得（therapist_id を控える）→ delete → revalidate。
+// ★ 第2154便（カッキーさん）: 公開中の口コミを「非公開にする」／「公開に戻す」。データは残す（status は却下と同じ 'rejected'）。
+//   ★ reviewed_at は変えない。変えると、キャンペーン前に承認された会員へ「はじめての口コミのポイント」が付いてしまう（grantFirstReviewPoints の判定）。
+//   ★ 今の状態を条件に入れて、2回押し・別の画面で変わっていたときは何もしない。
+async function switchReviewPublic(reviewId: string, toPublic: boolean): Promise<void> {
+  await assertModerator();
+  const svc = createServiceClient();
+  const { data: row, error } = await svc
+    .from('therapist_reviews')
+    .update({ status: toPublic ? 'approved' : 'rejected' })
+    .eq('id', reviewId)
+    .eq('status', toPublic ? 'rejected' : 'approved')
+    .select('therapist_id, salon_id, user_id')
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new Error('すでに変更されています。画面を更新してください。');
+  // 審査で却下したものをあとから公開したときは、承認と同じ（1人1回・条件は向こうで見る）
+  if (toPublic) await grantFirstReviewPoints(svc, (row.user_id as string | null) ?? null, reviewId);
+  const salonId = row.therapist_id != null
+    ? await getSalonIdOfTherapist(svc, row.therapist_id as number)
+    : ((row.salon_id as number | null) ?? null);
+  if (salonId != null) await syncSalonRating(salonId);
+  revalidateTherapist();
+  revalidateSalon();
+}
+
+export async function hideReview(reviewId: string): Promise<void> {
+  await switchReviewPublic(reviewId, false);
+}
+
+export async function restoreReview(reviewId: string): Promise<void> {
+  await switchReviewPublic(reviewId, true);
+}
+
+// 完全な削除：運営本人だけ（第2154便でスタッフは不可に）。service_role で該当行を取得（therapist_id を控える）→ delete → revalidate。
 // 削除で店舗集計も変わるため salon も revalidate。
 export async function deleteReview(reviewId: string): Promise<void> {
-  await assertModerator();
+  await assertAdmin();
   const svc = createServiceClient();
 
   const { data: row } = await svc

@@ -6,14 +6,18 @@ import { ApprovedReviewModeration, type ApprovedReviewView } from './ReviewModer
 // 承認済み（公開中）口コミのページャ（クライアント）。承認済みは溜まり続けるので 50件ずつ表示。
 // ページ番号は useSearchParams で ?page= を読み、router.replace で URL 同期（公開ページの
 // PaginatedReviewList と同じ作り）。各カードは既存の ApprovedReviewModeration をそのまま子に出す
-// ＝削除→confirm→deleteReview→router.refresh() の挙動は不変。削除でサーバー再取得して件数が
+// ＝押す→confirm→保存→router.refresh()。非公開・削除でサーバー再取得して件数が
 // 減り、現在ページが範囲外になってもクランプで最終ページに収まる。
 export function ApprovedReviewsPaginated({
   reviews,
   pageSize = 50,
+  hiddenList = false,
+  canDelete = false,
 }: {
   reviews: ApprovedReviewView[];
   pageSize?: number;
+  hiddenList?: boolean; // ★ 第2154便: 非公開の一覧（公開に戻す）
+  canDelete?: boolean; // ★ 第2154便: 完全に削除（運営本人だけ）
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -48,7 +52,7 @@ export function ApprovedReviewsPaginated({
   return (
     <div className="space-y-4">
       {pageReviews.map((v) => (
-        <ApprovedReviewModeration key={v.reviewId} {...v} />
+        <ApprovedReviewModeration key={v.reviewId} {...v} hiddenList={hiddenList} canDelete={canDelete} />
       ))}
 
       {totalPages > 1 && (

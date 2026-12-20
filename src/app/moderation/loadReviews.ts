@@ -6,7 +6,7 @@ import type { PendingReviewView, ApprovedReviewView } from './ReviewModeration';
 // 未承認（status='pending'）は RLS 上 admin 本人でも見えないため、取得は service_role で行う。
 // pending 行の user_id → profiles.nickname、therapist_id → therapists.name を
 // それぞれ別クエリで引いて JS 側でマッピングする（FK 埋め込みは使わない）。
-export async function loadModerationReviews(): Promise<{ views: PendingReviewView[]; approvedViews: ApprovedReviewView[] }> {
+export async function loadModerationReviews(): Promise<{ views: PendingReviewView[]; approvedViews: ApprovedReviewView[]; hiddenViews: ApprovedReviewView[] }> {
   const svc = createServiceClient();
 
   const { data: rows } = await svc
@@ -28,8 +28,17 @@ export async function loadModerationReviews(): Promise<{ views: PendingReviewVie
     .limit(200);
   const approved = approvedRows ?? [];
 
+  // ★ 第2154便: 非公開（公開をやめたもの・審査で却下したもの）。戻せるように出す。こちらも直近200件
+  const { data: hiddenRows } = await svc
+    .from('therapist_reviews')
+    .select('id, therapist_id, salon_id, user_id, rating_service, rating_technique, rating_reception, visited_on, body, created_at')
+    .eq('status', 'rejected')
+    .order('created_at', { ascending: false })
+    .limit(200);
+  const hiddenReviews = hiddenRows ?? [];
+
   // nickname / therapist 名は pending・approved 両方の id をまとめて1回ずつ引く（クエリ回数は増やさない）。
-  const allRows = [...pending, ...approved];
+  const allRows = [...pending, ...approved, ...hiddenReviews];
 
   // 投稿者 nickname を別クエリで解決（無ければ「ゲスト」）。
   // 退会済み会員の口コミは user_id が NULL のため、引く対象から外す（2026-08-03）。
@@ -101,5 +110,6 @@ export async function loadModerationReviews(): Promise<{ views: PendingReviewVie
 
   const views: PendingReviewView[] = pending.map(toView);
   const approvedViews: ApprovedReviewView[] = approved.map(toView);
-  return { views, approvedViews };
+  const hiddenViews: ApprovedReviewView[] = hiddenReviews.map(toView);
+  return { views, approvedViews, hiddenViews };
 }

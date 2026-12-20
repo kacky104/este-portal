@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { approveReview, rejectReview, deleteReview } from '@/app/actions/reviews';
+import { approveReview, rejectReview, deleteReview, hideReview, restoreReview } from '@/app/actions/reviews';
 import { Stars } from '@/app/components/Stars';
 
 // 審査カードの表示用データ（pending / approved 共通の形）。
@@ -160,14 +160,17 @@ export function ReviewModeration({
   );
 }
 
-// 承認済み（公開中）口コミ1件の表示＋削除ボタン（クライアント）。
-// 削除は取り返しがつかないため、必ず window.confirm で確認してから deleteReview を呼ぶ。
+// 承認のあとの口コミ1件（公開中／非公開）。★ 第2154便（カッキーさん）:
+//   公開中＝「非公開にする」（データは残る）。非公開＝「公開に戻す」＋運営本人だけ「完全に削除」（元に戻せない）。
+//   ★ 完全な削除はサーバーでも運営本人だけ（deleteReview の assertAdmin）。
 export function ApprovedReviewModeration({
   reviewId,
   therapistName,
   salonName,
+  hiddenList = false,
+  canDelete = false,
   ...rest
-}: ApprovedReviewView) {
+}: ApprovedReviewView & { hiddenList?: boolean; canDelete?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -175,14 +178,13 @@ export function ApprovedReviewModeration({
 
   if (hidden) return null;
 
-  const handleDelete = async () => {
+  const run = async (confirmText: string, action: (id: string) => Promise<void>) => {
     if (busy) return;
-    // 削除は元に戻せないため、必ず確認を取る。キャンセル時はなにもしない。
-    if (!window.confirm('この口コミを完全に削除します。元に戻せません。よろしいですか？')) return;
+    if (!window.confirm(confirmText)) return;
     setBusy(true);
     setError('');
     try {
-      await deleteReview(reviewId);
+      await action(reviewId);
       setHidden(true);
       router.refresh();
     } catch (e) {
@@ -191,12 +193,16 @@ export function ApprovedReviewModeration({
     }
   };
 
+  const plain = 'px-5 py-2 rounded-xl border border-slate-300 bg-white text-slate-600 font-bold text-sm hover:bg-slate-50 disabled:opacity-50 transition-colors';
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-      {/* 対象＋公開中バッジ → サロン名（トーン控えめ）→ セラピスト名（主役） */}
+      {/* 対象＋公開中／非公開バッジ → サロン名（トーン控えめ）→ セラピスト名（主役） */}
       <div className="flex items-center gap-2 text-xs font-bold min-w-0">
         <span className="px-2 py-0.5 rounded-full bg-pink-50 border border-pink-100 text-pink-600 flex-shrink-0">対象</span>
-        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex-shrink-0">公開中</span>
+        {hiddenList
+          ? <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 flex-shrink-0">非公開</span>
+          : <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex-shrink-0">公開中</span>}
         {salonName && <span className="truncate text-slate-500 font-medium">{salonName}</span>}
         <span className="truncate text-slate-700">{therapistName}</span>
       </div>
@@ -209,16 +215,25 @@ export function ApprovedReviewModeration({
         </p>
       )}
 
-      {/* 削除（危険操作・赤系） */}
       <div className="flex items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={busy}
-          className="px-5 py-2 rounded-xl bg-rose-600 text-white font-bold text-sm shadow-sm disabled:opacity-50 transition-opacity hover:bg-rose-700"
-        >
-          {busy ? '削除中...' : '削除'}
-        </button>
+        {hiddenList ? (
+          <button type="button" disabled={busy} className={plain}
+            onClick={() => run('この口コミを公開します。よろしいですか？', restoreReview)}>
+            {busy ? '処理中...' : '公開に戻す'}
+          </button>
+        ) : (
+          <button type="button" disabled={busy} className={plain}
+            onClick={() => run('この口コミを非公開にします。あとで公開に戻せます。よろしいですか？', hideReview)}>
+            {busy ? '処理中...' : '非公開にする'}
+          </button>
+        )}
+        {hiddenList && canDelete && (
+          <button type="button" disabled={busy}
+            className="ml-auto px-5 py-2 rounded-xl bg-rose-600 text-white font-bold text-sm shadow-sm disabled:opacity-50 transition-opacity hover:bg-rose-700"
+            onClick={() => run('この口コミを完全に削除します。元に戻せません。よろしいですか？', deleteReview)}>
+            完全に削除
+          </button>
+        )}
       </div>
     </div>
   );
