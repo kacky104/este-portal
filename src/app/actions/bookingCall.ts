@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { placeBookingCall, voiceAllowedForSalon, voicePlanAllowed } from '@/app/lib/booking/bookingCall';
 import { normalizeCallTel, formatE164Jp, CALL_HOUR_OPTIONS } from '@/app/lib/booking/callTel';
 
@@ -42,7 +43,7 @@ async function assertOwner(salonId: number): Promise<{ ok: true } | { ok: false;
   if (!user) return { ok: false, error: 'ログインが必要です' };
   const { data: salon, error } = await supabase.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
   if (error || !salon) return { ok: false, error: '店舗が見つかりません' };
-  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID) {
+  if ((salon.owner_id as string | null) !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'mypage'))) { // ★ 第2145便
     return { ok: false, error: 'この店舗の設定を変える権限がありません' };
   }
   return { ok: true };

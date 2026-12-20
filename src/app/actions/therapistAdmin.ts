@@ -40,7 +40,7 @@ async function assertOwner(salonId: number): Promise<{ userId: string; isStaff: 
   if (error || !salon) return { error: '店舗が見つかりません' };
 
   const ownerId = (salon.owner_id as string | null) ?? null;
-  const isStaff = ownerId !== user.id && user.id !== ADMIN_UUID && (await staffMayOperate(user.id, salonId, 'conecf')); // ★ 第2143便
+  const isStaff = ownerId !== user.id && user.id !== ADMIN_UUID && (await staffMayOperate(user.id, salonId, ['conecf', 'mypage'])); // ★ 第2143便
   if (ownerId !== user.id && user.id !== ADMIN_UUID && !isStaff) {
     return { error: 'この店舗の操作権限がありません' };
   }

@@ -24,16 +24,21 @@ export async function isActiveOpsStaff(userId: string | null | undefined): Promi
 }
 
 /** いま、その店の中を操作してよいスタッフか（動いているスタッフ＋入る理由の記録が新しい） */
-export async function staffMayOperate(userId: string | null | undefined, salonId: number, service: OpsStaffService): Promise<boolean> {
-  if (!userId || !Number.isInteger(salonId) || salonId <= 0) return false;
-  if (!(await isActiveOpsStaff(userId))) return false;
+export async function staffMayOperate(userId: string | null | undefined, salonId: number, service: OpsStaffService | OpsStaffService[]): Promise<boolean> {
+  return (await staffEntryExpiresAt(userId, salonId, service)) !== null;
+}
+
+/** ★ 第2145便: 入っていられる時刻（ISO）。入っていない・読めないときは null */
+export async function staffEntryExpiresAt(userId: string | null | undefined, salonId: number, service: OpsStaffService | OpsStaffService[]): Promise<string | null> {
+  if (!userId || !Number.isInteger(salonId) || salonId <= 0) return null;
+  if (!(await isActiveOpsStaff(userId))) return null;
   const since = new Date(Date.now() - OPS_STAFF_ENTRY_HOURS * 3600_000).toISOString();
   const { data, error } = await createServiceClient()
-    .from('ops_staff_logs').select('id')
-    .eq('user_id', userId).eq('salon_id', salonId).eq('service', service).gte('created_at', since)
-    .limit(1).maybeSingle();
-  if (error) { console.error('[opsStaff] 記録を読めませんでした', error.message); return false; }
-  return !!data;
+    .from('ops_staff_logs').select('created_at')
+    .eq('user_id', userId).eq('salon_id', salonId).in('service', Array.isArray(service) ? service : [service]).gte('created_at', since)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) { console.error('[opsStaff] 記録を読めませんでした', error.message); return null; }
+  return data ? new Date(Date.parse(String(data.created_at)) + OPS_STAFF_ENTRY_HOURS * 3600_000).toISOString() : null;
 }
 
 /**

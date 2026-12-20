@@ -58,6 +58,8 @@ import { useOpsNotices } from './OpsNoticeParts';
 import { addSeenIds, freshNotices, loadSeenIds, unseenFreshCount } from '@/lib/opsNotices';
 import { loadSeenInvoiceIds } from '@/lib/invoiceSeen';
 import { AgreementNoticeBar } from './AgreementNoticeBar';
+import { MypageStaffBar, STAFF_ENTRY_OVER, clearStaffSalon, keepStaffSalon, readStaffSalon } from './MypageStaffBar'; // ★ 第2145便
+import { checkMypageStaffEntry } from '@/app/actions/opsStaff';
 // ★ 第885便: セラピストページ連携の連携率（コネックエフのホームと同じ部品）
 import { suggestEmailFix } from '@/lib/emailTypo';
 import { CastLinkProgress } from '@/app/components/CastLinkProgress';
@@ -957,7 +959,12 @@ export default function MyPage() {
    *   ★ これは【表示の出し分け】であって認可ではない。
    *     server action 側は従来どおりオーナー検証をしている（assertSalonOwner）。
    */
-  const mediaVisible = canSeeMedia({ ownerId: userId, adminUuid: ADMIN_UUID, unlocked: mediaUnlocked });
+  // ★ 第2145便: 運営スタッフが /staff から入っているときの店の番号。店舗様・運営本人は null
+  const [staffSalonId, setStaffSalonId] = useState<number | null>(null);
+  const staffMode = staffSalonId !== null;
+  // ★ 第2145便: スタッフが ?tab=support で開いたら「今すぐ」へ（中身を描かないので真っ白になる）
+  useEffect(() => { if (staffSalonId !== null && activeTab === 'support') setActiveTab('available'); }, [staffSalonId, activeTab]);
+  const mediaVisible = !staffMode && canSeeMedia({ ownerId: userId, adminUuid: ADMIN_UUID, unlocked: mediaUnlocked });
   // 「運営から」タブの未読お知らせ件数（SupportTab が読み込み時に通知・タブバッジ表示用）。
   const [supportUnread, setSupportUnread] = useState(0);
   // ★★ 第1176便（カッキーさん）: 運営からのお知らせ（ops_notices）を新しく公開したら、サイドバーの「運営事務局」にバッジを付ける。
@@ -1216,10 +1223,23 @@ export default function MyPage() {
       }
       setUserId(user.id);
 
+      // ★ 第2145便: 運営スタッフ（/staff から ?salon=店 で開く）。番号が無いとき＝店舗様は、ここを通らない
+      const wantSalon = readStaffSalon();
+      let staffSalon: number | null = null;
+      if (wantSalon !== null) {
+        const entry = await checkMypageStaffEntry(wantSalon).catch(() => null);
+        if (!entry) { setLoadError('読み込めませんでした。ページを開き直してください。'); return; }
+        if (entry.ok) { staffSalon = wantSalon; keepStaffSalon(wantSalon); setStaffSalonId(wantSalon); }
+        else {
+          clearStaffSalon();
+          if (entry.staff) { setLoadError(STAFF_ENTRY_OVER); return; }
+        }
+      }
+
       const { data: salonData, error: salonError } = await supabase
         .from('salons')
         .select('id, name, rating, review_count, tags, price, area, hours, description, appeal, catchphrase, therapist_count, therapist_types, therapist_profile, phone, address, access, closed_days, courses, course_note, theme, official_url, fukux_url, line_url, payment_url, payment_cards, payment_methods, booking_enabled, booking_email, booking_courses, default_interval_min, jobs_enabled, popup_image_url, popup_link, popup_image_url2, popup_link2, popup_image_url3, popup_link3, popup_enabled, detail_banner_enabled, detail_banner_image_url, detail_banner_link, detail_banner_image_url2, detail_banner_link2, detail_banner_image_url3, detail_banner_link3, detail_banner_image_url_sp, detail_banner_image_url2_sp, detail_banner_image_url3_sp')
-        .eq('owner_id', user.id)
+        .eq(staffSalon !== null ? 'id' : 'owner_id', staffSalon !== null ? staffSalon : user.id)
         // ★ .single() は「0件でも2件以上でも」エラーになる。
         //   2026-08-20：テスト用の非表示店舗に同じオーナーUUIDが残っていたため2件ヒットし、
         //   正常な店舗まで「店舗情報が見つかりません」になる事故が起きた。
@@ -1231,6 +1251,9 @@ export default function MyPage() {
         .maybeSingle();
 
       if (salonError || !salonData) {
+        // ★ 第2145便: 運営スタッフが /mypage をそのまま開いたとき
+        const entry = await checkMypageStaffEntry(null).catch(() => null);
+        if (entry && !entry.ok && entry.staff) { setLoadError('運営スタッフの方は、店舗一覧（fukues.com/staff）からお店を選んで開いてください。'); return; }
         // 運営アカウントのまま /mypage を開いてもここに来るので、
         // 切り分けができるようログイン中のアカウントを併記する。
         setLoadError(`店舗情報が見つかりません\nログイン中: ${user.email ?? user.id}`);
@@ -1241,7 +1264,8 @@ export default function MyPage() {
       setSalonForm(salonData);
       // お知らせ→fukuX 同時投稿用：オーナーの連携fukuX店舗プロフィール（kind='shop'・approved）を解決。
       // best-effort（未連携/失敗は null＝チェックは無効表示）。日記の xProfileId 解決と同型。
-      getLinkedXProfileForSalon(user.id)
+      // ★ 第2145便: スタッフのときは連携しない（スタッフ本人の fukuX に出さない）
+      if (staffSalon === null) getLinkedXProfileForSalon(user.id)
         .then((p) => { setXShopProfileId(p?.profileId ?? null); setXShopHandle(p?.handle ?? null); })
         .catch(() => { setXShopProfileId(null); setXShopHandle(null); });
       // ★★ 公式HP（salon_sites）の1行。★ サイドバー「フクエスサイト」の出し分けに使う（第184便）。
@@ -2870,6 +2894,7 @@ export default function MyPage() {
   };
 
   const handleSignOut = async () => {
+    clearStaffSalon(); // ★ 第2145便
     await supabase.auth.signOut();
     router.push('/login');
   };
@@ -2936,7 +2961,8 @@ export default function MyPage() {
   );
   // ★ 本文の拡大率。★ 1 のときは何もしない（★ 判断はこの1か所）。
   const mainZoom = isDesktop && activeTab !== 'board' ? 1.2 : 1;
-  const navVisible = (key: TabKey) => key !== 'jobs' || Boolean(salon?.jobs_enabled);
+  // ★ 第2145便: 運営スタッフには「運営事務局」（お店から運営への連絡・お知らせの既読）を出さない
+  const navVisible = (key: TabKey) => (key !== 'jobs' || Boolean(salon?.jobs_enabled)) && !(staffMode && key === 'support');
   // ★ バッジ（ネット予約の未処理／運営事務局の未読）。★ 0 のときは null＝出さない。
   //   ★ 色は要対応のピンク。赤（rose）は /admin のメール不達＝取りこぼし専用なので使わない。
   const navBadge = (key: TabKey): number | null => {
@@ -3127,7 +3153,7 @@ export default function MyPage() {
   //   ・どちらも 0 なら何も出さない。PC のサイドバーとスマホの「その他」の中の両方
   const supportNew = supportUnread + opsUnseen;
   const renderSidebarAlerts = (onGo?: () => void) => {
-    if (unseenInvoices <= 0 && supportNew <= 0 && !dueSoon) return null;
+    if (staffMode || (unseenInvoices <= 0 && supportNew <= 0 && !dueSoon)) return null;
     const row = 'flex w-full items-center gap-1.5 border px-2.5 py-1.5 text-left text-[12.5px] font-bold leading-snug hover:opacity-80';
     return (
       <div className="mt-2 space-y-1.5">
@@ -3200,7 +3226,7 @@ export default function MyPage() {
   const mediaBannerOn = MEDIA_BANNER_SALON_IDS.includes(Number(salon?.id)) && conecfLoaded && !conecfOn;
   // ★★ 第1659便（2026-10-25・カッキーさん）: 駅ちかの ID・PW だけを入れるページ（/mypage/diary-link）への画像バナー。
   //   ★ 置き場所は「店舗情報」の最後（フリーページの下）。★ 出す店は DIARY_LINK_SALON_IDS（いまはアバンティ様だけ）。
-  const diaryLinkOn = DIARY_LINK_SALON_IDS.includes(Number(salon?.id));
+  const diaryLinkOn = !staffMode && DIARY_LINK_SALON_IDS.includes(Number(salon?.id));
   const renderDiaryLink = (pc: boolean) => (
     <SidebarBanner pc={pc} href="/mypage/diary-link" src="/mypage/sidebar/diary-link.webp" alt="駅ちかの写メ日記をフクエスにも自動で掲載　ID・パスワードを入れるだけ" />
   );
@@ -3237,6 +3263,7 @@ export default function MyPage() {
       )}
 
       <div ref={pageHeaderRef} className="sticky top-0 z-40 bg-white shadow-sm">
+        {staffSalonId !== null && <MypageStaffBar salonId={staffSalonId} salonName={String(salon.name ?? '')} onOver={() => { clearStaffSalon(); setLoadError(STAFF_ENTRY_OVER); }} />}
         <header className="border-b border-slate-100">
           <div className="px-4 md:px-6 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -3483,6 +3510,7 @@ export default function MyPage() {
                   {renderSidebarAlerts(() => setDrawerOpen(false))}
                 </div>
                 {MOBILE_OTHER_SECTIONS.map((sec) => {
+                  if (staffMode && sec.group === '関連サイト') return null; // ★ 第2145便: 別ページ（求人・フクエスリンクなど）は次の便
                   const keys = sec.keys.filter(navVisible);
                   const isSites = sec.group === '関連サイト';
                   const withMedia = isSites && mediaVisible && mediaBannerOn;
@@ -3548,6 +3576,7 @@ export default function MyPage() {
               ★ たたんである見出しの中身は【描かない】（隠すのではなく描かない）。 */}
           <nav aria-label="マイページのメニュー" className="hidden md:flex md:flex-col md:pt-2 md:pb-40">
             {NAV_SECTIONS.map((sec) => {
+              if (staffMode && sec.group === '関連サイト') return null; // ★ 第2145便
               // 求人はフクエスワーク掲載（jobs_enabled）契約店のみ表示。
               const keys = sec.keys.filter(navVisible);
               // ★ 「関連サイト」にはフクエスリンク（媒体連携）も入る。★ 出す相手にしか描かない（第54便）。
@@ -3645,7 +3674,7 @@ export default function MyPage() {
         {/* ★ 第1176便（カッキーさん）: 運営からのお知らせの帯（第862便・第866便）は、ここ（いちばん上）から「運営事務局」の画面の中へ移した。
             新しく公開すると、サイドバーの「運営事務局」にバッジが付く（上の opsUnseen）。 */}
         {/* ★ 第1175便（カッキーさん）: 申込書 兼 誓約書がまだの店にだけ出す帯（押すと /mypage/agreement）。★ どの画面でも置きっぱなし＝読み取りは開いたときの1回だけ */}
-        <AgreementNoticeBar zoom={mainZoom} />
+        {!staffMode && <AgreementNoticeBar zoom={mainZoom} />}
 
         {/* ★ 第816便 → 第833便: お支払いのお願いの帯。★ 運営が管理画面で「マイページに帯を出す」を押した店だけ・入金済みで自動で消える */}
         {paymentNotice && (
@@ -3719,7 +3748,7 @@ export default function MyPage() {
             ★ /mypage を開いて最初に出る画面＝いちばん押される場所。 */}
         {salon && (
           <div className={activeTab === 'available' ? '' : 'hidden'}>
-            <SalonBumpButton salonId={Number(salon.id)} />
+            <SalonBumpButton salonId={Number(salon.id)} staff={staffMode} />
           </div>
         )}
 
@@ -5017,7 +5046,7 @@ export default function MyPage() {
                     <span className="px-1.5 py-0.5 bg-slate-600 text-white text-[9px] font-black leading-none tracking-wider shadow-sm">
                       非公開
                     </span>
-                    {confirmDeleteTherapist === String(t.id) ? (
+                    {staffMode ? null : confirmDeleteTherapist === String(t.id) ? (
                       <>
                         <button
                           type="button"
@@ -6341,14 +6370,15 @@ export default function MyPage() {
         {/* ── 運営から（お知らせ受信＋お問い合わせ） ── */}
         {/* 常時マウント（hidden 切替）＝未読件数をタブバッジへ即時反映。タブを開くと既読化される。 */}
         <div className={`${activeTab === 'support' ? '' : 'hidden'}`}>
-          <SupportTab
+          {/* ★ 第2145便: スタッフでは描かない（開くだけで、お店のお知らせが既読になってしまうため） */}
+          {!staffMode && <SupportTab
             salonId={salon ? Number(salon.id) : null}
             salonName={salon?.name ?? ''}
             active={activeTab === 'support'}
             onUnreadChange={setSupportUnread}
             onToast={showToast}
             opsNotices={opsNotices}
-          />
+          />}
         </div>
 
       </main>

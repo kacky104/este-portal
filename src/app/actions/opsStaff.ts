@@ -5,7 +5,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
-import { isActiveOpsStaff } from '@/app/lib/opsStaff';
+import { isActiveOpsStaff, staffEntryExpiresAt, staffMayOperate } from '@/app/lib/opsStaff';
 import { isCrmActive } from '@/app/lib/crm/auth';
 import { CRM_ORIGIN } from '@/lib/crmHost';
 import { CONECF_ORIGIN } from '@/lib/conecfHost';
@@ -102,20 +102,22 @@ export async function adminSetOpsStaffActive(input: { userId: string; active: bo
   return { ok: true };
 }
 
-/** /staff の「CRM」「コネックエフ」→ 理由を記録して、開く先を返す。★ 記録できなかったら開かせない */
-export async function enterSalonAsStaff(input: { salonId: number; service: 'crm' | 'conecf'; reason: 'request' | 'trouble'; memo?: string }): Promise<{ ok: true; url: string } | Err> {
+/** /staff の「CRM」「コネックエフ」「マイページ」→ 理由を記録して、開く先を返す。★ 記録できなかったら開かせない */
+export async function enterSalonAsStaff(input: { salonId: number; service: 'crm' | 'conecf' | 'mypage'; reason: 'request' | 'trouble'; memo?: string }): Promise<{ ok: true; url: string } | Err> {
   const userId = await currentUserId();
   if (!userId) return { ok: false, error: 'ログインが必要です' };
   const root = userId === ADMIN_UUID;
   if (!root && !(await isActiveOpsStaff(userId))) return { ok: false, error: '運営スタッフ専用です' };
   const salonId = Number(input.salonId);
   if (!Number.isInteger(salonId) || salonId <= 0) return { ok: false, error: '店舗が不正です' };
-  if (input.service !== 'crm' && input.service !== 'conecf') return { ok: false, error: '開く画面が不正です' };
+  if (input.service !== 'crm' && input.service !== 'conecf' && input.service !== 'mypage') return { ok: false, error: '開く画面が不正です' };
   if (input.reason !== 'request' && input.reason !== 'trouble') return { ok: false, error: '入る理由を選んでください' };
   const svc = createServiceClient();
   const { data: salon, error: sErr } = await svc.from('salons').select('id, crm_until').eq('id', salonId).maybeSingle();
   if (sErr || !salon) return { ok: false, error: '店舗が見つかりません' };
-  if (!isCrmActive((salon.crm_until as string | null) ?? null)) return { ok: false, error: 'フクエスCRM・コネックエフの契約が無いお店です' };
+  // ★ 第2145便: マイページは掲載店ならどこでも（契約は CRM・コネックエフだけ）。運営本人は /admin の「オーナーとしてログイン」を使う
+  if (root && input.service === 'mypage') return { ok: false, error: '運営本人は、/admin の「オーナーとしてログイン」から入ってください' };
+  if (input.service !== 'mypage' && !isCrmActive((salon.crm_until as string | null) ?? null)) return { ok: false, error: 'フクエスCRM・コネックエフの契約が無いお店です' };
   if (!root) {
     const { data: me } = await svc.from('ops_staff').select('name').eq('user_id', userId).maybeSingle();
     const { error } = await svc.from('ops_staff_logs').insert({
@@ -125,5 +127,29 @@ export async function enterSalonAsStaff(input: { salonId: number; service: 'crm'
     if (error) return { ok: false, error: `記録できなかったので、開いていません: ${error.message}` };
   }
   // ★ コネックエフは cookie で店を選ぶ作りなので、開いた先の帯（OperatorBar）が act の番号をサーバーに渡す
+  if (input.service === 'mypage') return { ok: true, url: `/mypage?salon=${salonId}` };
   return { ok: true, url: input.service === 'conecf' ? `${CONECF_ORIGIN}/?act=${salonId}` : `${CRM_ORIGIN}/?salon=${salonId}` };
+}
+
+/**
+ * ★ 第2145便: マイページを「運営スタッフとして」開いてよいか。画面が開いたときと、開いているあいだ時々聞く。
+ *   ok … 入っていられる時刻つき／staff=true … 名簿にいるが、この店には入っていない（12時間すぎ・別の店）／staff=false … スタッフではない（店舗様など）
+ */
+export async function checkMypageStaffEntry(salonId: number | null): Promise<{ ok: true; expiresAt: string } | { ok: false; staff: boolean }> {
+  const userId = await currentUserId();
+  if (!userId) return { ok: false, staff: false };
+  const until = salonId == null ? null : await staffEntryExpiresAt(userId, Number(salonId), 'mypage');
+  if (until) return { ok: true, expiresAt: until };
+  return { ok: false, staff: await isActiveOpsStaff(userId) };
+}
+
+/** ★ 第2145便: 上位表示のボタン。DB の関数は持ち主だけなので、スタッフはここから押す（回数は店舗様と同じ財布） */
+export async function pressSalonBumpAsStaff(salonId: number): Promise<{ ok?: boolean; error?: string; used?: number; quota?: number; remaining?: number; bumped_at?: string }> {
+  const id = Number(salonId);
+  if (!(await staffMayOperate(await currentUserId(), id, 'mypage'))) return { ok: false, error: 'この店舗の操作権限がありません' };
+  const svc = createServiceClient();
+  let res = await svc.rpc('salon_bump_apply', { p_salon_id: id, p_auto: false });
+  if (res.error && /permission|denied/i.test(res.error.message)) res = await svc.rpc('salon_bump_auto_run', { p_salon_id: id });
+  if (res.error) return { ok: false, error: '実行できませんでした。時間をおいてお試しください。' };
+  return (res.data ?? { ok: false, error: '実行できませんでした' }) as { ok?: boolean; error?: string };
 }

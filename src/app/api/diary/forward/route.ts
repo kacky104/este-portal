@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { forwardDiary } from '@/app/lib/diary/forwardDiary';
 
 // ── 写メ日記の他媒体転送・投稿画面から呼ぶ入口（第36便・第2弾）──────────
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
 
   const isSelf = (therapist?.user_id as string | null) === user.id;
   const isOwner = (salon?.owner_id as string | null) === user.id;
-  if (!isSelf && !isOwner && user.id !== ADMIN_UUID)
+  if (!isSelf && !isOwner && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(diary.salon_id), 'mypage'))) // ★ 第2145便
     return NextResponse.json({ ok: false, error: 'この日記の操作権限がありません' }, { status: 403 });
 
   const result = await forwardDiary(diaryId, true);

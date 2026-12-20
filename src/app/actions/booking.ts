@@ -473,7 +473,7 @@ export async function getSalonBookings(
     .maybeSingle();
   if (salonErr || !salon) return { ok: false, error: '店舗が見つかりません' };
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== user.id && user.id !== ADMIN_UUID) {
+  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, salonId, 'mypage'))) { // ★ 第2145便
     return { ok: false, error: 'この店舗の予約を閲覧する権限がありません' };
   }
 
@@ -587,7 +587,7 @@ async function assertBookingOwner(
   if (sErr || !salon) return { ok: false, error: '店舗が見つかりません' };
   const ownerId = (salon.owner_id as string | null) ?? null;
   // ★ 第2142便: 運営スタッフ（CRM に理由を選んで入っている店だけ）
-  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(booking.salon_id), 'crm'))) {
+  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(booking.salon_id), ['crm', 'mypage']))) {
     return { ok: false, error: 'この予約を操作する権限がありません' };
   }
   return { ok: true, svc };
@@ -717,7 +717,7 @@ async function assertSalonOwner(
     .maybeSingle();
   if (error || !salon) return { ok: false, error: '店舗が見つかりません' };
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(salonId), 'crm'))) { // ★ 第2142便
+  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(salonId), ['crm', 'mypage']))) { // ★ 第2142便
     return { ok: false, error: 'この店舗の予約を操作する権限がありません' };
   }
   return {

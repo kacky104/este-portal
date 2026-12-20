@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 
 // ★★ 第2106便（2026-12-09・カッキーさん）: 写メ日記の下書き（オイルクエスト様のご要望）。
 //   ・セラピスト本人の写メ日記（/cast の CastDiary）と、お店のマイページの「写メ日記」タブの両方から使う。
@@ -54,6 +55,7 @@ async function authorize(therapistIdRaw: string | number): Promise<{ ok: true; s
   if (t.user_id === user.id || user.id === ADMIN_UUID) return { ok: true, svc, therapistId, salonId, userId: user.id };
   const { data: s } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
   if (s && s.owner_id === user.id) return { ok: true, svc, therapistId, salonId, userId: user.id };
+  if (await staffMayOperate(user.id, salonId, 'mypage')) return { ok: true, svc, therapistId, salonId, userId: user.id }; // ★ 第2145便
   return NOT_YOURS;
 }
 

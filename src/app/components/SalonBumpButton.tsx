@@ -5,6 +5,7 @@ import { createClient } from '@/app/lib/supabase/client';
 import { revalidateTopAndAreas } from '@/app/lib/revalidateTop';
 import { bumpBoundaryMs } from '@/app/lib/salons';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
+import { pressSalonBumpAsStaff } from '@/app/actions/opsStaff';
 import { getFukuesBumpForOperator, pressFukuesBumpForOperator, saveFukuesBumpAutoForOperator } from '@/app/actions/conecfBump';
 import {
   BUMP_QUOTA_BASE,
@@ -38,7 +39,7 @@ const sb = createClient();
 /**
  * ★ 第1927便: operator … 運営が店を選んで操作しているとき（コネックエフ）。DB の決まりは持ち主だけなので、読み書きをサーバー（service role）に回す
  */
-export function SalonBumpButton({ salonId, operator = false }: { salonId: number; operator?: boolean }) {
+export function SalonBumpButton({ salonId, operator = false, staff = false }: { salonId: number; operator?: boolean; /** ★ 第2145便: 運営スタッフがマイページを操作中 */ staff?: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [used, setUsed] = useState(0);
   const [quota, setQuota] = useState(BUMP_QUOTA_BASE);
@@ -156,6 +157,7 @@ export function SalonBumpButton({ salonId, operator = false }: { salonId: number
     setError('');
     const { data, error: rpcErr } = operator
       ? { data: await pressFukuesBumpForOperator(), error: null }
+      : staff ? { data: await pressSalonBumpAsStaff(salonId), error: null }
       : await sb.rpc('salon_bump', { p_salon_id: salonId });
     setSending(false);
     const res = (data ?? null) as { ok?: boolean; error?: string; used?: number; quota?: number; remaining?: number; bumped_at?: string } | null;

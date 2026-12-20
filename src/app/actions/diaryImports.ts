@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 
 // ── 取り込んだ写メ日記かどうかを、画面に返す口（第98便）──────────────────
 //
@@ -61,6 +62,10 @@ export async function listImportedDiaries(input: { diaryPostIds: string[] }): Pr
     .in('id', therapistIds);
   const myTherapists = new Set((mine ?? []).map((t) => Number((t as { id: number }).id)));
   const isAdmin = user.id === ADMIN_UUID;
+  // ★ 第2145便: 運営スタッフ（マイページに理由を選んで入っている店だけ）。自分の店でも本人でもない日記があるときだけ調べる
+  if (!isAdmin && myTherapists.size === 0) {
+    for (const sid of salonIds) if (!ownedSalons.has(sid) && (await staffMayOperate(user.id, sid, 'mypage'))) ownedSalons.add(sid);
+  }
 
   const allowed = posts
     .filter((r) => {

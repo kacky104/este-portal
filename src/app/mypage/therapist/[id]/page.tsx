@@ -15,6 +15,7 @@ import {
   MAX_BADGES,
   sanitizeBadges,
 } from '@/lib/therapistBadges';
+import { MypageStaffBar, STAFF_ENTRY_OVER, clearStaffSalon, readStaffSalon } from '../../MypageStaffBar'; // ★ 第2145便
 import { cleanupTherapistPhotos, setTherapistActive } from '@/app/actions/therapistAdmin';
 import { conecfLockMessage } from '@/lib/conecfLock';
 import { generateTherapistCopy, getTherapistCopyQuota, type QuotaState } from '@/app/actions/therapistCopy';
@@ -79,6 +80,7 @@ const MAX_IMAGES = 5;
 
 export default function TherapistEditPage() {
   const router = useRouter();
+  const [staffSalonId, setStaffSalonId] = useState<number | null>(null);
   const params = useParams();
   const therapistId = params.id as string;
 
@@ -165,6 +167,7 @@ export default function TherapistEditPage() {
         return;
       }
       const tData = res.therapist as unknown as Therapist;
+      setStaffSalonId(readStaffSalon() !== null ? Number(tData.salon_id) : null); // ★ 第2145便: 店舗様は null（帯は出ない）
 
       // ★ 第398便（コネックエフ 1c・案B）: 写真・年齢・サイズ・公開はコネックエフで編集する店
       setConecfOn(res.conecfOn);
@@ -552,6 +555,7 @@ export default function TherapistEditPage() {
       )}
 
       <header className="bg-white border-b border-slate-100 sticky top-0 z-40">
+        {staffSalonId !== null && <MypageStaffBar salonId={staffSalonId} salonName="" onOver={() => { clearStaffSalon(); setLoadError(STAFF_ENTRY_OVER); }} />}
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           {/* ★★ 第173便: 未保存のまま戻ろうとしたら聞く。★ 止めはしない（★ 決めるのは店舗様） */}
           <Link href={MYPAGE_BACK} onClick={confirmLeave} className="text-slate-400 hover:text-pink-500 transition-colors">

@@ -41,7 +41,7 @@ export async function resolveCastTarget(viewAs?: number | string | null): Promis
   if (user.id !== ADMIN_UUID) {
     const { data: s } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
     // ★ 第2143便: 運営スタッフ（コネックエフに理由を選んで入っている店だけ・見るだけ）
-    if (!s || ((s.owner_id as string | null) !== user.id && !(await staffMayOperate(user.id, salonId, 'conecf')))) return null;
+    if (!s || ((s.owner_id as string | null) !== user.id && !(await staffMayOperate(user.id, salonId, ['conecf', 'mypage'])))) return null;
   }
   return { therapistId: Number(t.id), salonId, viewer: 'owner' };
 }

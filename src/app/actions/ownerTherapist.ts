@@ -2,6 +2,7 @@
 
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { kickTodayWorkPushAfter, readTodayShiftKeys, todayChanged } from '@/app/lib/media/workKick';
 
 // ★★ 第988便（2026-09-29・カッキーさん）: 店舗マイページの「出勤」「セラピストの追加」「今すぐ」「セラピスト編集」を【サーバー側】で行う。
@@ -107,11 +108,11 @@ export async function loadOwnerTherapistForEdit(therapistId: string): Promise<
   if (error || !t) return { ok: false, reason: 'notfound' };
   const { data: salon } = await supabase
     .from('salons')
-    .select('id, conecf_enabled_at')
+    .select('id, conecf_enabled_at, owner_id')
     .eq('id', t.salon_id)
-    .eq('owner_id', user.id)
     .maybeSingle();
-  if (!salon) return { ok: false, reason: 'forbidden' };
+  // ★ 第2145便: 運営スタッフ（マイページに理由を選んで入っている店だけ）。保存は DB の決まりでも同じ店だけ
+  if (!salon || ((salon as { owner_id?: string | null }).owner_id !== user.id && !(await staffMayOperate(user.id, Number(t.salon_id), 'mypage')))) return { ok: false, reason: 'forbidden' };
   return { ok: true, therapist: t as Record<string, unknown>, conecfOn: !!(salon as { conecf_enabled_at?: string | null }).conecf_enabled_at };
 }
 

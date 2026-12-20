@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 
 // 写メ日記のメール投稿アドレス（2026-08-21 第27便）。
 //
@@ -53,7 +54,7 @@ export async function getOrCreateDiaryMailAddress(input: {
     .maybeSingle();
   if (sErr || !salon) return { ok: false, error: '店舗が見つかりません' };
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== user.id && user.id !== ADMIN_UUID) {
+  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(t.salon_id), 'mypage'))) { // ★ 第2145便
     return { ok: false, error: 'この店舗の操作権限がありません' };
   }
 

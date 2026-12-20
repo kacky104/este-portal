@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 
 // ★ 第1760便（カッキーさん 11/7「B」）: 写メ日記を消したら、同時投稿した fukuX の投稿もいっしょに消す。
 //   理由：消すのは見られたくない事情があるから。日記だけ消えて fukuX に残ると、
@@ -47,7 +48,7 @@ export async function deleteDiaryCrossposts(diaryId: string): Promise<Result> {
     const salonId = Number(diary.salon_id ?? therapist?.salon_id);
     if (Number.isFinite(salonId)) {
       const { data: salon } = await svc.from('salons').select('owner_id').eq('id', salonId).maybeSingle();
-      allowed = (salon?.owner_id as string | null) === user.id;
+      allowed = (salon?.owner_id as string | null) === user.id || (await staffMayOperate(user.id, salonId, 'mypage')); // ★ 第2145便
     }
   }
   if (!allowed) return { ok: false, error: 'この日記の操作権限がありません' };

@@ -70,7 +70,7 @@ async function assertOwner(
   const ownerId = (salon.owner_id as string | null) ?? null;
   const isAdmin = user.id === ADMIN_UUID;
   // ★ 第2143便: 運営スタッフも使える。枠を見ないのは運営本人だけ（スタッフは店舗様の月間枠の中で作る）
-  if (ownerId !== user.id && !isAdmin && !(await staffMayOperate(user.id, salonId, 'conecf'))) {
+  if (ownerId !== user.id && !isAdmin && !(await staffMayOperate(user.id, salonId, ['conecf', 'mypage']))) {
     return { error: 'この店舗の操作権限がありません' };
   }
   return { userId: user.id, isAdmin };
