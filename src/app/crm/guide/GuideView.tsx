@@ -220,7 +220,7 @@ function FaqBody({ groups, query }: { groups: { head: string; items: Qa[] }[]; q
                   <span className="mt-1 shrink-0 text-slate-400 transition group-open:rotate-180">▼</span>
                 </summary>
                 <div className="flex gap-3 bg-slate-50 px-4 py-3 text-[14px] leading-relaxed text-slate-700">
-                  <span className="mt-0.5 shrink-0 rounded bg-pink-500 px-1.5 text-[11px] font-black text-white">A</span>
+                  <span className="mt-0.5 shrink-0 self-start rounded bg-pink-500 px-1.5 text-[11px] font-black text-white">A</span>
                   <div className="space-y-1">{it.a.map((l, i) => <p key={i}><Inline text={l} /></p>)}</div>
                 </div>
               </details>
