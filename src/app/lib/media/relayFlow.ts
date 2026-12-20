@@ -3525,13 +3525,19 @@ async function planDiaryList(
     pageNumber + 'ページ目・' + page.rows.length + '件',
   );
 
-  // 1. この店の記録を読む（★ 取り込み済み・見送り済みの一覧）
-  const { data: rows, error } = await supabase
-    .from('salon_diary_imports')
-    .select('external_diary_id, status, checked_at')
-    .eq('salon_id', params.salonId)
-    .eq('provider', params.provider)
-    .eq('slot', params.slot);
+  // 1. このページに出ている日記の記録を読む（★ 取り込み済み・見送り済みの一覧）
+  //   ★★★ 第2146便（2026-12-20・アロマメイ様）: この店の記録を【全部】読んでいたが、Supabase は1回に1,000件までしか返さない。
+  //     記録が1,000件を超えた店では新しい日記が「まだ取り込んでいない」に見え、20分ごとに同じ日記を入れ直していた（最大35件）。
+  //     → ページに出ている日記の番号だけを聞く（★ 記録が何件に増えても変わらない）。
+  const { data: rows, error } = page.rows.length === 0
+    ? { data: [], error: null }
+    : await supabase
+      .from('salon_diary_imports')
+      .select('external_diary_id, status, checked_at')
+      .eq('salon_id', params.salonId)
+      .eq('provider', params.provider)
+      .eq('slot', params.slot)
+      .in('external_diary_id', page.rows.map((r) => r.diaryId));
   if (error) {
     // ★★ 記録が読めないまま進むと、取り込み済みをもう一度入れてしまう。★ ここは止める
     return {
@@ -3763,6 +3769,17 @@ async function saveDiaryDetail(
 
   // ③ 誰の日記か（★ castId だけで照合する・§367。★ 名前では照合しない）
   const supabase = createServiceClient();
+
+  // ③a ★★★ 第2146便: 入れる直前に、この日記1件の記録をもう一度見る（★ 一覧での見分けが外れても、二重には入れない最後の守り）。
+  {
+    const { data: rec, error: recErr } = await supabase
+      .from('salon_diary_imports').select('status')
+      .eq('salon_id', params.salonId).eq('provider', params.provider).eq('slot', params.slot)
+      .eq('external_diary_id', diaryId).maybeSingle();
+    // ★ 読めないまま進むと二重に入れてしまう。記録を残さず保留（次の周でもう一度）
+    if (recErr) return done('★ 取り込みの記録を引けなかったので日記 ' + diaryId + ' は保留: ' + recErr.message.slice(0, 80));
+    if (rec?.status === 'imported') return done('日記 ' + diaryId + ' は取り込み済みなので入れなかった');
+  }
   const { data: therapists, error: thErr } = await supabase
     .from('therapists')
     .select('id, import_cast_id')
