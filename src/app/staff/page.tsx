@@ -27,14 +27,7 @@ async function SalonSection() {
     }))
     // ★ 非表示の店は、契約がある店（見本の店・準備中の店）だけ出す
     .filter((s) => !s.hidden || s.crm);
-  return (
-    <>
-      <p className="mb-4 text-[14px] leading-relaxed text-slate-600">
-        お店の画面に入るのは、<b>お店から頼まれたとき</b>と、<b>不具合を調べるとき</b>だけです。入った日時と理由は記録されます。
-      </p>
-      {error ? <p className="text-[14px] text-rose-600">読み込めませんでした。画面を更新してください。</p> : <StaffSalonList salons={salons} />}
-    </>
-  );
+  return error ? <p className="text-[14px] text-rose-600">読み込めませんでした。画面を更新してください。</p> : <StaffSalonList salons={salons} />;
 }
 
 async function ReviewSection({ approved }: { approved: boolean }) {
