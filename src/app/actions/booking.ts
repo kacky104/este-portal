@@ -4,6 +4,7 @@ import { createClient } from '@/app/lib/supabase/server';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
 import { buildSlots, scheduleWindowUtc, jstWallToUtc, SLOT_STEP_MIN, type Slot } from '@/app/lib/booking/slots';
 // ★ 第1113便: 予約ボードの「読む」部分と型は src/app/lib/booking/boardData.ts へ（フクエスCRM と共有・認証はこちら）
@@ -585,7 +586,8 @@ async function assertBookingOwner(
     .maybeSingle();
   if (sErr || !salon) return { ok: false, error: '店舗が見つかりません' };
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== user.id && user.id !== ADMIN_UUID) {
+  // ★ 第2142便: 運営スタッフ（CRM に理由を選んで入っている店だけ）
+  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(booking.salon_id), 'crm'))) {
     return { ok: false, error: 'この予約を操作する権限がありません' };
   }
   return { ok: true, svc };
@@ -715,7 +717,7 @@ async function assertSalonOwner(
     .maybeSingle();
   if (error || !salon) return { ok: false, error: '店舗が見つかりません' };
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== user.id && user.id !== ADMIN_UUID) {
+  if (ownerId !== user.id && user.id !== ADMIN_UUID && !(await staffMayOperate(user.id, Number(salonId), 'crm'))) { // ★ 第2142便
     return { ok: false, error: 'この店舗の予約を操作する権限がありません' };
   }
   return {

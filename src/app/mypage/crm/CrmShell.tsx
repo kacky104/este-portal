@@ -12,7 +12,7 @@ import { crmDirty, crmLeaveAsk, safeAction, useCrmLinks } from './CrmBase';
 import { appConfirm } from '@/app/components/AppConfirm';
 import { useRouter } from 'next/navigation';
 import { CrmIntro } from './CrmIntro';
-import { CrmOperatorBar } from './CrmOperatorBar';
+import { CrmOperatorBar, CrmStaffBar } from './CrmOperatorBar';
 import { CrmIncomingCalls } from './CrmIncomingCalls';
 
 // フクエスCRM の外枠（2026-09-19）。★ 画面が増えても、入口の判定と上の帯はここ1か所。
@@ -48,6 +48,8 @@ export function useCrmAccess(): { access: CrmAccess | null; adminSalonQuery: str
     const adminSalon = Number(sp.get('salon') ?? '') || undefined;
     safeAction(getCrmAccess(adminSalon)).then((a) => {
       if (!a.ok && 'needLogin' in a && a.needLogin) {
+        // ★ 第2142便: 運営・スタッフが ?salon= で開いたとき、ログインのあと同じ店に戻す（番号だけ・このタブだけ）
+        if (adminSalon) { try { sessionStorage.setItem('crm_next_salon', String(adminSalon)); } catch { /* 覚えられなくても進む */ } }
         // ★ 第631便: fukuescrm.com では CRM 専用のログインへ
         window.location.href = isCrmHost(window.location.hostname)
           ? '/login'
@@ -79,6 +81,7 @@ export function CrmShell({
       <>
         {/* ★ 第1438便: 運営アカウントで店をまだ選んでいないときは、店を選ぶ帯だけ出す */}
         {access.operator && <CrmOperatorBar salonId={null} salonName="" />}
+        {access.staff && <CrmStaffBar salonName="" />}
         <p className="whitespace-pre-line p-10 text-center text-[14px] text-slate-500">{access.error}</p>
       </>
     );
@@ -93,7 +96,7 @@ export function CrmShell({
             <span className="text-[14px] font-black tracking-wide md:text-[17px]">フクエスCRM</span>
           </span>
           <span className="truncate text-[11px] text-indigo-200 md:text-[12px]">{access.salonName}</span>
-          {access.isAdmin && <span className="bg-amber-400 px-1.5 py-0.5 text-[11px] font-bold text-slate-900">運営で表示中</span>}
+          {access.isAdmin && <span className="bg-amber-400 px-1.5 py-0.5 text-[11px] font-bold text-slate-900">{access.isStaff ? '運営スタッフ' : '運営で表示中'}</span>}
           <span className="ml-auto hidden text-[12px] text-indigo-200 sm:inline">
             {/* ★ ON/OFF 運用（9999-12-31＝期限なし）では何も出さない。期限つきのときだけ出す。 */}
             {access.crmUntil && !access.crmUntil.startsWith('9999') ? `ご契約：${access.crmUntil.replaceAll('-', '/')} まで` : ''}
@@ -181,7 +184,8 @@ export function CrmShell({
           <div className="h-3" />
         )}
         {/* ★ 第1438便: 運営だけ。?salon= で店を選んでいるときは黄色い「運営として『◯◯』を操作中」 */}
-        {access.isAdmin && <CrmOperatorBar salonId={adminSalonQuery ? access.salonId : null} salonName={access.salonName} />}
+        {access.isStaff && <CrmStaffBar salonName={access.salonName} />}
+        {access.isAdmin && !access.isStaff && <CrmOperatorBar salonId={adminSalonQuery ? access.salonId : null} salonName={access.salonName} />}
       </header>
       {!access.active ? <CrmIntro salonName={access.salonName} />
         : !access.termsOk ? <TermsGate salonId={access.salonId} />

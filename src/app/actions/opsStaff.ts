@@ -1,0 +1,127 @@
+'use server';
+
+// 運営スタッフの名簿と、お店への入り口（第2142便・2026-12-20・カッキーさん）。判定は lib/opsStaff.ts。
+// ★ admin〜 は運営本人だけ。enterSalonAsStaff は動いているスタッフ（と運営本人）だけ。
+import { createClient } from '@/app/lib/supabase/server';
+import { createServiceClient } from '@/app/lib/supabase/service';
+import { ADMIN_UUID } from '@/app/lib/admin';
+import { isActiveOpsStaff } from '@/app/lib/opsStaff';
+import { isCrmActive } from '@/app/lib/crm/auth';
+import { CRM_ORIGIN } from '@/lib/crmHost';
+
+type Err = { ok: false; error: string };
+export type OpsStaffRow = { userId: string; name: string; email: string; isActive: boolean; createdAt: string; stoppedAt: string | null };
+export type OpsStaffLogRow = { id: number; staffName: string; salonName: string; service: string; reason: string; memo: string; createdAt: string };
+
+async function currentUserId(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return user?.id ?? null;
+}
+async function requireAdmin(): Promise<{ ok: true } | Err> {
+  const id = await currentUserId();
+  if (!id) return { ok: false, error: 'ログインが必要です' };
+  if (id !== ADMIN_UUID) return { ok: false, error: '管理者専用です' };
+  return { ok: true };
+}
+
+export async function adminListOpsStaff(): Promise<{ ok: true; staff: OpsStaffRow[]; logs: OpsStaffLogRow[] } | Err> {
+  const a = await requireAdmin();
+  if (!a.ok) return a;
+  const svc = createServiceClient();
+  const [st, lg] = await Promise.all([
+    svc.from('ops_staff').select('user_id, name, is_active, created_at, stopped_at').order('created_at'),
+    svc.from('ops_staff_logs').select('id, staff_name, salon_id, service, reason, memo, created_at').order('id', { ascending: false }).limit(100),
+  ]);
+  if (st.error) return { ok: false, error: `読み込めませんでした: ${st.error.message}` };
+  if (lg.error) return { ok: false, error: `読み込めませんでした: ${lg.error.message}` };
+  const staff = await Promise.all((st.data ?? []).map(async (r) => {
+    const { data } = await svc.auth.admin.getUserById(String(r.user_id));
+    return {
+      userId: String(r.user_id), name: String(r.name), email: data?.user?.email ?? '（不明）',
+      isActive: r.is_active === true, createdAt: String(r.created_at), stoppedAt: (r.stopped_at as string | null) ?? null,
+    };
+  }));
+  const ids = [...new Set((lg.data ?? []).map((r) => Number(r.salon_id)))];
+  const names = new Map<number, string>();
+  if (ids.length > 0) {
+    const { data } = await svc.from('salons').select('id, name').in('id', ids);
+    (data ?? []).forEach((s) => names.set(Number(s.id), String(s.name ?? '')));
+  }
+  return {
+    ok: true,
+    staff,
+    logs: (lg.data ?? []).map((r) => ({
+      id: Number(r.id), staffName: String(r.staff_name), salonName: names.get(Number(r.salon_id)) ?? `店舗ID ${r.salon_id}`,
+      service: String(r.service), reason: String(r.reason), memo: String(r.memo ?? ''), createdAt: String(r.created_at),
+    })),
+  };
+}
+
+/** メールアドレスで会員を探して、スタッフにする。★ 先に本人がフクエスに会員登録しておく */
+export async function adminAddOpsStaff(input: { email: string; name: string }): Promise<{ ok: true } | Err> {
+  const a = await requireAdmin();
+  if (!a.ok) return a;
+  const email = String(input.email ?? '').trim().toLowerCase();
+  const name = String(input.name ?? '').trim();
+  if (!email.includes('@')) return { ok: false, error: 'メールアドレスを入れてください' };
+  if (!name || name.length > 40) return { ok: false, error: '名前を1〜40文字で入れてください' };
+  const svc = createServiceClient();
+  // ★ supabase-js にはメールで1人を引く口が無いので、ページをめくって完全一致で探す（castInvite.ts と同じ）
+  let found: { id: string; confirmed: boolean } | null = null;
+  const perPage = 1000;
+  for (let page = 1; page <= 100 && !found; page++) {
+    const { data, error } = await svc.auth.admin.listUsers({ page, perPage });
+    if (error) return { ok: false, error: `会員を探せませんでした: ${error.message}` };
+    const u = data.users.find((x) => (x.email ?? '').toLowerCase() === email);
+    if (u) found = { id: u.id, confirmed: !!u.email_confirmed_at };
+    if (data.users.length < perPage) break;
+  }
+  if (!found) return { ok: false, error: 'このメールアドレスの会員が見つかりません。先に、ご本人にフクエスの会員登録をしてもらってください' };
+  if (!found.confirmed) return { ok: false, error: 'このアカウントは、メールの確認（届いたメールのリンクを押す）がまだ済んでいません' };
+  if (found.id === ADMIN_UUID) return { ok: false, error: '運営本人のアカウントです' };
+  // ★ お店のアカウントを間違えてスタッフにすると、ほかのお店の情報が見えてしまうので断る
+  const { data: own, error: oErr } = await svc.from('salons').select('id').eq('owner_id', found.id).limit(1);
+  if (oErr) return { ok: false, error: `確かめられませんでした: ${oErr.message}` };
+  if ((own ?? []).length > 0) return { ok: false, error: 'このアカウントは店舗様のアカウントです。スタッフ用に別のメールアドレスで会員登録してもらってください' };
+  const { error } = await svc.from('ops_staff').insert({ user_id: found.id, name });
+  if (error) return { ok: false, error: error.code === '23505' ? 'すでに名簿にいます' : `追加できませんでした: ${error.message}` };
+  return { ok: true };
+}
+
+export async function adminSetOpsStaffActive(input: { userId: string; active: boolean }): Promise<{ ok: true } | Err> {
+  const a = await requireAdmin();
+  if (!a.ok) return a;
+  const active = input.active === true;
+  const { data, error } = await createServiceClient().from('ops_staff')
+    .update({ is_active: active, stopped_at: active ? null : new Date().toISOString() })
+    .eq('user_id', String(input.userId)).select('user_id');
+  if (error) return { ok: false, error: `変更できませんでした: ${error.message}` };
+  if ((data ?? []).length === 0) return { ok: false, error: '名簿に見つかりません' };
+  return { ok: true };
+}
+
+/** /staff の「CRM」→ 理由を記録して、開く先を返す。★ 記録できなかったら開かせない */
+export async function enterSalonAsStaff(input: { salonId: number; service: 'crm'; reason: 'request' | 'trouble'; memo?: string }): Promise<{ ok: true; url: string } | Err> {
+  const userId = await currentUserId();
+  if (!userId) return { ok: false, error: 'ログインが必要です' };
+  const root = userId === ADMIN_UUID;
+  if (!root && !(await isActiveOpsStaff(userId))) return { ok: false, error: '運営スタッフ専用です' };
+  const salonId = Number(input.salonId);
+  if (!Number.isInteger(salonId) || salonId <= 0) return { ok: false, error: '店舗が不正です' };
+  if (input.service !== 'crm') return { ok: false, error: '開く画面が不正です' };
+  if (input.reason !== 'request' && input.reason !== 'trouble') return { ok: false, error: '入る理由を選んでください' };
+  const svc = createServiceClient();
+  const { data: salon, error: sErr } = await svc.from('salons').select('id, crm_until').eq('id', salonId).maybeSingle();
+  if (sErr || !salon) return { ok: false, error: '店舗が見つかりません' };
+  if (!isCrmActive((salon.crm_until as string | null) ?? null)) return { ok: false, error: 'フクエスCRM の契約が無いお店です' };
+  if (!root) {
+    const { data: me } = await svc.from('ops_staff').select('name').eq('user_id', userId).maybeSingle();
+    const { error } = await svc.from('ops_staff_logs').insert({
+      user_id: userId, staff_name: String(me?.name ?? ''), salon_id: salonId, service: input.service, reason: input.reason,
+      memo: String(input.memo ?? '').trim().slice(0, 200),
+    });
+    if (error) return { ok: false, error: `記録できなかったので、開いていません: ${error.message}` };
+  }
+  return { ok: true, url: `${CRM_ORIGIN}/?salon=${salonId}` };
+}

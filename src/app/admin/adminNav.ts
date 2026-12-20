@@ -31,6 +31,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { id: 'salon-intakes', label: '新規店舗 入力フォーム発行' },
       { id: 'add-salon', label: '新規店舗追加' },
       { id: 'free-salon-listings', label: '無料掲載・店舗一覧' },
+      { id: 'ops-staff', label: '運営スタッフ' }, // ★ 第2142便
     ],
   },
   {

@@ -7,6 +7,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { staffMayOperate } from '@/app/lib/opsStaff';
 import { getCalendarDateJST } from '@/lib/dutyStatus';
 import { CRM_TERMS_VERSION } from '@/app/lib/crm/terms';
 
@@ -16,7 +17,10 @@ export type CrmOwnerAuth = {
   ok: true;
   svc: CrmSvc;
   userId: string;
+  /** 運営側（運営本人か、運営スタッフ）。★ 店舗様ご本人の署名・同意の代わりはできない */
   isAdmin: boolean;
+  /** ★ 第2142便: 運営スタッフ（/staff から理由を選んで入った人）。お客様の削除・書き出しなどは断る */
+  isStaff: boolean;
   /** salons の行（assertCrm が bookingCoursesRaw・defaultIntervalMin に使う） */
   salon: { booking_courses: unknown; default_interval_min: unknown };
 };
@@ -46,11 +50,16 @@ export async function assertCrmOwner(salonId: number, opts?: { skipTerms?: boole
     .eq('id', salonId)
     .maybeSingle();
   if (error || !salon) return { ok: false, error: '店舗が見つかりません' };
-  const isAdmin = user.id === ADMIN_UUID;
-  if (!isAdmin && (salon.owner_id as string | null) !== user.id) {
+  const isRoot = user.id === ADMIN_UUID;
+  const notOwner = (salon.owner_id as string | null) !== user.id;
+  // ★ 第2142便: 名簿を見るのは、持ち主でも運営本人でもないときだけ（店舗様の操作に問い合わせを増やさない）
+  const isStaff = !isRoot && notOwner && (await staffMayOperate(user.id, salonId, 'crm'));
+  const isAdmin = isRoot || isStaff;
+  if (!isAdmin && notOwner) {
     return { ok: false, error: 'このお店のフクエスCRMを見る権限がありません' };
   }
-  if (!isAdmin && !isCrmActive((salon.crm_until as string | null) ?? null)) {
+  // ★ 運営スタッフが入れるのは、契約中の店だけ
+  if (!isRoot && !isCrmActive((salon.crm_until as string | null) ?? null)) {
     return { ok: false, error: 'フクエスCRMのご契約期間外です' };
   }
   // ★ 規約の同意（getCrmAccess の termsOk と同じ読み方）。読めなかったときは通さない（空のふりをしない）
@@ -65,6 +74,7 @@ export async function assertCrmOwner(salonId: number, opts?: { skipTerms?: boole
     svc,
     userId: user.id,
     isAdmin,
+    isStaff,
     salon: { booking_courses: salon.booking_courses, default_interval_min: salon.default_interval_min },
   };
 }

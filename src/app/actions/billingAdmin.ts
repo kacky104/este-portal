@@ -2,7 +2,8 @@
 
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
-import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
+import { ADMIN_UUID } from '@/app/lib/admin';
+import { canModerate } from '@/app/lib/opsStaff';
 import { createDraftsCore } from '@/app/lib/billing/createDrafts';
 import { issueInvoiceCore, sendOverdueReminderCore } from '@/app/lib/billing/issue';
 import { syncBankDeposits } from '@/app/lib/billing/bankDeposits';
@@ -34,7 +35,7 @@ async function requireStaff(): Promise<{ ok: true } | Err> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'ログインが必要です' };
-  if (!MODERATOR_UUIDS.includes(user.id)) return { ok: false, error: '運営スタッフ専用です' };
+  if (!(await canModerate(user.id))) return { ok: false, error: '運営スタッフ専用です' };
   return { ok: true };
 }
 

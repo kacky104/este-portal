@@ -1,0 +1,48 @@
+// 運営スタッフ（運営の手伝いをする人）の判定（第2142便・2026-12-20・カッキーさん）。
+//
+// ★ 名簿は表 ops_staff（追加SQL_第2142便）。/admin の「運営スタッフ」で足す・止める。止めたら、次の操作から使えない。
+// ★★ 運営本人（ADMIN_UUID）とは別もの。/admin・契約・ポイント・振込先などは、スタッフには開けない（そちらは ADMIN_UUID のまま）。
+// ★★ お店の中に入れるのは、/staff で【入る理由】を選んでから OPS_STAFF_ENTRY_HOURS 時間だけ。
+//   「データの取り扱い」§4（担当者が店舗データを見るのは、障害の調査と利用店舗から頼まれたときだけ）に合わせるため。
+//   URL を直接開いても、記録が無ければここで断る（画面の出し分けに頼らない）。
+// ★ 読めなかったときは必ず false（通さない）。
+// ★ 店舗様の操作を遅くしないため、呼ぶのは「オーナー本人でも運営本人でもない」と分かったあとだけにする。
+// ★ 'use server' は付けない（下請け。action からだけ呼ぶ）。
+import { createServiceClient } from '@/app/lib/supabase/service';
+import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
+
+export type OpsStaffService = 'crm' | 'conecf' | 'mypage';
+export const OPS_STAFF_ENTRY_HOURS = 12;
+
+/** 名簿にいて、止められていないか */
+export async function isActiveOpsStaff(userId: string | null | undefined): Promise<boolean> {
+  if (!userId) return false;
+  const { data, error } = await createServiceClient()
+    .from('ops_staff').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
+  if (error) { console.error('[opsStaff] 名簿を読めませんでした', error.message); return false; }
+  return !!data;
+}
+
+/** いま、その店の中を操作してよいスタッフか（動いているスタッフ＋入る理由の記録が新しい） */
+export async function staffMayOperate(userId: string | null | undefined, salonId: number, service: OpsStaffService): Promise<boolean> {
+  if (!userId || !Number.isInteger(salonId) || salonId <= 0) return false;
+  if (!(await isActiveOpsStaff(userId))) return false;
+  const since = new Date(Date.now() - OPS_STAFF_ENTRY_HOURS * 3600_000).toISOString();
+  const { data, error } = await createServiceClient()
+    .from('ops_staff_logs').select('id')
+    .eq('user_id', userId).eq('salon_id', salonId).eq('service', service).gte('created_at', since)
+    .limit(1).maybeSingle();
+  if (error) { console.error('[opsStaff] 記録を読めませんでした', error.message); return false; }
+  return !!data;
+}
+
+/** /moderation の仕事（口コミ審査・求人・書類・請求書）をしてよい人か */
+export async function canModerate(userId: string | null | undefined): Promise<boolean> {
+  if (!userId) return false;
+  return MODERATOR_UUIDS.includes(userId) || isActiveOpsStaff(userId);
+}
+
+/** /staff を開いてよい人か（運営本人も確認のため開ける） */
+export async function canOpenStaffPage(userId: string | null | undefined): Promise<boolean> {
+  return !!userId && (userId === ADMIN_UUID || (await isActiveOpsStaff(userId)));
+}

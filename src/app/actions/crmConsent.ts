@@ -1,6 +1,5 @@
 'use server';
 
-import { ADMIN_UUID } from '@/app/lib/admin';
 import { dbMessage } from '@/app/lib/crm/dbError';
 import { businessDateNowJST } from '@/app/lib/crm/consentMatch';
 import { type CrmConsent, type CrmSettings } from '@/app/lib/crm/types';
@@ -126,7 +125,7 @@ export async function markCrmConsentManual(
     agreed_title: String(st?.consent_title ?? ''),
     agreed_body: String(st?.consent_body ?? ''),
     signature_png: '',
-    user_agent: auth.userId === ADMIN_UUID ? CONSENT_MANUAL_UA + ':admin' : CONSENT_MANUAL_UA,
+    user_agent: auth.isAdmin ? CONSENT_MANUAL_UA + ':admin' : CONSENT_MANUAL_UA,
   }).select('created_at').single();
   if (error || !ins) return { ok: false, error: error ? dbMessage(error, '保存') : '保存できませんでした' };
   return { ok: true, consentAt: String(ins.created_at) };

@@ -14,6 +14,7 @@ export async function agreeCrmTerms(salonId: number): Promise<{ ok: true } | { o
   if (!CRM_TERMS_VERSION) return { ok: true };
   const auth = await assertCrm(salonId, { skipTerms: true }); // ★ 同意そのものは、同意前でも通す
   if (!auth.ok) return auth;
+  if (auth.isStaff) return { ok: false, error: '規約への同意は、店舗様のアカウントで行ってください' }; // ★ 第2142便
   const ua = ((await headers()).get('user-agent') ?? '').slice(0, 300);
   const { error } = await auth.svc.from('crm_terms_agreements')
     .upsert({ salon_id: salonId, version: CRM_TERMS_VERSION, agreed_by: auth.userId, user_agent: ua }, { onConflict: 'salon_id,version', ignoreDuplicates: true });
@@ -35,6 +36,7 @@ export async function deleteCrmCustomer(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const auth = await assertCrm(salonId);
   if (!auth.ok) return auth;
+  if (auth.isStaff) return { ok: false, error: '運営スタッフは、お客様を削除できません。店舗様か運営本人が行ってください' }; // ★ 第2142便
   const svc = auth.svc;
   const { data: c } = await svc.from('salon_customers').select('id').eq('salon_id', salonId).eq('id', customerId).maybeSingle();
   if (!c) return { ok: false, error: 'お客様が見つかりません' };
@@ -105,6 +107,7 @@ async function exportCrmCsvInner(
 ): Promise<{ ok: true; csv: string; count: number } | { ok: false; error: string }> {
   const auth = await assertCrm(salonId);
   if (!auth.ok) return auth;
+  if (auth.isStaff) return { ok: false, error: '運営スタッフは、データの書き出しはできません' }; // ★ 第2142便
   const svc = auth.svc;
   const names = await therapistNames(svc, salonId);
   if (kind === 'customers') {

@@ -23,6 +23,7 @@ import OwnerContactManager from '@/app/components/OwnerContactManager';
 import ImportSourceManager from '@/app/components/ImportSourceManager';
 import CrmGroupManager from '@/app/components/CrmGroupManager';
 import CrmRoomShareManager from '@/app/components/CrmRoomShareManager';
+import OpsStaffManager from '@/app/components/OpsStaffManager';
 import CrmCtiManager from '@/app/components/CrmCtiManager';
 import EsutamaOptionsAdmin from '@/app/components/EsutamaOptionsAdmin';
 import AdminJobsManager from '@/app/components/AdminJobsManager';
@@ -762,6 +763,11 @@ export default function AdminDashboard() {
               allSalons={salons.map(s => ({ id: s.id, name: s.name ?? '' }))}
               onToast={showToast}
             />
+          </AccordionSection>
+
+          {/* ── 運営スタッフの名簿と、お店に入った記録（第2142便） ── */}
+          <AccordionSection id="ops-staff" title="運営スタッフ" expanded={expandedSections} onToggle={toggleSection}>
+            <OpsStaffManager onToast={showToast} />
           </AccordionSection>
 
           {/* ── フクエスCRM：着信ポップ（CTI・第1685便）。★ 受付の Android のアプリ用の端末トークンを出す（QR は1回だけ表示）。★ 運営だけ ── */}

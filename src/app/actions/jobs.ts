@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
+import { canModerate } from '@/app/lib/opsStaff';
 import { sendApplicationMail } from '@/app/lib/jobs/sendApplicationMail';
 import { normalizePhone, isValidPhone } from '@/app/lib/validation/phone';
 // 'use server' ファイルは async 関数以外を export できないため、定数・型は非serverモジュールから import する。
@@ -171,8 +172,9 @@ async function requireUser() {
 // 公開切替・代理作成を開放した（MODERATOR_UUIDS を流用。DB側は
 // 20260806_salon_jobs_moderators.sql で同じ UUID リストに開放済み）。
 // 応募者情報（job_applications）の操作は個人情報を含むため従来どおり owner/運営のみ。
-function isJobStaff(userId: string): boolean {
-  return MODERATOR_UUIDS.includes(userId);
+// ★ 第2142便: 運営スタッフ（表 ops_staff）も入れる。DB側は is_ops_staff() のポリシー（追加SQL_第2142便）。
+async function isJobStaff(userId: string): Promise<boolean> {
+  return canModerate(userId);
 }
 
 // 指定サロンの owner本人 or 運営側スタッフ（isJobStaff）であることを認証クライアント（RLS）で検証する。
@@ -180,6 +182,8 @@ async function assertSalonOwner(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   salonId: number,
+  // ★ 第2142便: 応募者の情報（個人情報）を読む口では、運営スタッフを通さない
+  opts?: { noOpsStaff?: boolean },
 ): Promise<{ ok: true } | Err> {
   const { data: salon, error } = await supabase
     .from('salons')
@@ -188,7 +192,7 @@ async function assertSalonOwner(
     .maybeSingle();
   if (error || !salon) return { ok: false, error: '店舗が見つかりません' };
   const ownerId = (salon.owner_id as string | null) ?? null;
-  if (ownerId !== userId && !isJobStaff(userId)) {
+  if (ownerId !== userId && !(opts?.noOpsStaff ? MODERATOR_UUIDS.includes(userId) : await isJobStaff(userId))) {
     return { ok: false, error: 'この店舗の求人を操作する権限がありません' };
   }
   return { ok: true };
@@ -683,7 +687,7 @@ export type AdminWorkNewsRow = {
 async function requireJobStaff(): Promise<{ ok: true; userId: string } | Err> {
   const auth = await requireUser();
   if (!auth.ok) return auth;
-  if (!isJobStaff(auth.user.id)) return { ok: false, error: '運営専用です' };
+  if (!(await isJobStaff(auth.user.id))) return { ok: false, error: '運営専用です' };
   return { ok: true, userId: auth.user.id };
 }
 
@@ -835,7 +839,7 @@ export async function deleteMyJob(jobId: number): Promise<{ ok: boolean; error?:
 export async function adminListJobs(): Promise<{ ok: true; jobs: AdminJobRow[] } | Err> {
   const auth = await requireUser();
   if (!auth.ok) return auth;
-  if (!isJobStaff(auth.user.id)) return { ok: false, error: '運営専用です' };
+  if (!(await isJobStaff(auth.user.id))) return { ok: false, error: '運営専用です' };
 
   const svc = createServiceClient();
   const { data, error } = await svc
@@ -971,7 +975,7 @@ export async function adminListSalonsForJob(): Promise<
 > {
   const auth = await requireUser();
   if (!auth.ok) return auth;
-  if (!isJobStaff(auth.user.id)) return { ok: false, error: '運営専用です' };
+  if (!(await isJobStaff(auth.user.id))) return { ok: false, error: '運営専用です' };
 
   const svc = createServiceClient();
   const [{ data: salons, error: sErr }, { data: jobs, error: jErr }] = await Promise.all([
@@ -1228,7 +1232,7 @@ export async function getJobApplications(
   if (!Number.isFinite(salonId)) return { ok: false, error: '対象店舗が不正です' };
   const auth = await requireUser();
   if (!auth.ok) return auth;
-  const own = await assertSalonOwner(auth.supabase, auth.user.id, salonId);
+  const own = await assertSalonOwner(auth.supabase, auth.user.id, salonId, { noOpsStaff: true });
   if (!own.ok) return own;
 
   const svc = createServiceClient();
@@ -1261,7 +1265,7 @@ export async function getNewApplicationCount(
   if (!Number.isFinite(salonId)) return { ok: false, error: '対象店舗が不正です' };
   const auth = await requireUser();
   if (!auth.ok) return auth;
-  const own = await assertSalonOwner(auth.supabase, auth.user.id, salonId);
+  const own = await assertSalonOwner(auth.supabase, auth.user.id, salonId, { noOpsStaff: true });
   if (!own.ok) return own;
 
   const svc = createServiceClient();

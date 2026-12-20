@@ -16,7 +16,16 @@ export default function CrmLoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const home = () => (isCrmHost(window.location.hostname) ? '/' : '/mypage/crm');
+  const home = () => {
+    const base = isCrmHost(window.location.hostname) ? '/' : '/mypage/crm';
+    // ★ 第2142便: 運営・スタッフが店を選んで開いたときは、その店へ戻す（CrmShell が覚えた番号。店舗様には無い）
+    try {
+      const v = sessionStorage.getItem('crm_next_salon') ?? '';
+      sessionStorage.removeItem('crm_next_salon');
+      if (/^[1-9][0-9]{0,11}$/.test(v)) return `${base}?salon=${v}`;
+    } catch { /* 読めなければふつうのトップへ */ }
+    return base;
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

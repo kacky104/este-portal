@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
-import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
+import { ADMIN_UUID } from '@/app/lib/admin';
+import { canModerate } from '@/app/lib/opsStaff';
 import { syncSalonRating } from '@/app/lib/reviews';
 import { grantFirstReviewPoints } from '@/app/lib/points/server';
 import { REVIEW_BODY_MIN, reviewBodyLength } from '@/lib/points';
@@ -52,7 +53,7 @@ async function assertModerator(): Promise<string> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error('ログインが必要です');
-  if (!MODERATOR_UUIDS.includes(user.id)) throw new Error('審査権限がありません');
+  if (!(await canModerate(user.id))) throw new Error('審査権限がありません');
   return user.id;
 }
 

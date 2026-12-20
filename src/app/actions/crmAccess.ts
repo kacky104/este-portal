@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
+import { isActiveOpsStaff, staffMayOperate } from '@/app/lib/opsStaff';
 import { CRM_TERMS_VERSION } from '@/app/lib/crm/terms';
 import { isCrmActive } from '@/app/lib/crm/auth';
 import { dbMessage } from '@/app/lib/crm/dbError';
@@ -19,12 +20,19 @@ export async function getCrmAccess(salonIdForAdmin?: number): Promise<CrmAccess>
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'ログインが必要です', needLogin: true };
-  const isAdmin = user.id === ADMIN_UUID;
+  const isRoot = user.id === ADMIN_UUID;
   const svc = createServiceClient();
+  // ★ 第2142便: 運営スタッフ。?salon= が付いているときだけ名簿を見る。★ /staff で理由を選んでいなければ開かせない
+  const wantId = Number.isInteger(salonIdForAdmin) && (salonIdForAdmin as number) > 0 ? (salonIdForAdmin as number) : null;
+  const isStaff = !isRoot && wantId != null && (await isActiveOpsStaff(user.id));
+  if (isStaff && !(await staffMayOperate(user.id, wantId as number, 'crm'))) {
+    return { ok: false, error: '店舗一覧から、入る理由を選んで開いてください（前に開いてから12時間たつと、選び直しになります）。', staff: true };
+  }
+  const isAdmin = isRoot || isStaff;
 
   let q = svc.from('salons').select('id, name, crm_until, owner_id');
-  if (isAdmin && Number.isInteger(salonIdForAdmin) && (salonIdForAdmin as number) > 0) {
-    q = q.eq('id', salonIdForAdmin as number);
+  if (isAdmin && wantId != null) {
+    q = q.eq('id', wantId);
   } else {
     // /mypage と同じ引き方（同じオーナーで2件ヒットしうるので .single() を使わない）
     q = q.eq('owner_id', user.id).order('is_hidden', { ascending: true }).order('id', { ascending: true });
@@ -32,7 +40,8 @@ export async function getCrmAccess(salonIdForAdmin?: number): Promise<CrmAccess>
   const { data, error } = await q.limit(1).maybeSingle();
   if (error || !data) {
     // ★ 運営アカウントで店舗を選んでいない（運営自身の店が無い）ときは、店を選ぶ帯を出す
-    if (isAdmin && !error) return { ok: false, error: '運営アカウントでログインしています。上の「店舗を選んで開く」から、開く店舗を選んでください。', operator: true };
+    if (isRoot && !error) return { ok: false, error: '運営アカウントでログインしています。上の「店舗を選んで開く」から、開く店舗を選んでください。', operator: true };
+    if (!error && (await isActiveOpsStaff(user.id))) return { ok: false, error: '運営スタッフのアカウントです。店舗一覧から、開くお店を選んでください。', staff: true };
     return { ok: false, error: '店舗情報が見つかりません' };
   }
 
@@ -45,7 +54,7 @@ export async function getCrmAccess(salonIdForAdmin?: number): Promise<CrmAccess>
     termsOk = !!ag;
   }
   // ★ 第1325便: グループ・提携店の共有に入っている店にだけ、タブと欄を出す（読めないときは出さない＝中身はサーバーが別に確かめる）
-  const active = isAdmin || isCrmActive(crmUntil);
+  const active = isRoot || isCrmActive(crmUntil);
   // ★ 第1328便: 申込み・承認の途中の店にもタブを出す（groupPending）。返事を待っていることがあれば赤い印（groupTodo）
   const grp = active ? await readCrmGroupAccess(svc, Number(data.id)) : { inGroup: false, groupPending: false, groupTodo: 0 };
   const money = active ? await readMoneyOpts(svc, Number(data.id)) : { moneyEnabled: true, autoReceivedFrom: null };
@@ -56,6 +65,7 @@ export async function getCrmAccess(salonIdForAdmin?: number): Promise<CrmAccess>
     crmUntil,
     active,
     isAdmin,
+    isStaff,
     termsOk,
     inGroup: grp.inGroup,
     groupPending: grp.groupPending,

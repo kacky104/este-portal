@@ -105,3 +105,17 @@ export function CrmOperatorBar({ salonId, salonName }: { salonId: number | null;
     </div>
   );
 }
+
+/** ★ 第2142便: 運営スタッフの帯。店は /staff で理由を選んで開くので、ここには店を選ぶ欄を置かない */
+export function CrmStaffBar({ salonName }: { salonName: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-amber-300 px-3 py-2 text-slate-900 md:px-4">
+      <b className="text-[14px] leading-snug">{salonName ? `運営スタッフとして「${salonName}」を操作中` : '運営スタッフ'}</b>
+      {salonName && <span className="text-[12.5px] leading-snug">保存は、この店舗様の内容として実行されます。</span>}
+      <a href="https://fukues.com/staff" onClick={(e) => {
+        e.preventDefault();
+        void crmLeaveAsk().then((ok) => { if (ok) window.location.assign('https://fukues.com/staff'); });
+      }} className="ml-auto flex h-8 items-center border border-slate-800 bg-white px-3 text-[13px] font-bold">店舗一覧へ</a>
+    </div>
+  );
+}

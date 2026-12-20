@@ -30,12 +30,12 @@ export const HISTORY_LIMIT = 300;
 
 /** 有料CRMを使ってよいか確かめてから service_role を返す */
 // ★ 第1113便: 予約ボードの読み込みに要る店舗の値も一緒に返す（★ getCrmSchedule が salons を読み直さないため）
-export type CrmAuthOk = { ok: true; svc: Svc; userId: string; bookingCoursesRaw: unknown; defaultIntervalMin: number };
+export type CrmAuthOk = { ok: true; svc: Svc; userId: string; isAdmin: boolean; isStaff: boolean; bookingCoursesRaw: unknown; defaultIntervalMin: number };
 export async function assertCrm(salonId: number, opts?: { skipTerms?: boolean }): Promise<CrmAuthOk | { ok: false; error: string }> {
   // ★ 2026-10-09 点検#9: 判定は lib/crm/auth.ts の assertCrmOwner に1本化（規約の同意もサーバーで確かめる）
   const a = await assertCrmOwner(salonId, opts);
   if (!a.ok) return a;
-  return { ok: true, svc: a.svc, userId: a.userId, bookingCoursesRaw: a.salon.booking_courses, defaultIntervalMin: normalizeIntervalMin(a.salon.default_interval_min) };
+  return { ok: true, svc: a.svc, userId: a.userId, isAdmin: a.isAdmin, isStaff: a.isStaff, bookingCoursesRaw: a.salon.booking_courses, defaultIntervalMin: normalizeIntervalMin(a.salon.default_interval_min) };
 }
 
 export function emptyStats(): CrmStats {

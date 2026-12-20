@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
           '/mypage', // オーナー管理
           '/admin', // 運営管理
           '/moderation', // 口コミ審査
+          '/staff', // 運営スタッフ
           '/member', // 会員マイページ
           '/cast', // セラピスト（キャスト）管理
           '/owner', // オーナー認証/ダッシュボード

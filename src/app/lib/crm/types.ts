@@ -84,6 +84,8 @@ export type CrmTherapist = { id: number; name: string; isActive: boolean };
 export type CrmAccess =
   | {
       ok: true; salonId: number; salonName: string; crmUntil: string | null; active: boolean; isAdmin: boolean; termsOk: boolean;
+      /** ★ 第2142便: 運営スタッフが開いている（isAdmin も true） */
+      isStaff: boolean;
       /** グループ・提携店の共有に入っているか（第1325便）。★ 入っている店にだけ「グループ共有」のタブと欄を出す */
       inGroup: boolean;
       /** 画面での申込みの途中（第1328便）。★ 申込書を出してよい店にだけ true（タブを出す。共有はまだ使えない） */
@@ -98,7 +100,7 @@ export type CrmAccess =
       ctiOn: boolean;
     }
   /** ★ operator: 運営アカウントで、まだ店舗を選んでいない（上の「店舗を選んで開く」を出す） */
-  | { ok: false; error: string; needLogin?: boolean; operator?: boolean };
+  | { ok: false; error: string; needLogin?: boolean; operator?: boolean; /** ★ 第2142便: 運営スタッフ。/staff へのリンクを出す */ staff?: boolean };
 
 // ── 本日スケジュール（CRM版・2026-09-19）────────────────
 /** 予約に重ねるお客様の情報（台帳にひも付いている予約だけ） */
