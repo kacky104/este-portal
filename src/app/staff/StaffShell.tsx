@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type ReactNode } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 import { clearStaffSalon } from '@/app/mypage/MypageStaffBar';
-import { STAFF_NAV, type StaffSection } from './staffNav';
+import { STAFF_NAV, staffHref, type StaffSection } from './staffNav';
 
 function Badge({ n }: { n: number }) {
   return <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center bg-pink-500 px-1 text-[10px] font-black leading-none text-white">{n}</span>;
@@ -27,7 +27,7 @@ export function StaffShell({ section, pendingReviews, children }: { section: Sta
     setDrawerOpen(false);
     if (id === section) return;
     setNext(id);
-    startMove(() => router.push(id === 'salons' ? '/staff' : `/staff?s=${id}`));
+    startMove(() => router.push(staffHref(id)));
     window.scrollTo({ top: 0 });
   };
   const signOut = async () => {
@@ -53,7 +53,6 @@ export function StaffShell({ section, pendingReviews, children }: { section: Sta
           })}
         </div>
       ))}
-      <Link href="/staff/billing" className="flex items-center gap-2 border-l-4 border-l-transparent px-4 py-3 text-[16px] text-[#212121] transition-colors hover:bg-pink-50/40 hover:text-pink-600">請求書</Link>
     </nav>
   );
 

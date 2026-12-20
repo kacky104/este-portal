@@ -1,9 +1,9 @@
 // /staff のサイドバーの並び（第2149便）。★ id は URL の ?s=。項目を足すときは page.tsx の中身も足す。
 // ★ 第2155便（カッキーさん）: 書類置き場・画像フォルダはスタッフには出さない。
-export type StaffSection = 'salons' | 'reviews' | 'jobs';
+export type StaffSection = 'salons' | 'reviews' | 'jobs' | 'billing';
 
 export const STAFF_NAV: { label: string; items: { id: StaffSection; label: string }[] }[] = [
-  { label: '店舗管理', items: [{ id: 'salons', label: '掲載店舗一覧' }, { id: 'reviews', label: '口コミ管理' }, { id: 'jobs', label: '求人管理（フクエスワーク）' }] },
+  { label: '店舗管理', items: [{ id: 'salons', label: '掲載店舗一覧' }, { id: 'reviews', label: '口コミ管理' }, { id: 'jobs', label: '求人管理（フクエスワーク）' }, { id: 'billing', label: '請求書' }] },
 ];
 
 export const STAFF_TITLE: Record<StaffSection, string> = Object.fromEntries(
@@ -11,6 +11,9 @@ export const STAFF_TITLE: Record<StaffSection, string> = Object.fromEntries(
 ) as Record<StaffSection, string>;
 
 // ★ 第2157便: 口コミは1つの項目にまとめ、中のタブで切り替える（?s= はタブの名前）
+// ★ 第2160便: 請求書だけ別ページ（/staff/billing）
+export const staffHref = (id: StaffSection) => (id === 'salons' ? '/staff' : id === 'billing' ? '/staff/billing' : `/staff?s=${id}`);
+
 export type ReviewTab = 'reviews' | 'approved' | 'hidden';
 export function toReviewTab(v: unknown): ReviewTab {
   return v === 'approved' || v === 'hidden' ? v : 'reviews';
@@ -18,5 +21,5 @@ export function toReviewTab(v: unknown): ReviewTab {
 
 export function toStaffSection(v: unknown): StaffSection {
   if (v === 'approved' || v === 'hidden') return 'reviews';
-  return typeof v === 'string' && Object.hasOwn(STAFF_TITLE, v) ? (v as StaffSection) : 'salons';
+  return typeof v === 'string' && v !== 'billing' && Object.hasOwn(STAFF_TITLE, v) ? (v as StaffSection) : 'salons';
 }

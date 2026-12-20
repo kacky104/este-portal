@@ -72,11 +72,14 @@ export function BillingAdmin({
   canEditSettings = true,
   backHref = '/admin',
   backLabel = '← 管理者ページ',   // ★ 第2125便: /admin の別ページの戻るリンクをそろえた
+  embedded = false,
 }: {
   initialMonth: string;
   canEditSettings?: boolean;
   backHref?: string;
   backLabel?: string;
+  /** ★ 第2160便: /staff の外枠（左のサイドバー）の中に置くとき。見出しの帯を出さず、①〜の切り替えを上に並べる */
+  embedded?: boolean;
 }) {
   const [month, setMonth] = useState(initialMonth);
   const [data, setData] = useState<BillingAdminData | null>(null);
@@ -242,22 +245,24 @@ export function BillingAdmin({
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div className={embedded ? 'text-slate-800' : 'min-h-screen bg-slate-50 text-slate-800'}>
+      {!embedded && <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <h1 className="text-lg font-black">請求書</h1>
           <span className="text-sm text-slate-500 hidden sm:inline">フクエス 店舗様へのご請求</span>
           <Link href={backHref} className="ml-auto text-sm text-slate-500 hover:text-pink-600">{backLabel}</Link>
         </div>
-      </header>
+      </header>}
 
-      <div className="max-w-6xl mx-auto px-4 py-5 md:flex md:gap-5 md:items-start">
+      <div className={embedded ? '' : 'max-w-6xl mx-auto px-4 py-5 md:flex md:gap-5 md:items-start'}>
         {/* ── 左のサイドバー（スマホでは上に横並び） ── */}
-        <nav className="md:w-60 md:shrink-0 md:sticky md:top-[61px] mb-4 md:mb-0">
-          <div className="bg-white border border-slate-200 flex md:flex-col overflow-x-auto md:overflow-visible">
+        <nav aria-label="請求書の切り替え" className={embedded ? 'mb-4' : 'md:w-60 md:shrink-0 md:sticky md:top-[61px] mb-4 md:mb-0'}>
+          <div className={embedded ? 'grid grid-cols-2 gap-px border border-slate-200 bg-slate-200 sm:flex' : 'bg-white border border-slate-200 flex md:flex-col overflow-x-auto md:overflow-visible'}>
             {nav.map((n) => (
               <button key={n.key} type="button" onClick={() => changePage(n.key)} aria-current={page === n.key ? 'page' : undefined}
-                className={`shrink-0 text-left px-4 py-3 md:border-b border-slate-100 border-r md:border-r-0 last:border-r-0 md:last:border-b-0 transition flex items-center gap-3 ${
+                className={embedded
+                  ? `last:odd:col-span-2 flex min-w-0 items-center gap-2 border-b-2 px-3 py-2.5 text-left transition sm:flex-1 ${page === n.key ? 'border-b-pink-500 bg-pink-50' : 'border-b-white bg-white hover:bg-slate-50'}`
+                  : `shrink-0 text-left px-4 py-3 md:border-b border-slate-100 border-r md:border-r-0 last:border-r-0 md:last:border-b-0 transition flex items-center gap-3 ${
                   page === n.key ? 'bg-pink-50 border-l-4 border-l-pink-600 md:pl-3' : 'hover:bg-slate-50 md:border-l-4 md:border-l-transparent md:pl-3'
                 }`}>
                 <span className="min-w-0">
@@ -288,7 +293,8 @@ export function BillingAdmin({
           {showMonth && (
             <div className="bg-white border border-slate-200 px-4 py-3 flex flex-wrap items-center gap-3">
               <button type="button" className={btnGray} onClick={() => changeMonth(addMonths(month, -1))}>← 前の月</button>
-              <div className="flex-1 min-w-[240px] text-center">
+              {/* ★ 第2160便: スマホでは月の名前を上、前の月・次の月をその下の左右に */}
+              <div className="order-first basis-full text-center sm:order-none sm:min-w-[240px] sm:flex-1 sm:basis-0">
                 <p className="text-xl font-black">{monthLabel(month)}の請求書</p>
                 <p className="text-sm text-slate-600">
                   <b>{md(issueDay)}に発行</b>・お支払い期限 <b>{dueDay ? md(dueDay) : '—'}</b>
@@ -297,7 +303,7 @@ export function BillingAdmin({
                     : <button type="button" className="ml-2 text-xs font-bold text-pink-600 underline" onClick={() => changeMonth(thisMonth)}>今日発行する分（{monthLabel(thisMonth)}）に戻る</button>}
                 </p>
               </div>
-              <button type="button" className={btnGray} onClick={() => changeMonth(addMonths(month, 1))}>次の月 →</button>
+              <button type="button" className={`${btnGray} ml-auto sm:ml-0`} onClick={() => changeMonth(addMonths(month, 1))}>次の月 →</button>
             </div>
           )}
 
