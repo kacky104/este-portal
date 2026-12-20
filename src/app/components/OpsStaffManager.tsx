@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminAddOpsStaff, adminListOpsStaff, adminResetStaffPin, adminSetOpsStaffActive, adminSetOpsStaffHidden, type OpsStaffLogRow, type OpsStaffRow } from '@/app/actions/opsStaff';
 import { AdminHelp } from '@/app/components/AdminHelp';
+import { STAFF_PIN_HOURS } from '@/lib/staffPin';
 import { OPS_STAFF_ITEMS, type OpsStaffItem } from '@/lib/opsStaffItems';
 
 const INPUT = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
@@ -95,7 +96,7 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
           '公開中の口コミは「非公開にする」までです（戻せます）。完全な削除は運営本人だけが、口コミの「非公開」のタブからできます。',
           'セラピストの削除・連携サイトの ID・パスワードの登録削除も、スタッフにはできません（変更はできます）。',
           'コネックエフへの切り替えは、「お店から頼まれた」で入ったときだけできます。押すと、下の記録に残ります。元に戻せるのは運営本人だけです。',
-          'スタッフは、初めて /staff を開いたときに自分で4つの数字を決めます（1人ずつ別・12時間で入れ直し・5回まちがえると15分入れません）。忘れたときは「数字をリセット」を押してください。決めた数字は、ここにも出ません。',
+          `スタッフは、初めて /staff を開いたときに自分で4つの数字を決めます（1人ずつ別・${STAFF_PIN_HOURS}時間で入れ直し・5回まちがえると15分入れません）。忘れたときは「数字をリセット」を押してください。決めた数字は、ここにも出ません。`,
           '名前の下のチェックで、その人に出す項目を選べます。外した項目は、次の操作からすぐ使えなくなります。求人を外すと、マイページのフクエスワークも使えません。',
           '「止める」を押すと、次の操作からすぐ使えなくなります。',
         ]}

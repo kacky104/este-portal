@@ -10,6 +10,7 @@ import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { forgetStaffPinHere } from '@/app/actions/staffPin';
 import { createClient } from '@/app/lib/supabase/client';
 import { clearStaffSalon } from '@/app/mypage/MypageStaffBar';
+import { StaffPinGate } from './StaffPinGate';
 import { STAFF_NAV, staffHref, type StaffSection } from './staffNav';
 
 function Badge({ n }: { n: number }) {
@@ -21,14 +22,16 @@ export function StaffShell({ section, sections, pinUntil, pendingReviews, childr
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [moving, startMove] = useTransition();
   const [next, setNext] = useState<StaffSection | null>(null);
-  // ★ 第2163便: 12時間たったら、数字を入れる画面に戻す（開いたままのとき・画面に戻ったとき）
+  // ★ 第2163便・第2164便: 時間がたったら、数字を入れる画面を上にかぶせる（開いたままのとき・画面に戻ったとき）。
+  //   下の画面は消さないので、入力の途中でも、数字を入れれば続きから使える。入れ直すと pinUntil が変わって外れる
+  const [expiredPin, setExpiredPin] = useState<string | null>(null);
   useEffect(() => {
     if (!pinUntil) return;
-    const check = () => { if (document.visibilityState === 'visible' && Date.now() >= Date.parse(pinUntil)) router.refresh(); };
+    const check = () => { if (document.visibilityState === 'visible' && Date.now() >= Date.parse(pinUntil)) setExpiredPin(pinUntil); };
     const t = setInterval(check, 60 * 1000);
     document.addEventListener('visibilitychange', check);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', check); };
-  }, [pinUntil, router]);
+  }, [pinUntil]);
   // ★ 押した項目をすぐ選んだ色にする（中身が届くまで待たせない）
   const selected = moving && next ? next : section;
 
@@ -68,6 +71,7 @@ export function StaffShell({ section, sections, pinUntil, pendingReviews, childr
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {pinUntil !== null && expiredPin === pinUntil && <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-50"><StaffPinGate mode="enter" /></div>}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
         <div className="flex h-[56px] items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-2 lg:gap-3">
