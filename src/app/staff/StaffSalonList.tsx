@@ -49,15 +49,15 @@ export function StaffSalonList({ salons }: { salons: StaffSalon[] }) {
                 {s.hidden && <span className={`${badge} border-slate-300 bg-slate-100 text-slate-600`}>非表示</span>}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid w-full grid-cols-4 gap-1.5 text-center sm:flex sm:w-auto sm:gap-2">
               <a href={`/salon/${s.id}`} target="_blank" rel="noopener noreferrer"
-                className={`rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] font-bold text-slate-600 hover:bg-slate-50 ${s.hidden ? 'invisible' : ''}`}>掲載ページ</a>
+                className={`rounded-lg border border-slate-300 bg-white py-2 text-[11.5px] sm:px-3 sm:text-[13px] font-bold text-slate-600 hover:bg-slate-50 ${s.hidden ? 'invisible' : ''}`}>掲載ページ</a>
               <button type="button" onClick={() => start(s, 'mypage')}
-                className="rounded-lg bg-pink-500 px-3 py-2 text-[13px] font-bold text-white hover:opacity-90">マイページ</button>
+                className="rounded-lg bg-pink-500 py-2 text-[11.5px] sm:px-3 sm:text-[13px] font-bold text-white hover:opacity-90">マイページ</button>
               <button type="button" onClick={() => start(s, 'crm')} disabled={!s.crm}
-                className="rounded-lg bg-[#1e2a5a] px-4 py-2 text-[13px] font-bold text-white hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400">CRM</button>
+                className="rounded-lg bg-[#1e2a5a] py-2 text-[11.5px] sm:px-4 sm:text-[13px] font-bold text-white hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400">CRM</button>
               <button type="button" onClick={() => start(s, 'conecf')} disabled={!s.crm}
-                className="rounded-lg bg-indigo-600 px-3 py-2 text-[13px] font-bold text-white hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400">コネックエフ</button>
+                className="rounded-lg bg-indigo-600 py-2 text-[11.5px] sm:px-3 sm:text-[13px] font-bold text-white hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400">コネックエフ</button>
             </div>
           </li>
         ))}

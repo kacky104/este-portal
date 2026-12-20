@@ -62,15 +62,15 @@ export function StaffShell({ section, pendingReviews, children }: { section: Sta
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
         <div className="flex h-[56px] items-center justify-between px-4 lg:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 lg:gap-3">
             <button type="button" onClick={() => setDrawerOpen(true)} aria-label="メニューを開く" className="relative -ml-1 p-1.5 text-pink-500 lg:hidden">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" /></svg>
               {pendingReviews > 0 && <span className="absolute -right-0.5 -top-0.5 inline-flex h-[16px] min-w-[16px] items-center justify-center bg-pink-500 px-1 text-[9px] font-black leading-none text-white">{pendingReviews}</span>}
             </button>
             <Image src="/logo.png" alt="フクエス" width={28} height={28} priority className="h-7 w-7 flex-shrink-0" />
-            <h1 className="text-base font-black tracking-wide text-slate-800">運営スタッフページ</h1>
+            <h1 className="whitespace-nowrap text-[15px] font-black lg:text-base lg:tracking-wide text-slate-800">運営スタッフ<span className="hidden sm:inline">ページ</span></h1>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 whitespace-nowrap lg:gap-4">
             <Link href="/" target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-slate-400 transition-colors hover:text-pink-600">サイトを見る</Link>
             <button type="button" onClick={() => void signOut()} className="text-xs font-medium text-slate-400 transition-colors hover:text-rose-400">ログアウト</button>
           </div>
