@@ -8,7 +8,7 @@ import { ModerationTabs } from './ModerationTabs';
 import { ModerationDocuments } from './ModerationDocuments';
 import { ModerationJobs } from './ModerationJobs';
 import { createClient } from '@/app/lib/supabase/server';
-import { ADMIN_UUID } from '@/app/lib/admin';
+import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
 import { SiteNoticeBanner } from '@/app/components/SiteNoticeBanner';
 
 // 口コミ審査画面（管理者専用）。layout.tsx のサーバーガードと合わせた二層防御。
@@ -39,7 +39,8 @@ export default async function ModerationPage() {
             書類は /admin と同じ書類置き場（RLS: 管理者＋審査スタッフ） */}
         <ModerationTabs
           jobs={<ModerationJobs />}
-          documents={<ModerationDocuments />}
+          // ★ 第2155便: 運営スタッフ（名簿の人）には書類・画像を出さない（/staff と同じ）
+          documents={user && MODERATOR_UUIDS.includes(user.id) ? <ModerationDocuments /> : null}
           reviewsPending={
             <>
               <div className="flex items-center gap-2.5 mb-1">

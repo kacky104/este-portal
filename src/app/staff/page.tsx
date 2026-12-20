@@ -75,7 +75,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       <h2 className="mb-4 text-lg font-black text-slate-800">{STAFF_TITLE[section]}</h2>
       {section === 'salons' ? <SalonSection />
         : section === 'reviews' || section === 'approved' || section === 'hidden' ? <ReviewSection key={section} kind={section} isAdmin={user.id === ADMIN_UUID} />
-          : <StaffTools key={section} kind={section} />}
+          : <StaffTools />}
     </StaffShell>
   );
 }

@@ -1,10 +1,11 @@
 // /staff のサイドバーの並び（第2149便）。★ id は URL の ?s=。項目を足すときは page.tsx の中身も足す。
-export type StaffSection = 'salons' | 'reviews' | 'approved' | 'hidden' | 'jobs' | 'docs' | 'images';
+// ★ 第2155便（カッキーさん）: 書類置き場・画像フォルダはスタッフには出さない。
+export type StaffSection = 'salons' | 'reviews' | 'approved' | 'hidden' | 'jobs';
 
 export const STAFF_NAV: { label: string; items: { id: StaffSection; label: string }[] }[] = [
   { label: '店舗管理', items: [{ id: 'salons', label: '掲載店舗一覧' }] },
   { label: '口コミ', items: [{ id: 'reviews', label: '口コミ審査' }, { id: 'approved', label: '承認済みの口コミ' }, { id: 'hidden', label: '非公開の口コミ' }] },
-  { label: '求人・書類', items: [{ id: 'jobs', label: '求人管理（フクエスワーク）' }, { id: 'docs', label: '書類置き場（PDF・Word）' }, { id: 'images', label: '画像フォルダ' }] },
+  { label: '求人', items: [{ id: 'jobs', label: '求人管理（フクエスワーク）' }] },
 ];
 
 export const STAFF_TITLE: Record<StaffSection, string> = Object.fromEntries(

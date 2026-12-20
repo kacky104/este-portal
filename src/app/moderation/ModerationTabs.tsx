@@ -39,7 +39,7 @@ export function ModerationTabs({
           ['reviews', '口コミ審査'],
           ['jobs', '求人'],
           ['docs', '書類'],
-        ] as const).map(([key, label]) => (
+        ] as const).filter(([key]) => key !== 'docs' || documents != null).map(([key, label]) => (
           <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className={pill(tab === key, true)}>
             {label}
           </button>

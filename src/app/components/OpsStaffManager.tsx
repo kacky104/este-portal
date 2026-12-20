@@ -48,7 +48,7 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
   return (
     <div className="space-y-4">
       <AdminHelp
-        lead="運営の手伝いをする人の名簿です。スタッフは fukues.com/staff から、お店のマイページ、契約店の CRM・コネックエフ、審査画面（口コミ・求人・書類・請求書）に入れます。"
+        lead="運営の手伝いをする人の名簿です。スタッフは fukues.com/staff から、お店のマイページ、契約店の CRM・コネックエフ、審査画面（口コミ・求人・請求書）に入れます。"
         items={[
           '先に、ご本人に自分のメールアドレスでフクエスの会員登録をしてもらい、そのアドレスをここで追加します。',
           'お店に入るときは「お店から頼まれた」「不具合を調べる」のどちらかを選び、下の記録に残ります（12時間ごとに選び直し）。',
