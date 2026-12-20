@@ -34,11 +34,11 @@ export const STAFF_ENTRY_OVER = '入ってから12時間たったか、使えな
  * ★ 第2147便: 画面を開いたときの入口の判定（求人・写メ日記の連携ページ）。番号が無いとき＝店舗様は、サーバーに聞かない。
  *   none … 店舗様として続ける／id … この店を操作中／over … 入り直してもらう
  */
-export async function resolveStaffSalon(): Promise<{ kind: 'none' } | { kind: 'id'; id: number } | { kind: 'over' }> {
+export async function resolveStaffSalon(): Promise<{ kind: 'none' } | { kind: 'id'; id: number; jobs: boolean } | { kind: 'over' }> {
   const want = readStaffSalon();
   if (want === null) return { kind: 'none' };
   const r = await checkMypageStaffEntry(want);
-  if (r.ok) { keepStaffSalon(want); return { kind: 'id', id: want }; }
+  if (r.ok) { keepStaffSalon(want); return { kind: 'id', id: want, jobs: r.jobs }; }
   clearStaffSalon();
   return r.staff ? { kind: 'over' } : { kind: 'none' };
 }

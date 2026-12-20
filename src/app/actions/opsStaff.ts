@@ -5,13 +5,14 @@
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
-import { isActiveOpsStaff, staffEntryExpiresAt, staffMayOperate } from '@/app/lib/opsStaff';
+import { isActiveOpsStaff, readOpsStaffHidden, staffEntryExpiresAt, staffMayOperate } from '@/app/lib/opsStaff';
+import { cleanOpsStaffItems, type OpsStaffItem } from '@/lib/opsStaffItems';
 import { isCrmActive } from '@/app/lib/crm/auth';
 import { CRM_ORIGIN } from '@/lib/crmHost';
 import { CONECF_ORIGIN } from '@/lib/conecfHost';
 
 type Err = { ok: false; error: string };
-export type OpsStaffRow = { userId: string; name: string; email: string; isActive: boolean; createdAt: string; stoppedAt: string | null };
+export type OpsStaffRow = { userId: string; name: string; email: string; isActive: boolean; createdAt: string; stoppedAt: string | null; hidden: OpsStaffItem[] };
 export type OpsStaffLogRow = { id: number; staffName: string; salonName: string; service: string; reason: string; memo: string; createdAt: string };
 
 async function currentUserId(): Promise<string | null> {
@@ -31,7 +32,7 @@ export async function adminListOpsStaff(): Promise<{ ok: true; staff: OpsStaffRo
   if (!a.ok) return a;
   const svc = createServiceClient();
   const [st, lg] = await Promise.all([
-    svc.from('ops_staff').select('user_id, name, is_active, created_at, stopped_at').order('created_at'),
+    svc.from('ops_staff').select('user_id, name, is_active, created_at, stopped_at, hidden_items').order('created_at'),
     svc.from('ops_staff_logs').select('id, staff_name, salon_id, service, reason, memo, created_at').order('id', { ascending: false }).limit(100),
   ]);
   if (st.error) return { ok: false, error: `読み込めませんでした: ${st.error.message}` };
@@ -41,6 +42,7 @@ export async function adminListOpsStaff(): Promise<{ ok: true; staff: OpsStaffRo
     return {
       userId: String(r.user_id), name: String(r.name), email: data?.user?.email ?? '（不明）',
       isActive: r.is_active === true, createdAt: String(r.created_at), stoppedAt: (r.stopped_at as string | null) ?? null,
+      hidden: cleanOpsStaffItems(r.hidden_items),
     };
   }));
   const ids = [...new Set((lg.data ?? []).map((r) => Number(r.salon_id)))];
@@ -60,7 +62,7 @@ export async function adminListOpsStaff(): Promise<{ ok: true; staff: OpsStaffRo
 }
 
 /** メールアドレスで会員を探して、スタッフにする。★ 先に本人がフクエスに会員登録しておく */
-export async function adminAddOpsStaff(input: { email: string; name: string }): Promise<{ ok: true } | Err> {
+export async function adminAddOpsStaff(input: { email: string; name: string; hidden: OpsStaffItem[] }): Promise<{ ok: true } | Err> {
   const a = await requireAdmin();
   if (!a.ok) return a;
   const email = String(input.email ?? '').trim().toLowerCase();
@@ -85,7 +87,7 @@ export async function adminAddOpsStaff(input: { email: string; name: string }): 
   const { data: own, error: oErr } = await svc.from('salons').select('id').eq('owner_id', found.id).limit(1);
   if (oErr) return { ok: false, error: `確かめられませんでした: ${oErr.message}` };
   if ((own ?? []).length > 0) return { ok: false, error: 'このアカウントは店舗様のアカウントです。スタッフ用に別のメールアドレスで会員登録してもらってください' };
-  const { error } = await svc.from('ops_staff').insert({ user_id: found.id, name });
+  const { error } = await svc.from('ops_staff').insert({ user_id: found.id, name, hidden_items: cleanOpsStaffItems(input.hidden) });
   if (error) return { ok: false, error: error.code === '23505' ? 'すでに名簿にいます' : `追加できませんでした: ${error.message}` };
   return { ok: true };
 }
@@ -102,15 +104,29 @@ export async function adminSetOpsStaffActive(input: { userId: string; active: bo
   return { ok: true };
 }
 
+/** ★ 第2162便: この人に出さない項目を決める（空＝全部出す）。次の操作からすぐ効く */
+export async function adminSetOpsStaffHidden(input: { userId: string; hidden: OpsStaffItem[] }): Promise<{ ok: true } | Err> {
+  const a = await requireAdmin();
+  if (!a.ok) return a;
+  const { data, error } = await createServiceClient().from('ops_staff')
+    .update({ hidden_items: cleanOpsStaffItems(input.hidden) })
+    .eq('user_id', String(input.userId)).select('user_id');
+  if (error) return { ok: false, error: `変更できませんでした: ${error.message}` };
+  if ((data ?? []).length === 0) return { ok: false, error: '名簿に見つかりません' };
+  return { ok: true };
+}
+
 /** /staff の「CRM」「コネックエフ」「マイページ」→ 理由を記録して、開く先を返す。★ 記録できなかったら開かせない */
 export async function enterSalonAsStaff(input: { salonId: number; service: 'crm' | 'conecf' | 'mypage'; reason: 'request' | 'trouble'; memo?: string }): Promise<{ ok: true; url: string } | Err> {
   const userId = await currentUserId();
   if (!userId) return { ok: false, error: 'ログインが必要です' };
   const root = userId === ADMIN_UUID;
-  if (!root && !(await isActiveOpsStaff(userId))) return { ok: false, error: '運営スタッフ専用です' };
+  const hidden = root ? [] : await readOpsStaffHidden(userId);
+  if (hidden === null) return { ok: false, error: '運営スタッフ専用です' };
   const salonId = Number(input.salonId);
   if (!Number.isInteger(salonId) || salonId <= 0) return { ok: false, error: '店舗が不正です' };
   if (input.service !== 'crm' && input.service !== 'conecf' && input.service !== 'mypage') return { ok: false, error: '開く画面が不正です' };
+  if (hidden.includes(input.service)) return { ok: false, error: 'この画面は使えない設定になっています' };
   if (input.reason !== 'request' && input.reason !== 'trouble') return { ok: false, error: '入る理由を選んでください' };
   const svc = createServiceClient();
   const { data: salon, error: sErr } = await svc.from('salons').select('id, crm_until').eq('id', salonId).maybeSingle();
@@ -133,13 +149,13 @@ export async function enterSalonAsStaff(input: { salonId: number; service: 'crm'
 
 /**
  * ★ 第2145便: マイページを「運営スタッフとして」開いてよいか。画面が開いたときと、開いているあいだ時々聞く。
- *   ok … 入っていられる時刻つき／staff=true … 名簿にいるが、この店には入っていない（12時間すぎ・別の店）／staff=false … スタッフではない（店舗様など）
+ *   ok … 入っていられる時刻つき（jobs … 求人も使ってよいか・第2162便）／staff=true … 名簿にいるが、この店には入っていない（12時間すぎ・別の店）／staff=false … スタッフではない（店舗様など）
  */
-export async function checkMypageStaffEntry(salonId: number | null): Promise<{ ok: true; expiresAt: string } | { ok: false; staff: boolean }> {
+export async function checkMypageStaffEntry(salonId: number | null): Promise<{ ok: true; expiresAt: string; jobs: boolean } | { ok: false; staff: boolean }> {
   const userId = await currentUserId();
   if (!userId) return { ok: false, staff: false };
   const until = salonId == null ? null : await staffEntryExpiresAt(userId, Number(salonId), 'mypage');
-  if (until) return { ok: true, expiresAt: until };
+  if (until) return { ok: true, expiresAt: until, jobs: !((await readOpsStaffHidden(userId)) ?? ['jobs']).includes('jobs') };
   return { ok: false, staff: await isActiveOpsStaff(userId) };
 }
 

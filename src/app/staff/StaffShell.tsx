@@ -15,7 +15,7 @@ function Badge({ n }: { n: number }) {
   return <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center bg-pink-500 px-1 text-[10px] font-black leading-none text-white">{n}</span>;
 }
 
-export function StaffShell({ section, pendingReviews, children }: { section: StaffSection; pendingReviews: number; children: ReactNode }) {
+export function StaffShell({ section, sections, pendingReviews, children }: { section: StaffSection | null; sections: StaffSection[]; pendingReviews: number; children: ReactNode }) {
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [moving, startMove] = useTransition();
@@ -41,7 +41,7 @@ export function StaffShell({ section, pendingReviews, children }: { section: Sta
       {STAFF_NAV.map((g) => (
         <div key={g.label}>
           <p className="mt-2 bg-pink-500 px-4 py-2 text-[16px] font-bold tracking-wider text-white first:mt-0">{g.label}</p>
-          {g.items.map((it) => {
+          {g.items.filter((it) => sections.includes(it.id)).map((it) => {
             const on = it.id === selected;
             return (
               <button key={it.id} type="button" onClick={() => go(it.id)} aria-current={on ? 'page' : undefined}

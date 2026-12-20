@@ -1,13 +1,32 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adminAddOpsStaff, adminListOpsStaff, adminSetOpsStaffActive, type OpsStaffLogRow, type OpsStaffRow } from '@/app/actions/opsStaff';
+import { adminAddOpsStaff, adminListOpsStaff, adminSetOpsStaffActive, adminSetOpsStaffHidden, type OpsStaffLogRow, type OpsStaffRow } from '@/app/actions/opsStaff';
 import { AdminHelp } from '@/app/components/AdminHelp';
+import { OPS_STAFF_ITEMS, type OpsStaffItem } from '@/lib/opsStaffItems';
 
 const INPUT = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
 const REASON: Record<string, string> = { request: 'お店から頼まれた', trouble: '不具合を調べる' };
 const SERVICE: Record<string, string> = { crm: 'CRM', conecf: 'コネックエフ', mypage: 'マイページ' };
 const dt = (iso: string) => new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
+// ★ 第2162便: 人ごとに出す項目のチェック（付いている＝出す）
+function ItemChecks({ hidden, disabled, onChange }: { hidden: OpsStaffItem[]; disabled: boolean; onChange: (h: OpsStaffItem[]) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {OPS_STAFF_ITEMS.map((it) => {
+        const on = !hidden.includes(it.id);
+        return (
+          <label key={it.id} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold ${on ? 'border-pink-300 bg-pink-50 text-pink-700' : 'border-gray-200 bg-white text-gray-400'} ${disabled ? 'opacity-50' : ''}`}>
+            <input type="checkbox" checked={on} disabled={disabled} className="h-4 w-4 accent-pink-500"
+              onChange={() => onChange(on ? [...hidden, it.id] : hidden.filter((x) => x !== it.id))} />
+            {it.label}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
 
 // /admin「運営スタッフ」（第2142便・2026-12-20・カッキーさん）。足す・止める・入った記録を見る。
 export default function OpsStaffManager({ onToast }: { onToast: (m: string) => void }) {
@@ -15,6 +34,7 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
   const [logs, setLogs] = useState<OpsStaffLogRow[]>([]);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [newHidden, setNewHidden] = useState<OpsStaffItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,12 +48,21 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
 
   const add = async () => {
     setBusy(true);
-    const r = await adminAddOpsStaff({ email, name });
+    const r = await adminAddOpsStaff({ email, name, hidden: newHidden });
     setBusy(false);
     if (!r.ok) { setError(r.error); return; }
-    setEmail(''); setName('');
+    setEmail(''); setName(''); setNewHidden([]);
     onToast('運営スタッフを追加しました');
     await load();
+  };
+  const setHidden = async (s: OpsStaffRow, hidden: OpsStaffItem[]) => {
+    setBusy(true);
+    const r = await adminSetOpsStaffHidden({ userId: s.userId, hidden });
+    setBusy(false);
+    if (!r.ok) { setError(r.error); return; }
+    setError('');
+    setStaff((list) => (list ?? []).map((x) => (x.userId === s.userId ? { ...x, hidden } : x)));
+    onToast(`${s.name} さんに出す項目を変えました`);
   };
   const toggle = async (s: OpsStaffRow) => {
     if (s.isActive && !window.confirm(`${s.name} さんを止めます。次の操作から、お店の画面にも審査画面にも入れなくなります。`)) return;
@@ -57,6 +86,7 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
           '公開中の口コミは「非公開にする」までです（戻せます）。完全な削除は運営本人だけが、口コミの「非公開」のタブからできます。',
           'セラピストの削除・連携サイトの ID・パスワードの登録削除も、スタッフにはできません（変更はできます）。',
           'コネックエフへの切り替えは、「お店から頼まれた」で入ったときだけできます。押すと、下の記録に残ります。元に戻せるのは運営本人だけです。',
+          '名前の下のチェックで、その人に出す項目を選べます。外した項目は、次の操作からすぐ使えなくなります。求人を外すと、マイページのフクエスワークも使えません。',
           '「止める」を押すと、次の操作からすぐ使えなくなります。',
         ]}
       />
@@ -67,6 +97,8 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={INPUT} /></label>
         <label className="min-w-[220px] flex-[2]"><span className="mb-1 block text-[11px] font-bold text-gray-500">会員登録したメールアドレス</span>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={INPUT} /></label>
+        <div className="basis-full"><span className="mb-1 block text-[11px] font-bold text-gray-500">出す項目</span>
+          <ItemChecks hidden={newHidden} disabled={busy} onChange={setNewHidden} /></div>
         <button type="button" onClick={() => void add()} disabled={busy || !email.trim() || !name.trim()} className="rounded-lg bg-pink-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">追加する</button>
       </div>
 
@@ -81,6 +113,7 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
               <span className={`text-xs font-bold ${s.isActive ? 'text-emerald-700' : 'text-gray-400'}`}>{s.isActive ? '使えます' : `止めています${s.stoppedAt ? `（${dt(s.stoppedAt)}）` : ''}`}</span>
               <button type="button" onClick={() => void toggle(s)} disabled={busy}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${s.isActive ? 'border-rose-200 text-rose-600' : 'border-emerald-200 text-emerald-700'}`}>{s.isActive ? '止める' : '再開する'}</button>
+              <div className="basis-full"><ItemChecks hidden={s.hidden} disabled={busy} onChange={(h) => void setHidden(s, h)} /></div>
             </li>
           ))}
         </ul>

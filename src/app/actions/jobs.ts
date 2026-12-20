@@ -174,7 +174,7 @@ async function requireUser() {
 // 応募者情報（job_applications）の操作は個人情報を含むため従来どおり owner/運営のみ。
 // ★ 第2142便: 運営スタッフ（表 ops_staff）も入れる。DB側は is_ops_staff() のポリシー（追加SQL_第2142便）。
 async function isJobStaff(userId: string): Promise<boolean> {
-  return canModerate(userId);
+  return canModerate(userId, 'jobs');
 }
 
 // 指定サロンの owner本人 or 運営側スタッフ（isJobStaff）であることを認証クライアント（RLS）で検証する。

@@ -1,5 +1,7 @@
 // /staff のサイドバーの並び（第2149便）。★ id は URL の ?s=。項目を足すときは page.tsx の中身も足す。
 // ★ 第2155便（カッキーさん）: 書類置き場・画像フォルダはスタッフには出さない。
+import type { OpsStaffItem } from '@/lib/opsStaffItems';
+
 export type StaffSection = 'salons' | 'reviews' | 'jobs' | 'billing';
 
 export const STAFF_NAV: { label: string; items: { id: StaffSection; label: string }[] }[] = [
@@ -17,6 +19,15 @@ export const staffHref = (id: StaffSection) => (id === 'salons' ? '/staff' : id 
 export type ReviewTab = 'reviews' | 'approved' | 'hidden';
 export function toReviewTab(v: unknown): ReviewTab {
   return v === 'approved' || v === 'hidden' ? v : 'reviews';
+}
+
+/** ★ 第2162便: この人に出す項目（店舗一覧は、マイページ・CRM・コネックエフのどれかが使えるとき） */
+export function staffSections(hidden: readonly OpsStaffItem[]): StaffSection[] {
+  const on = (i: OpsStaffItem) => !hidden.includes(i);
+  return [
+    ...(on('mypage') || on('crm') || on('conecf') ? ['salons' as const] : []),
+    ...(['reviews', 'jobs', 'billing'] as const).filter(on),
+  ];
 }
 
 export function toStaffSection(v: unknown): StaffSection {

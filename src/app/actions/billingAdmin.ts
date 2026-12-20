@@ -35,7 +35,7 @@ async function requireStaff(): Promise<{ ok: true } | Err> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'ログインが必要です' };
-  if (!(await canModerate(user.id))) return { ok: false, error: '運営スタッフ専用です' };
+  if (!(await canModerate(user.id, 'billing'))) return { ok: false, error: '運営スタッフ専用です' };
   return { ok: true };
 }
 

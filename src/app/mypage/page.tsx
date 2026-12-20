@@ -963,6 +963,7 @@ export default function MyPage() {
   // ★ 第2145便: 運営スタッフが /staff から入っているときの店の番号。店舗様・運営本人は null
   const [staffSalonId, setStaffSalonId] = useState<number | null>(null);
   const staffMode = staffSalonId !== null;
+  const [staffJobs, setStaffJobs] = useState(false); // ★ 第2162便: このスタッフに求人を出すか
   // ★ 第2145便: スタッフが ?tab=support で開いたら「今すぐ」へ（中身を描かないので真っ白になる）
   useEffect(() => { if (staffSalonId !== null && activeTab === 'support') setActiveTab('available'); }, [staffSalonId, activeTab]);
   const mediaVisible = canSeeMedia({ ownerId: userId, adminUuid: ADMIN_UUID, unlocked: mediaUnlocked });
@@ -1231,7 +1232,7 @@ export default function MyPage() {
       if (wantSalon !== null) {
         const entry = await checkMypageStaffEntry(wantSalon).catch(() => null);
         if (!entry) { setLoadError('読み込めませんでした。ページを開き直してください。'); return; }
-        if (entry.ok) { staffSalon = wantSalon; keepStaffSalon(wantSalon); setStaffSalonId(wantSalon); }
+        if (entry.ok) { staffSalon = wantSalon; keepStaffSalon(wantSalon); setStaffSalonId(wantSalon); setStaffJobs(entry.jobs); }
         else {
           clearStaffSalon();
           if (entry.staff) { setLoadError(STAFF_ENTRY_OVER); return; }
@@ -3131,7 +3132,7 @@ export default function MyPage() {
   // ★★ 第663便（2026-09-22・カッキーさんの指示）: 文字リンクを画像バナーに置き換えた（./SidebarBanner.tsx）。
   //   ★ 契約店（jobs_enabled）は今までどおり管理画面 /mypage/jobs へ・未対応の応募の数を右上に。
   //   ★ 未契約店にも出し、押すと公開サイト /jobs へ（フクエスワークを知ってもらう入口）。
-  const renderJobsLink = (pc: boolean) => staffMode && !salon?.jobs_enabled ? null : (
+  const renderJobsLink = (pc: boolean) => staffMode && !(salon?.jobs_enabled && staffJobs) ? null : (
     <SidebarBanner
       pc={pc}
       href={salon?.jobs_enabled ? `/mypage/jobs${staffQuery}` : '/jobs'}
@@ -3524,7 +3525,7 @@ export default function MyPage() {
                   const withMedia = isSites && mediaVisible && mediaBannerOn;
                   // ★ 「関連サイト」は中の画面が0個でも残す（★ 全店舗に出す外部リンクが入っているため）。
                   if (keys.length === 0 && !isSites) return null;
-                  if (isSites && staffMode && !salon?.jobs_enabled && !withMedia && hpSite?.status !== 'live' && !staffHasXShop) return null; // ★ 第2147便: 中身が1つも無いときは見出しも出さない
+                  if (isSites && staffMode && !(salon?.jobs_enabled && staffJobs) && !withMedia && hpSite?.status !== 'live' && !staffHasXShop) return null; // ★ 第2147便: 中身が1つも無いときは見出しも出さない
                   return (
                     <div key={sec.group || '(見出しなし)'} className="contents">
                       {sec.group ? (
@@ -3594,7 +3595,7 @@ export default function MyPage() {
               //   ★ 第184便より前は、求人も媒体連携も無い店舗で「関連サイト」が丸ごと消えていた。
               const alwaysShown = sec.group === '関連サイト';
               if (keys.length === 0 && !withMedia && !alwaysShown) return null;
-              if (alwaysShown && staffMode && !salon?.jobs_enabled && !withMedia && hpSite?.status !== 'live' && !staffHasXShop) return null; // ★ 第2147便
+              if (alwaysShown && staffMode && !(salon?.jobs_enabled && staffJobs) && !withMedia && hpSite?.status !== 'live' && !staffHasXShop) return null; // ★ 第2147便
               const open = navGroupIsOpen(sec.group);
               return (
                 <div key={sec.group || '(見出しなし)'} className="contents">

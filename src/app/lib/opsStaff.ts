@@ -10,17 +10,29 @@
 // ★ 'use server' は付けない（下請け。action からだけ呼ぶ）。
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
+import { cleanOpsStaffItems, type OpsStaffItem } from '@/lib/opsStaffItems';
 
 export type OpsStaffService = 'crm' | 'conecf' | 'mypage';
 export const OPS_STAFF_ENTRY_HOURS = 12;
 
-/** 名簿にいて、止められていないか */
-export async function isActiveOpsStaff(userId: string | null | undefined): Promise<boolean> {
-  if (!userId) return false;
+/** ★ 第2162便: 動いているスタッフの「出さない項目」。名簿にいない・止めている・読めないときは null（通さない） */
+export async function readOpsStaffHidden(userId: string | null | undefined): Promise<OpsStaffItem[] | null> {
+  if (!userId) return null;
   const { data, error } = await createServiceClient()
-    .from('ops_staff').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
-  if (error) { console.error('[opsStaff] 名簿を読めませんでした', error.message); return false; }
-  return !!data;
+    .from('ops_staff').select('hidden_items').eq('user_id', userId).eq('is_active', true).maybeSingle();
+  if (error) { console.error('[opsStaff] 名簿を読めませんでした', error.message); return null; }
+  return data ? cleanOpsStaffItems(data.hidden_items) : null;
+}
+
+/** 名簿にいて、止められていないか（★ 項目ごとの許可は見ない。仕事の口では staffMayOperate・canModerate を使う） */
+export async function isActiveOpsStaff(userId: string | null | undefined): Promise<boolean> {
+  return (await readOpsStaffHidden(userId)) !== null;
+}
+
+/** ★ 第2162便: 動いているスタッフで、この項目を使ってよいか */
+export async function opsStaffCan(userId: string | null | undefined, item: OpsStaffItem): Promise<boolean> {
+  const hidden = await readOpsStaffHidden(userId);
+  return hidden !== null && !hidden.includes(item);
 }
 
 /** いま、その店の中を操作してよいスタッフか（動いているスタッフ＋入る理由の記録が新しい） */
@@ -31,11 +43,15 @@ export async function staffMayOperate(userId: string | null | undefined, salonId
 /** ★ 第2145便: 入っていられる時刻（ISO）。入っていない・読めないときは null */
 export async function staffEntryExpiresAt(userId: string | null | undefined, salonId: number, service: OpsStaffService | OpsStaffService[]): Promise<string | null> {
   if (!userId || !Number.isInteger(salonId) || salonId <= 0) return null;
-  if (!(await isActiveOpsStaff(userId))) return null;
+  const hidden = await readOpsStaffHidden(userId);
+  if (hidden === null) return null;
+  // ★ 第2162便: 出さないことにした項目は、12時間以内に入っていても、その場で使えなくする
+  const services = (Array.isArray(service) ? service : [service]).filter((s) => !hidden.includes(s));
+  if (services.length === 0) return null;
   const since = new Date(Date.now() - OPS_STAFF_ENTRY_HOURS * 3600_000).toISOString();
   const { data, error } = await createServiceClient()
     .from('ops_staff_logs').select('created_at')
-    .eq('user_id', userId).eq('salon_id', salonId).in('service', Array.isArray(service) ? service : [service]).gte('created_at', since)
+    .eq('user_id', userId).eq('salon_id', salonId).in('service', services).gte('created_at', since)
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (error) { console.error('[opsStaff] 記録を読めませんでした', error.message); return null; }
   return data ? new Date(Date.parse(String(data.created_at)) + OPS_STAFF_ENTRY_HOURS * 3600_000).toISOString() : null;
@@ -67,10 +83,10 @@ export async function recordStaffConecfSwitch(userId: string, salonId: number): 
   return true;
 }
 
-/** /moderation の仕事（口コミ審査・求人・書類・請求書）をしてよい人か */
-export async function canModerate(userId: string | null | undefined): Promise<boolean> {
+/** 口コミ審査・求人・請求書をしてよい人か（審査スタッフは全部・運営スタッフは項目ごと） */
+export async function canModerate(userId: string | null | undefined, item: 'reviews' | 'jobs' | 'billing'): Promise<boolean> {
   if (!userId) return false;
-  return MODERATOR_UUIDS.includes(userId) || isActiveOpsStaff(userId);
+  return MODERATOR_UUIDS.includes(userId) || opsStaffCan(userId, item);
 }
 
 /** /staff を開いてよい人か（運営本人も確認のため開ける） */

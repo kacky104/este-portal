@@ -75,7 +75,8 @@ export function useJobsGate(): {
       setSalon({
         id: Number(data.id),
         name: (data.name as string | null) ?? null,
-        jobsEnabled: Boolean(data.jobs_enabled),
+        // ★ 第2162便: 求人を出さない設定のスタッフは、契約の無い店と同じ（マイページへ戻す）
+        jobsEnabled: Boolean(data.jobs_enabled) && (st.kind !== 'id' || st.jobs),
       });
       setReady(true);
     })();

@@ -52,7 +52,7 @@ async function assertModerator(): Promise<string> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error('ログインが必要です');
-  if (!(await canModerate(user.id))) throw new Error('審査権限がありません');
+  if (!(await canModerate(user.id, 'reviews'))) throw new Error('審査権限がありません');
   return user.id;
 }
 
