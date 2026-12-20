@@ -39,7 +39,7 @@ export type XProfile = {
 // オファー機能の希望エリア（固定8種・表示順）は client からも使うため別モジュールに定義し、ここから再export。
 export { X_OFFER_AREAS } from './xOfferAreas';
 
-const XPROFILE_COLUMNS =
+export const XPROFILE_COLUMNS =
   'id, auth_user_id, kind, status, handle, display_name, bio, avatar_url, header_url, is_verified, affiliated_shop_id, link_url, age, height, bust, cup, waist, hip, created_at, address, dm_disabled, showcase_images, banner_installed, offer_enabled, offer_comment, offer_areas';
 
 // ログインユーザーと、その x_profiles（未作成なら null）をサーバー側でまとめて取得する。

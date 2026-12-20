@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 // ★ 第983便: 保存・所属解除・画像はサーバー経由（アプリ内ブラウザで送る前に止まる事故の対策）
 import { createMyXImageUploadUrl, updateMyXProfile, leaveMyXShop } from '@/app/actions/xProfile';
+import { createStaffXImageUploadUrl, updateStaffXShopProfile } from '@/app/actions/xProfileStaff'; // ★ 第2153便: 運営スタッフが代わりに直すとき
 import { putToSignedUrl } from '@/app/lib/signedUpload';
 import { compressImage } from '@/app/lib/compressImage'; // ★ 第999便: 送る前にスマホ側で縮める
 import { normalizeLinkUrl } from '../xLink';
@@ -19,9 +20,9 @@ import { AutoHandleChange } from './AutoHandleChange';
 
 
 // ★ 第983便: x-images/本人UID/ へ画像を送る（置き場所はサーバーが決める）
-async function uploadXImage(file: Blob, ext: string, prefix?: 'header'): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+async function uploadXImage(file: Blob, ext: string, prefix: 'header' | undefined, staffSalonId: number | null): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   let prep: Awaited<ReturnType<typeof createMyXImageUploadUrl>>;
-  try { prep = await createMyXImageUploadUrl(ext, prefix); } catch { return { ok: false, error: '通信できませんでした。電波のよい場所で、もう一度選んでください。' }; }
+  try { prep = staffSalonId !== null ? await createStaffXImageUploadUrl(staffSalonId, ext, prefix) : await createMyXImageUploadUrl(ext, prefix); } catch { return { ok: false, error: '通信できませんでした。電波のよい場所で、もう一度選んでください。' }; }
   if (!prep.ok) return prep;
   const up = await putToSignedUrl(prep.signedUrl, file);
   if (!up.ok) return up;
@@ -56,6 +57,7 @@ export function XSettingsForm({
   fixedLinkUrl = null,
   fukuesSizes = null,
   autoShowcase = false,
+  staffSalonId = null,
 }: {
   profile: XProfile;
   email: string | null;
@@ -65,6 +67,8 @@ export function XSettingsForm({
   fukuesSizes?: { age: number | null; height: number | null; bust: number | null; cup: string | null; waist: number | null; hip: number | null } | null;
   // ★ 第1238便: 認証店（フクエスに掲載中）のお店カードは、セラピスト写真から自動。手で入れる欄は出さず、保存でも送らない
   autoShowcase?: boolean;
+  // ★ 第2153便: 運営スタッフがお店の代わりに直しているときの店（/mypage/fukux/settings）。ID の変更・アカウントの削除・ログインのメールは出さない
+  staffSalonId?: number | null;
 }) {
   const router = useRouter();
 
@@ -136,7 +140,7 @@ export function XSettingsForm({
     }
     setError('');
     const c = await compressImage(file); // ★ 第999便: 長辺1600px・WebP に縮めてから送る（アイコン・お店カード画像）
-    const up = await uploadXImage(c.blob, c.ext);
+    const up = await uploadXImage(c.blob, c.ext, undefined, staffSalonId);
     if (!up.ok) {
       setError(up.error);
       return null;
@@ -173,7 +177,7 @@ export function XSettingsForm({
     setHeaderUploading(true);
     setError('');
     const ext = blob.type === 'image/jpeg' ? 'jpg' : 'webp';
-    const up = await uploadXImage(blob, ext, 'header');
+    const up = await uploadXImage(blob, ext, 'header', staffSalonId);
     if (!up.ok) {
       setError(up.error);
       setHeaderUploading(false);
@@ -288,7 +292,7 @@ export function XSettingsForm({
     };
     let res: Awaited<ReturnType<typeof updateMyXProfile>>;
     try {
-      res = await updateMyXProfile(profile.id, patch);
+      res = staffSalonId !== null ? await updateStaffXShopProfile(staffSalonId, patch) : await updateMyXProfile(profile.id, patch);
     } catch {
       setSaving(false);
       setError('通信できませんでした。電波のよい場所で、もう一度押してください。');
@@ -301,7 +305,7 @@ export function XSettingsForm({
     }
     showToast('保存しました');
     router.refresh();
-    setTimeout(() => router.push(`/x/u/${profile.handle}`), 900);
+    if (staffSalonId === null) setTimeout(() => router.push(`/x/u/${profile.handle}`), 900);
   };
 
   // セラピストの自主脱退：自分の profile id を渡して所属解除 RPC を呼ぶ。
@@ -695,13 +699,13 @@ export function XSettingsForm({
       <div className="rounded-2xl border border-[color:var(--x-border-strong)] bg-[color:var(--x-inset)] p-4 space-y-3">
         <p className="text-[11px] font-bold text-[color:var(--x-text-muted)]">変更できない項目</p>
         {/* ★ 第1596便: 自動で付いた ID（fx_ + 6文字）のときだけ、1回だけ変えられる */}
-        {/^fx_[a-z0-9]{6}$/.test(profile.handle) ? (
+        {staffSalonId === null && /^fx_[a-z0-9]{6}$/.test(profile.handle) ? (
           <AutoHandleChange handle={profile.handle} />
         ) : (
           <ReadonlyRow label="ID（@ユーザー名）" value={`@${profile.handle}`} note="IDは変更できません" />
         )}
         <ReadonlyRow label="アカウント種別" value={KIND_LABEL[profile.kind] ?? profile.kind} note="種別は変更できません" />
-        <ReadonlyRow label="ログインID（メールアドレス）" value={email ?? '—'} note="メールの変更は今後対応予定です" />
+        {staffSalonId === null && <ReadonlyRow label="ログインID（メールアドレス）" value={email ?? '—'} note="メールの変更は今後対応予定です" />}
       </div>
 
       {/* ── 保存 ── */}
@@ -716,7 +720,7 @@ export function XSettingsForm({
           {saving ? '保存中...' : '保存する'}
         </button>
         <Link
-          href={`/x/u/${profile.handle}`}
+          href={staffSalonId !== null ? `/mypage?salon=${staffSalonId}` : `/x/u/${profile.handle}`}
           className="px-5 py-3.5 rounded-xl border border-[color:var(--x-border-strong)] text-[color:var(--x-text-secondary)] font-bold text-sm hover:border-slate-300 transition-colors"
         >
           キャンセル
@@ -742,7 +746,7 @@ export function XSettingsForm({
       )}
 
       {/* ── アカウント削除（危険操作・ページ最下部）。二段階確認＋@handle 入力一致で確定。 ── */}
-      <div className="mt-2 rounded-2xl border-2 border-rose-300 bg-rose-50/60 p-4">
+      {staffSalonId === null && <div className="mt-2 rounded-2xl border-2 border-rose-300 bg-rose-50/60 p-4">
         <p className="text-sm font-black text-rose-700">アカウント削除</p>
 
         {!deleteOpen ? (
@@ -806,7 +810,7 @@ export function XSettingsForm({
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       {toast && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900/90 text-white text-sm font-bold shadow-lg">

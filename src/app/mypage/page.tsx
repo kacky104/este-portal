@@ -15,6 +15,7 @@ import { revalidateSalon, revalidateTherapist } from '@/app/lib/revalidateTop';
 import { consumeDiaryDraft } from '@/app/actions/diaryDrafts';
 import { DiaryDraftsPanel } from '@/app/components/DiaryDraftsPanel'; // ★ 第2106便: 写メ日記の下書き
 import { getLinkedXProfileForSalon } from '@/app/lib/xLink';
+import { hasStaffXShop } from '@/app/actions/xProfileStaff';
 // ★ normalizeHpSiteKey（独自ドメインの www. を落とす）は、フクエスサイトの飛び先を
 //   独自ドメインから /hp/{slug}/admin に変えた時点で使わなくなった（2026-09-11 夜）。★ 取り込みごと外す。
 import { TimeRangePicker } from '@/components/TimeRangePicker';
@@ -1114,6 +1115,7 @@ export default function MyPage() {
   // ★ サイドバー「フクエックス（SNS）」の飛び先に使う、その店舗のアカウント名（handle）。
   //   ★ 未連携なら null（★ そのときは店舗基本設定の fukuX URL → それも空ならトップへ）。
   const [xShopHandle, setXShopHandle] = useState<string | null>(null);
+  const [staffHasXShop, setStaffHasXShop] = useState(false); // ★ 第2153便
   // ★★★ フクエスサイト（公式HP）の1行（2026-09-06 第184便）。
   //   ★ undefined ＝ まだ読んでいない（★ 画面には何も描かない）
   //   ★ null      ＝ 行が無い（＝まだ申し込んでいない店舗）
@@ -1268,6 +1270,8 @@ export default function MyPage() {
       if (staffSalon === null) getLinkedXProfileForSalon(user.id)
         .then((p) => { setXShopProfileId(p?.profileId ?? null); setXShopHandle(p?.handle ?? null); })
         .catch(() => { setXShopProfileId(null); setXShopHandle(null); });
+      // ★ 第2153便: スタッフには、お店のアカウントがあるときだけ「フクエックスの設定」の入口を出す（同時投稿は今までどおり出さない）
+      else hasStaffXShop(staffSalon).then(setStaffHasXShop).catch(() => setStaffHasXShop(false));
       // ★★ 公式HP（salon_sites）の1行。★ サイドバー「フクエスサイト」の出し分けに使う（第184便）。
       //   ★ slug / domain / status は anon・authenticated に読み取り許可がある列
       //     （20260809_salon_sites_admin_lock.sql）。★ マイグレーションは要らない。
@@ -3031,7 +3035,7 @@ export default function MyPage() {
   // ★★ 第665便（2026-09-22・カッキーさんの指示）: 文字リンクを画像バナーに置き換えた（./SidebarBanner.tsx）。
   //   ★ 行き先は上の hpNav のまま: 申し込み前→/mypage/site（第1172便より前は /hp/templates）・公開中→/hp/{slug}/admin（管理画面）。
   //   ★ 制作中・停止中は押せない表示（薄く＋「準備中」の札）。
-  // ★ 第2147便: 運営スタッフの「関連サイト」は、求人（契約店だけ）・フクエスリンク・公式HP（公開中だけ）。新しいタブで開くので、店の番号を付けて渡す
+  // ★ 第2147便: 運営スタッフの「関連サイト」は、求人（契約店だけ）・フクエスリンク・公式HP（公開中だけ）・フクエックスの設定（アカウントのある店だけ）。新しいタブで開くので、店の番号を付けて渡す
   const staffQuery = staffMode ? `?salon=${staffSalonId}` : '';
   const renderHpLink = (pc: boolean) => {
     // ★ 第2152便: 運営スタッフは、公開中のサイトの管理画面だけ（申し込み受付中・制作中は出さない）
@@ -3062,10 +3066,11 @@ export default function MyPage() {
     ? `/x/u/${encodeURIComponent(xShopHandle)}`
     : ((salon?.fukux_url ?? '').trim() || '/mypage/fukux');
   // ★★ 第664便（2026-09-22・カッキーさんの指示）: 文字リンクを画像バナーに置き換えた（./SidebarBanner.tsx）。行き先は上の fukuxHref のまま。
-  const renderFukuxLink = (pc: boolean) => staffMode ? null : (
+  // ★ 第2153便: 運営スタッフは、お店のプロフィール設定だけ（/x を開くとスタッフ本人のアカウントになるため）
+  const renderFukuxLink = (pc: boolean) => staffMode && !staffHasXShop ? null : (
     <SidebarBanner
       pc={pc}
-      href={fukuxHref}
+      href={staffMode ? `/mypage/fukux/settings${staffQuery}` : fukuxHref}
       src="/mypage/sidebar/fukux.webp"
       alt="fukuX フクエックス　メンズエステ専用SNS"
     />
@@ -3519,7 +3524,7 @@ export default function MyPage() {
                   const withMedia = isSites && mediaVisible && mediaBannerOn;
                   // ★ 「関連サイト」は中の画面が0個でも残す（★ 全店舗に出す外部リンクが入っているため）。
                   if (keys.length === 0 && !isSites) return null;
-                  if (isSites && staffMode && !salon?.jobs_enabled && !withMedia && hpSite?.status !== 'live') return null; // ★ 第2147便: 中身が1つも無いときは見出しも出さない
+                  if (isSites && staffMode && !salon?.jobs_enabled && !withMedia && hpSite?.status !== 'live' && !staffHasXShop) return null; // ★ 第2147便: 中身が1つも無いときは見出しも出さない
                   return (
                     <div key={sec.group || '(見出しなし)'} className="contents">
                       {sec.group ? (
@@ -3589,7 +3594,7 @@ export default function MyPage() {
               //   ★ 第184便より前は、求人も媒体連携も無い店舗で「関連サイト」が丸ごと消えていた。
               const alwaysShown = sec.group === '関連サイト';
               if (keys.length === 0 && !withMedia && !alwaysShown) return null;
-              if (alwaysShown && staffMode && !salon?.jobs_enabled && !withMedia && hpSite?.status !== 'live') return null; // ★ 第2147便
+              if (alwaysShown && staffMode && !salon?.jobs_enabled && !withMedia && hpSite?.status !== 'live' && !staffHasXShop) return null; // ★ 第2147便
               const open = navGroupIsOpen(sec.group);
               return (
                 <div key={sec.group || '(見出しなし)'} className="contents">
