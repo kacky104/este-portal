@@ -181,7 +181,9 @@ export async function POST(req: Request) {
   if (salonId == null && toEmails.length > 0) {
     const { data: ths, error: thErr } = await svc
       .from('therapists')
-      .select('id, name, salon_id, salons!inner(id, name)')
+      // ★ 第2166便: therapists と salons のつながりが2本あるので、どれを使うかを名指しする（ほかの19か所と同じ）。
+      //   名指しが無いと PostgREST が「more than one relationship」で断り、店とセラピストの名前が記録に残らなかった（12/20 22:08）。
+      .select('id, name, salon_id, salons!therapists_salon_id_fkey!inner(id, name)')
       .in('invited_email', toEmails)
       .limit(1);
     if (thErr) {
