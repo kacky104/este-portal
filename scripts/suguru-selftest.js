@@ -70,6 +70,19 @@ eq('★ 要確認・LAST はそのまま読む', sch.page.cells['342']['2026-12-
 eq('★ いちばん上の空の選択肢（00:00）は、選んでいないのと同じ', sch.page.cells['342']['2026-12-23'], { attend: true, start: '10:00', end: '' });
 eq('★ マスが無ければ読めない（ログイン画面など）', 'error' in p.parseSuguruSchedule(loginHtml), true);
 
+console.log('── 2c. 時刻の寄せと、違い（読むだけ）──');
+eq('そのままの時刻', p.toSuguruRange('10:00', '18:00'), { ok: true, label: '10:00-18:00', note: null });
+eq('★ 日をまたぐ終わりは 24時より先の書き方', p.toSuguruRange('21:00', '05:00').label, '21:00-29:00');
+eq('★ 選べる時間の外（朝9時から）は合わせない', p.toSuguruRange('09:00', '15:00').ok, false);
+eq('マスの書き方（出勤・出勤なし・終了が空）', [p.suguruCellLabel({ attend: true, start: '10:00', end: '18:00' }), p.suguruCellLabel({ attend: false, start: '', end: '' }), p.suguruCellLabel({ attend: true, start: '10:00', end: '' })], ['10:00-18:00', '─', '10:00-?']);
+const df = p.diffSuguruSchedule(sch.page, ['2026-12-22', '2026-12-23', '2026-12-24'],
+  { '2026-12-22': { '65': '10:00-18:00', '342': '12:00-20:00', '999': '─' }, '2026-12-23': { '65': '11:00-15:00', '342': '─' }, '2026-12-24': { '65': '─' } },
+  { '65': 'あい', '342': 'ゆい' });
+eq('★ 同じマスは違いに数えない・違うマスだけ', df.diffs.map((d) => [d.name, d.date, d.dayIndex, d.before, d.after]),
+  [['ゆい', '2026-12-22', 0, '要確認-LAST', '12:00-20:00'], ['あい', '2026-12-23', 1, '─', '11:00-15:00'], ['ゆい', '2026-12-23', 1, '10:00-?', '─']]);
+eq('★ 画面に無い日は比べない', df.skippedDates, ['2026-12-24']);
+eq('★ 画面に行の無い方は書き残す（違いに数えない）', df.missing, ['999']);
+
 console.log('── 3. お店のドメイン ──');
 eq('https:// と /admin 以下を落とす', h.normalizeSuguruHost(' https://Relaxation-Spa-Aillis.com/admin/proto/signin '), 'relaxation-spa-aillis.com');
 eq('ドメインだけはそのまま', h.normalizeSuguruHost('relaxation-spa-aillis.com'), 'relaxation-spa-aillis.com');

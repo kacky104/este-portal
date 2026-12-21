@@ -10,6 +10,8 @@
 // ★ ここは読むだけ。相手を書き換える要求は作らない。
 
 import { tagAttrs } from './zenkokuParse';
+import { toBusinessDayMinutes } from './workPlan';
+import { snapInward, snapNote } from './timeSnap';
 
 function decode(s: string): string {
   return s
@@ -143,4 +145,60 @@ export function parseSuguruSchedule(html: string): { page: SuguruSchedule } | { 
   const token = ins.find((x) => x.name === 'token' && (x.value ?? '').length >= 20)?.value ?? '';
   const start = ins.find((x) => x.name === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(x.value ?? ''))?.value ?? dates[0];
   return { page: { token, start, dates, cells } };
+}
+
+/** 出勤なしの印（ほかのサイトの計画と同じ） */
+export const SUGURU_OFF = '─';
+/** 選べる時刻の範囲（実測 12/22・アイリス様の設定 10:00〜29:00・30分きざみ）。★ お店の設定で変わる。範囲の外の日は送らない（比べない） */
+const SUGURU_AXIS_START = 10 * 60;
+const SUGURU_AXIS_END = 29 * 60;
+
+function hm(min: number): string {
+  return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
+}
+
+/** マス → 'HH:MM-HH:MM'／出勤なしは '─'。★ 開始か終了が空・時刻以外（要確認・LAST など）でも、選ばれていた値をそのままつなぐ（違いとして見える） */
+export function suguruCellLabel(c: SuguruCell): string {
+  if (!c.attend) return SUGURU_OFF;
+  return (c.start || '?') + '-' + (c.end || '?');
+}
+
+/** コネックエフの1人1日（素の時刻 'HH:MM'）→ すぐるくんの 'HH:MM-HH:MM'。★ 30分きざみへは内側へ寄せる。選べる範囲の外は理由を返す */
+export function toSuguruRange(start: string, end: string): { ok: true; label: string; note: string | null } | { ok: false; reason: string } {
+  const conv = toBusinessDayMinutes(start, end);
+  if (!conv.ok) return { ok: false, reason: conv.reason };
+  const sn = snapInward(conv.startMin, conv.endMin);
+  if (!sn.ok) return { ok: false, reason: sn.reason };
+  if (sn.startMin < SUGURU_AXIS_START || sn.endMin > SUGURU_AXIS_END) {
+    return { ok: false, reason: '公式HPで選べる時間（10:00〜翌5:00）の外です（' + start + '〜' + end + '）' };
+  }
+  return { ok: true, label: hm(sn.startMin) + '-' + hm(sn.endMin), note: snapNote(conv.startMin, conv.endMin, sn) };
+}
+
+export type SuguruDiff = { castId: string; name: string; dayIndex: number; date: string; before: string; after: string };
+
+/**
+ * 画面（いま）と、あるべき姿（want：日付 → 番号 → 'HH:MM-HH:MM' か '─'）を比べる。★ 読むだけ。
+ *   ・見るのは want にある番号だけ（コネックエフと結びついている方）。公式HPにだけ居る方は見ない
+ *   ・画面に無い日付は skipped、画面に行の無い番号は missing に入れる（違いには数えない）
+ */
+export function diffSuguruSchedule(
+  page: SuguruSchedule,
+  window: ReadonlyArray<string>,
+  want: Readonly<Record<string, Readonly<Record<string, string>>>>,
+  names: Readonly<Record<string, string>>,
+): { diffs: SuguruDiff[]; skippedDates: string[]; missing: string[] } {
+  const diffs: SuguruDiff[] = [];
+  const skippedDates: string[] = [];
+  const missing = new Set<string>();
+  window.forEach((date, dayIndex) => {
+    if (!page.dates.includes(date)) { skippedDates.push(date); return; }
+    for (const [castId, after] of Object.entries(want[date] ?? {})) {
+      const cell = page.cells[castId]?.[date];
+      if (!cell) { missing.add(castId); continue; }
+      const before = suguruCellLabel(cell);
+      if (before !== after) diffs.push({ castId, name: names[castId] ?? castId, dayIndex, date, before, after });
+    }
+  });
+  return { diffs, skippedDates, missing: [...missing] };
 }

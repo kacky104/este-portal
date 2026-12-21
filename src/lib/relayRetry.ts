@@ -46,7 +46,7 @@ export const RETRY_SAFE_PURPOSES: readonly string[] = [
   'esutama_note_list', 'esutama_note_edit', 'esutama_note_verify',  // ★ 第2036便: 写メNote の一覧・編集画面を読むだけ
   'esutama_sokusera_token', 'esutama_sokusera_proxy', 'esutama_sokusera_page', 'esutama_sokusera_verify', 'esutama_sokusera_end',
   // ── 全国エステランキング: 読むだけ（第1769便）──
-  'suguru_login_page', 'suguru_roster',   // ★ 第2174便: 公式HP（すぐるくん）の読むだけの段（ログインの POST は入れない）
+  'suguru_login_page', 'suguru_roster', 'suguru_sch_read',   // ★ 第2174便: 公式HP（すぐるくん）の読むだけの段（ログインの POST は入れない）
   'zenkoku_login_page', 'zenkoku_roster', 'zenkoku_day_read', 'zenkoku_day_verify', 'zenkoku_wait_read', 'zenkoku_del_list', 'zenkoku_create_list', 'zenkoku_create_form', 'zenkoku_create_find', 'zenkoku_create_detail', 'zenkoku_photo_read', 'zenkoku_photo_verify',
   'zenkoku_news_read', 'zenkoku_news_verify', 'zenkoku_rec_read', 'zenkoku_rec_verify',  // ★ 第1831便
   'ekimovie_form', 'ekimovie_list', 'ekimovie_verify',  // ★ 第1840便

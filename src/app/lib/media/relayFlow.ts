@@ -124,8 +124,8 @@ import { buildJob109LoginRequest } from '@/lib/job109Bump';
 import { zenkokuFirstDayRequest, ZENKOKU_WINDOW_DAYS, ZENKOKU_WRITE_ENABLED } from '@/lib/zenkokuFlow';
 // ★ 第2174便: 公式HP（すぐるくん）。ログイン → セラピスト一覧（読むだけ）
 import { buildSuguruLoginPageRequest, buildSuguruLoginRequest } from '@/lib/suguruRequests';
-import { SUGURU_NAME } from '@/lib/suguruFlow';
-import type { SuguruLoginForm } from '@/lib/suguruParse';
+import { SUGURU_NAME, suguruScheduleRequest } from '@/lib/suguruFlow';
+import { toSuguruRange, SUGURU_OFF, type SuguruLoginForm, type SuguruCast } from '@/lib/suguruParse';
 import { normalizeSuguruHost, isSuguruHost } from '@/lib/suguruHosts';
 import { toZenkokuRange, type ZenkokuLoginForm, type ZenkokuGirl } from '@/lib/zenkokuParse';
 import { normalizeName as normalizeMediaName } from '@/lib/mediaMatch';
@@ -1240,6 +1240,13 @@ export async function advanceRelayFlow(params: {
     if (outcome.warnings.length > 0) console.warn('[relay] 公式HP（すぐるくん）の一覧の気になること:', outcome.warnings.slice(0, 10).join(' / '));
     const snap = await saveEsutamaRoster(params, outcome.rows.map((r) => ({ castId: r.castId, name: r.name, hidden: r.hidden })) as EsutamaRosterRow[], outcome.context);
     note = outcome.note + ' → ' + snap.note;
+    // ★ 第2176便: 接続テストでも7日分の出勤を読んで、コネックエフの出勤と比べる（読むだけ。全国エステランキングの第1773便と同じ）
+    if (context.intent === 'connect_test') {
+      const r = await planSuguru(params, outcome.rows, outcome.context);
+      audits.push(...r.audits);
+      note = note + ' → ' + r.note;
+      next = r.next ?? null;
+    }
   }
 
   // ★★★ 全国エステランキング（第1769便）: ログイン画面を読めた → ここで初めて認証情報を復号してログイン POST を組む
@@ -2181,6 +2188,122 @@ async function buildSuguruLoginStep(
   const password = decryptSecret(cred.password_enc as string, { salonId: params.salonId, provider: params.provider, slot: params.slot });
   const r = buildSuguruLoginRequest(host, { loginId: String(cred.login_id ?? ''), password }, form, ctx.cookie);
   return { next: { purpose: 'suguru_login', method: r.method, url: r.url, headers: r.headers, body: r.body, context: ctx } };
+}
+
+/**
+ * ★★★ 第2176便: 公式HP（すぐるくん）の一覧とコネックエフ（フクエス）の出勤を突き合わせ、7日分の「あるべき姿」を文脈に入れて出勤の GET を積む。★ 読むだけ。
+ *   ・結びつき（therapist_media_ids）があればそれを使う。★ 無ければ名前がぴったり1人だけ同じ方を結ぶ（書き残す。全国エステランキングと同じ決まり）
+ *   ・比べるのは、結びついている方だけ。★ 公式HPにだけ居る方は見ない
+ *   ・非公開の方・その日に出勤の無い方は「出勤なし」があるべき姿（フクエスが正本）
+ *   ・送り先サイトで「送らない」の方は外す
+ */
+async function planSuguru(
+  params: { salonId: number; provider: string; slot: number },
+  rosterRows: SuguruCast[],
+  ctx: RelayFlowContext,
+): Promise<{ audits: FlowAudit[]; note: string; next?: FlowNextRequest }> {
+  const flowId = ctx.flowId;
+  const supabase = createServiceClient();
+  const todayISO = esutamaTodayISO(ctx, Date.now());
+  const windowDates = esutamaWindowDates(todayISO, 7);
+  const fail = (reason: string, msg: string): { audits: FlowAudit[]; note: string } => ({
+    audits: [{ event: 'plan_work', outcome: 'failed', summary: SUGURU_NAME + 'の出勤と比べる内容を組み立てられませんでした（' + msg + '）', detail: { reason, flowId } }],
+    note: msg,
+  });
+
+  const { data: therapists, error: thErr } = await supabase
+    .from('therapists')
+    .select('id, name, import_cast_id, is_active')
+    .eq('salon_id', params.salonId);
+  if (thErr) return fail('therapists_read_failed', 'フクエスのセラピストを読めませんでした');
+  const conecfOff = await loadConecfOff(supabase, params.salonId, params.provider, params.slot);
+  if (conecfOff.error) return fail('conecf_targets_read_failed', '送り先サイトの設定を読めませんでした');
+  const rows = ((therapists ?? []) as Array<{ id: number; name: string | null; import_cast_id?: string | null; is_active?: boolean | null }>)
+    .filter((t) => !conecfOff.off.has(Number(t.id)) && String(t.name ?? '').trim() !== '');
+  const { maps, error: castErr } = await loadCastIds(supabase, { therapists: rows, provider: params.provider, slot: params.slot });
+  if (castErr) return fail('cast_ids_read_failed', '媒体の番号を読めませんでした');
+
+  const rosterIds = new Set(rosterRows.map((r) => r.castId));
+  const linked = new Set<string>();
+  const idOf = new Map<number, string>();
+  for (const [tid, cid] of maps.castIdOf) {
+    if (cid && rosterIds.has(cid)) { idOf.set(tid, cid); linked.add(cid); }
+  }
+  const byName = new Map<string, SuguruCast[]>();
+  for (const r of rosterRows) {
+    const k = normalizeMediaName(r.name);
+    byName.set(k, [...(byName.get(k) ?? []), r]);
+  }
+  const fukuesByName = new Map<string, number>();
+  for (const t of rows) {
+    const k = normalizeMediaName(String(t.name));
+    fukuesByName.set(k, (fukuesByName.get(k) ?? 0) + 1);
+  }
+  const blocked: string[] = [];
+  let newlyLinked = 0;
+  for (const t of rows) {
+    if (idOf.has(t.id)) continue;
+    const k = normalizeMediaName(String(t.name));
+    const hits = (byName.get(k) ?? []).filter((r) => !linked.has(r.castId));
+    if (hits.length === 1 && fukuesByName.get(k) === 1) {
+      const r = await rememberCastId(supabase, { therapistId: t.id, provider: params.provider, slot: params.slot, castId: hits[0].castId });
+      if (r.ok) { idOf.set(t.id, hits[0].castId); linked.add(hits[0].castId); newlyLinked += 1; continue; }
+    }
+    // ★ 公開中の方だけ「結べなかった」と記録する（非公開の方は比べるものが無い）
+    if (t.is_active === true) blocked.push(String(t.name) + 'さん（公式HPに同じ名前の方が' + (hits.length === 0 ? '居ません' : '複数います') + '）');
+  }
+
+  const ids = [...idOf.keys()];
+  const { data: sched, error: schErr } = ids.length
+    ? await supabase
+        .from('therapist_schedules')
+        .select('therapist_id, schedule_date, is_active, start_time, end_time')
+        .in('therapist_id', ids)
+        .gte('schedule_date', windowDates[0])
+        .lte('schedule_date', windowDates[windowDates.length - 1])
+    : { data: [] as unknown[], error: null };
+  if (schErr) return fail('schedules_read_failed', 'フクエスの出勤を読めませんでした');
+  const shiftOf = new Map<string, { active: boolean; start: string | null; end: string | null }>();
+  for (const r of (sched ?? []) as Array<Record<string, unknown>>) {
+    shiftOf.set(Number(r['therapist_id']) + '|' + String(r['schedule_date']), {
+      active: r['is_active'] === true,
+      start: typeof r['start_time'] === 'string' ? r['start_time'].slice(0, 5) : null,
+      end: typeof r['end_time'] === 'string' ? r['end_time'].slice(0, 5) : null,
+    });
+  }
+  const activeOf = new Map(rows.map((t) => [t.id, t.is_active === true] as const));
+  const want: Record<string, Record<string, string>> = {};
+  const names: Record<string, string> = {};
+  const notes: string[] = [];
+  for (const d of windowDates) want[d] = {};
+  for (const [tid, cid] of idOf) {
+    const name = String(rows.find((t) => t.id === tid)?.name ?? tid);
+    names[cid] = name;
+    for (const d of windowDates) {
+      const sh = shiftOf.get(tid + '|' + d);
+      if (!activeOf.get(tid) || !sh || !sh.active || !sh.start || !sh.end) { want[d][cid] = SUGURU_OFF; continue; }
+      const conv = toSuguruRange(sh.start, sh.end);
+      // ★ 合わせられない時刻の日は比べない（理由を残す）
+      if (!conv.ok) { notes.push(name + ' ' + d + '（' + conv.reason + '）'); continue; }
+      want[d][cid] = conv.label;
+    }
+  }
+
+  const planAudit: FlowAudit = {
+    event: 'plan_work', outcome: 'ok',
+    summary: SUGURU_NAME + 'の出勤を読みに行きます（' + idOf.size + '名・' + windowDates.length + '日分' + (newlyLinked > 0 ? '・名前で結んだ方 ' + newlyLinked + '名' : '') + '）。読むだけで、何も送りません',
+    detail: { ...AUDIT_SHOP_HIDDEN, people: idOf.size, linkedNow: newlyLinked, blocked: blocked.length, roster: rosterRows.length, flowId },
+  };
+  if (idOf.size === 0) {
+    return { audits: [{ ...planAudit, outcome: 'stopped', summary: SUGURU_NAME + 'に、フクエスと同じ名前のセラピストが見つかりませんでした' }], note: '結びつく方が0名' };
+  }
+  const nextCtx: RelayFlowContext = {
+    ...ctx,
+    suguruWindow: windowDates, suguruWant: want, suguruNames: names, suguruPeople: idOf.size, suguruBlocked: blocked, suguruNotes: notes,
+  };
+  const first = suguruScheduleRequest(nextCtx);
+  if (!first) return { audits: [planAudit], note: '出勤を読みに行けない（ドメインか Cookie が無い）' };
+  return { audits: [planAudit], note: idOf.size + '名・' + windowDates.length + '日分', next: { ...first, context: nextCtx } };
 }
 
 /** ★ 第1769便: 全国エステランキングのログイン POST を組む（★ パスワードを復号するのはここだけ） */

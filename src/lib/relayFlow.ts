@@ -138,7 +138,7 @@ import { afterZenkokuLoginPage, afterZenkokuLogin, afterZenkokuRoster, afterZenk
 import { afterZenkokuWaitRead, afterZenkokuWaitSet } from './zenkokuWaitFlow';
 // ★ 第2174便: 公式HP（すぐるくん）の段（段名 'suguru_…' で分けている）
 import type { SuguruLoginForm, SuguruCast } from './suguruParse';
-import { afterSuguruLoginPage, afterSuguruLogin, afterSuguruRoster } from './suguruFlow';
+import { afterSuguruLoginPage, afterSuguruLogin, afterSuguruRoster, afterSuguruSchRead } from './suguruFlow';
 import { ekichikaMovieFirstStep, afterEkimovieForm, afterEkimovieList, afterEkimovieDelete, afterEkimoviePost, afterEkimovieVerify } from './ekichikaMovieFlow';
 import { ekichikaMagazineFirstStep, afterEkimagForm, afterEkimagPost, afterEkimagVerify } from './ekichikaMagazineFlow';
 import { cocoaMovieFirstStep, afterCocomovAdmin, afterCocomovLogin, afterCocomovList, afterCocomovCopy, afterCocomovPost, afterCocomovVerify, afterCocomovDelete } from './cocoaMovieFlow';
@@ -1078,6 +1078,13 @@ export type RelayFlowContext = {
 
   /** ★ 第2174便: 公式HP（すぐるくん）のお店のドメイン（lib/suguruHosts.ts の表にあるものだけ）。provider='suguru' のときだけ入る */
   suguruHost?: string;
+  /** ★ 第2176便: 公式HP（すぐるくん）の出勤を読んで比べるための材料（読むだけ）。日付の並び／日付 → 番号 → 'HH:MM-HH:MM' か '─'／番号 → 名前 */
+  suguruWindow?: string[];
+  suguruWant?: Record<string, Record<string, string>>;
+  suguruNames?: Record<string, string>;
+  suguruPeople?: number;
+  suguruBlocked?: string[];
+  suguruNotes?: string[];
   // ── ここから下は 全国エステランキング（provider='zenkoku'）のときだけ入る（第1769便）──
   /** 送る日（営業日の 'YYYY-MM-DD'・7日分） */
   zenkokuWindow?: string[];
@@ -1227,7 +1234,7 @@ export type FlowNextRequest = {
     // ★ 第1769便: 全国エステランキング。★ zenkoku_day_save だけが相手を書き換える
     | 'zenkoku_login_page' | 'zenkoku_login' | 'zenkoku_roster' | 'zenkoku_day_read' | 'zenkoku_day_save' | 'zenkoku_day_verify'
     // ★ 第2174便: 公式HP（すぐるくん）。★ この3つは読むだけ（ログインと、セラピスト一覧）
-    | 'suguru_login_page' | 'suguru_login' | 'suguru_roster'
+    | 'suguru_login_page' | 'suguru_login' | 'suguru_roster' | 'suguru_sch_read'
     // ★ 第1810便: 全国エステランキングの待機中。★ zenkoku_wait_set だけが相手を書き換える
     | 'zenkoku_wait_read' | 'zenkoku_wait_set'
     // ★ 第1831便: 全国エステランキングのニュース・おすすめセラピスト。★ *_set だけが相手を書き換える
@@ -1900,6 +1907,8 @@ function advanceFlowStep(
       return afterSuguruLogin(input, ctx);
     case 'suguru_roster':
       return afterSuguruRoster(input, ctx);
+    case 'suguru_sch_read':
+      return afterSuguruSchRead(input, ctx);
     case 'zenkoku_login_page':
       return afterZenkokuLoginPage(input, ctx);
     case 'zenkoku_login':
