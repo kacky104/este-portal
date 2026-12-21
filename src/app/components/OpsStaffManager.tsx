@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adminAddOpsStaff, adminListOpsStaff, adminResetStaffPin, adminSetOpsStaffActive, adminSetOpsStaffHidden, type OpsStaffLogRow, type OpsStaffRow } from '@/app/actions/opsStaff';
+import { adminAddOpsStaff, adminListOpsStaff, adminRenameOpsStaff, adminResetStaffPin, adminSetOpsStaffActive, adminSetOpsStaffHidden, type OpsStaffLogRow, type OpsStaffRow } from '@/app/actions/opsStaff';
 import { AdminHelp } from '@/app/components/AdminHelp';
 import { STAFF_PIN_HOURS } from '@/lib/staffPin';
 import { OPS_STAFF_ITEMS, type OpsStaffItem } from '@/lib/opsStaffItems';
@@ -38,6 +38,9 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
   const [newHidden, setNewHidden] = useState<OpsStaffItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // ★ 第2170便: 名前を変えている人（user_id）と、入力中の名前
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [newName, setNewName] = useState('');
 
   const load = useCallback(async () => {
     const r = await adminListOpsStaff();
@@ -54,6 +57,15 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
     if (!r.ok) { setError(r.error); return; }
     setEmail(''); setName(''); setNewHidden([]);
     onToast('運営スタッフを追加しました');
+    await load();
+  };
+  const rename = async (s: OpsStaffRow) => {
+    setBusy(true);
+    const r = await adminRenameOpsStaff({ userId: s.userId, name: newName });
+    setBusy(false);
+    if (!r.ok) { setError(r.error); return; }
+    setRenaming(null); setError('');
+    onToast(`${s.name} さんの名前を「${newName.trim()}」に変えました`);
     await load();
   };
   const setHidden = async (s: OpsStaffRow, hidden: OpsStaffItem[]) => {
@@ -118,7 +130,20 @@ export default function OpsStaffManager({ onToast }: { onToast: (m: string) => v
           {staff.map((s) => (
             <li key={s.userId} className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2">
               <div className="min-w-0 flex-1 basis-[180px]">
-                <p className="text-sm font-bold text-gray-800">{s.name}</p>
+                {renaming === s.userId ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={40} autoFocus
+                      onKeyDown={(e) => { if (e.key === 'Enter' && newName.trim()) void rename(s); if (e.key === 'Escape') setRenaming(null); }}
+                      className="w-44 rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm" />
+                    <button type="button" onClick={() => void rename(s)} disabled={busy || !newName.trim() || newName.trim() === s.name} className="rounded-lg bg-pink-500 px-3 py-1 text-xs font-bold text-white disabled:opacity-40">保存</button>
+                    <button type="button" onClick={() => setRenaming(null)} disabled={busy} className="px-1 text-xs text-gray-500 underline">やめる</button>
+                  </div>
+                ) : (
+                  <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                    {s.name}
+                    <button type="button" onClick={() => { setRenaming(s.userId); setNewName(s.name); }} disabled={busy} className="text-[11px] font-normal text-pink-600 underline disabled:opacity-50">名前を変える</button>
+                  </p>
+                )}
                 <p className="break-all text-[11px] text-gray-500">{s.email}</p>
               </div>
               <span className={`text-xs font-bold ${s.isActive ? 'text-emerald-700' : 'text-gray-400'}`}>{s.isActive ? '使えます' : `止めています${s.stoppedAt ? `（${dt(s.stoppedAt)}）` : ''}`}</span>

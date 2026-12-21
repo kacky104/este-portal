@@ -120,6 +120,23 @@ export async function adminResetStaffPin(input: { userId: string }): Promise<{ o
   return error ? { ok: false, error: `リセットできませんでした: ${error.message}` } : { ok: true };
 }
 
+/**
+ * ★ 第2170便（カッキーさん）: 名前を変える。★ 「お店に入った記録」は、入ったときの名前のまま残す（記録は書き換えない）。
+ *   ★ 次にお店に入った記録からは、新しい名前で残る。/staff の上の帯なども次に開いたときから新しい名前。
+ */
+export async function adminRenameOpsStaff(input: { userId: string; name: string }): Promise<{ ok: true } | Err> {
+  const a = await requireAdmin();
+  if (!a.ok) return a;
+  const name = String(input.name ?? '').trim();
+  if (!name || name.length > 40) return { ok: false, error: '名前を1〜40文字で入れてください' };
+  const { data, error } = await createServiceClient().from('ops_staff')
+    .update({ name })
+    .eq('user_id', String(input.userId)).select('user_id');
+  if (error) return { ok: false, error: `変更できませんでした: ${error.message}` };
+  if ((data ?? []).length === 0) return { ok: false, error: '名簿に見つかりません' };
+  return { ok: true };
+}
+
 /** ★ 第2162便: この人に出さない項目を決める（空＝全部出す）。次の操作からすぐ効く */
 export async function adminSetOpsStaffHidden(input: { userId: string; hidden: OpsStaffItem[] }): Promise<{ ok: true } | Err> {
   const a = await requireAdmin();
