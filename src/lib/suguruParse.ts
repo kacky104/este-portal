@@ -4,6 +4,9 @@
 //   ログイン前の /admin/ … <form action="/admin/admin/login" method="post"> token（隠し値・40文字）／id／password／login_req（送信ボタン）
 //   セラピスト一覧 /admin/proto/cast_list … 1人 = 1行（ページ分けなし・110行）。列は
 //     全て（チェック id_番号）／ID／表示／表示順／画像／名前と3サイズ（<em>名前</em>(年齢)…）／編集（cast_edit?id=番号 ほか）／最終更新日時
+//     ★ 「表示」の列の中身は「有効」（12/22・110人とも「有効」。表示しない方は「無効」の見込み）
+//   出勤 /admin/proto/cast_sch … 110人×7日。1マス = 日付_番号_attend（チェック・value=1）／_start／_end（選ぶ欄）。
+//     隠し値は token と start（週の始まりの日付）。開始の選択肢は 空・10:00〜29:00（30分きざみ）・要確認・予約完売・受付終了、終了はそれに LAST が加わる
 // ★ ここは読むだけ。相手を書き換える要求は作らない。
 
 import { tagAttrs } from './zenkokuParse';
@@ -58,7 +61,7 @@ export type SuguruCast = { castId: string; name: string; hidden: boolean };
 
 /**
  * セラピスト一覧を読む。★ 1人 = cast_edit?id=番号 のリンクがある行。
- *   名前は <em>…</em>。表示／非表示は3列目（「非」が入っていれば非表示）。
+ *   名前は <em>…</em>。表示するかは3列目（「有効」。★ 第2175便: 「無効」か「非」が入っていれば、表示しない方）。
  *   ★ 名前が読めない行は入れない（warnings に残す）。同じ番号が2回出たら1回目だけ。
  */
 export function parseSuguruCastList(html: string): { rows: SuguruCast[]; warnings: string[] } {
@@ -78,7 +81,66 @@ export function parseSuguruCastList(html: string): { rows: SuguruCast[]; warning
     if (!name) { warnings.push('名前を読めない行（番号 ' + castId + '）'); continue; }
     const shown = tds.length >= 3 ? textOf(tds[2]) : '';
     if (tds.length < 3 || shown === '') warnings.push('表示・非表示を読めない行（番号 ' + castId + '）');
-    rows.push({ castId, name, hidden: /非/.test(shown) });
+    rows.push({ castId, name, hidden: /無効|非/.test(shown) });
   }
   return { rows, warnings };
+}
+
+// ────────────────────────── 出勤（第2175便・読むだけ）──────────────────────────
+
+/** 1マス。attend=false は出勤なし（開始・終了は空）。start・end は選ばれていた値そのまま（'10:00'・'LAST'・'要確認' など。選ばれていなければ ''） */
+export type SuguruCell = { attend: boolean; start: string; end: string };
+export type SuguruSchedule = {
+  /** 保存に要る隠し値（読むだけの流れでは使わない） */
+  token: string;
+  /** 画面の週の始まり（YYYY-MM-DD） */
+  start: string;
+  /** 画面に出ている日付（左から） */
+  dates: string[];
+  /** セラピスト番号 → 日付 → マス */
+  cells: Record<string, Record<string, SuguruCell>>;
+};
+
+/**
+ * 出勤の画面を読む。★ チェック（attend）のあるマスだけを数える。開始・終了は同じ名前の頭を持つ選ぶ欄から拾う。
+ *   ★ マスが1つも無ければ error（画面の作りが変わった・ログインが切れている）。
+ */
+export function parseSuguruSchedule(html: string): { page: SuguruSchedule } | { error: string } {
+  const src = html ?? '';
+  const cells: Record<string, Record<string, SuguruCell>> = {};
+  const dates: string[] = [];
+  const seenDate = new Set<string>();
+  let count = 0;
+  const cbRe = /<input\b[^>]*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = cbRe.exec(src)) !== null) {
+    const a = tagAttrs(m[0]);
+    const nm = /^(\d{4}-\d{2}-\d{2})_(\d+)_attend$/.exec(a.name ?? '');
+    if (!nm || (a.type ?? '').toLowerCase() !== 'checkbox') continue;
+    const [, date, castId] = nm;
+    if (!seenDate.has(date)) { seenDate.add(date); dates.push(date); }
+    (cells[castId] ??= {})[date] = { attend: 'checked' in a, start: '', end: '' };
+    count++;
+  }
+  if (count === 0) return { error: '出勤のマスが1つも無い' };
+  const selRe = /<select\b([^>]*)>([\s\S]*?)<\/select>/gi;
+  while ((m = selRe.exec(src)) !== null) {
+    const a = tagAttrs('<select' + m[1] + '>');
+    const nm = /^(\d{4}-\d{2}-\d{2})_(\d+)_(start|end)$/.exec(a.name ?? '');
+    if (!nm) continue;
+    const cell = cells[nm[2]]?.[nm[1]];
+    if (!cell) continue;
+    let val = '';
+    for (const o of m[2].match(/<option\b[^>]*>/gi) ?? []) {
+      const oa = tagAttrs(o);
+      if ('selected' in oa) { val = oa.value ?? ''; break; }
+    }
+    // ★ いちばん上の空の選択肢は value="00:00"（文字は空）。選ばれていないのと同じに読む
+    if (val === '00:00') val = '';
+    if (nm[3] === 'start') cell.start = val; else cell.end = val;
+  }
+  const ins = (src.match(/<input\b[^>]*>/gi) ?? []).map(tagAttrs).filter((x) => (x.type ?? '').toLowerCase() === 'hidden');
+  const token = ins.find((x) => x.name === 'token' && (x.value ?? '').length >= 20)?.value ?? '';
+  const start = ins.find((x) => x.name === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(x.value ?? ''))?.value ?? dates[0];
+  return { page: { token, start, dates, cells } };
 }

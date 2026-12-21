@@ -41,15 +41,34 @@ const row = (id, shown, name, age) => '<tr><td><input type="checkbox" class="ind
   '<td><img src="/x.jpg"></td><td><em>' + name + '</em>(' + age + ')<br>T.160 B.85(D) W.58 H.86</td>' +
   '<td><a class="action" href="/admin/proto/cast_edit?id=' + id + '"><img></a> <a href="/admin/proto/cast_photo?id=' + id + '"><img></a> <a class="action" href="/admin/proto/cast_delete?id=' + id + '"><img></a></td><td>2026-12-21 20:18:32</td></tr>';
 const listHtml = '<table><tr><th>全て</th><th>ID</th><th>表示</th><th>表示順</th><th>画像</th><th>名前 / 3サイズ</th><th>編集</th><th>最終更新日時</th></tr>' +
-  row(342, '表示', 'あい', 21) + row(77, '非表示', 'ゆ&amp;い', 25) + row(342, '表示', 'あい', 21) + '</table>';
+  row(342, '有効', 'あい', 21) + row(77, '無効', 'ゆ&amp;い', 25) + row(342, '有効', 'あい', 21) + '</table>';
 const list = p.parseSuguruCastList(listHtml);
 eq('2人読める（同じ番号は1回だけ）', list.rows.length, 2);
 eq('番号・名前・表示', list.rows[0], { castId: '342', name: 'あい', hidden: false });
-eq('★ 非表示の方・名前の実体参照を戻す', list.rows[1], { castId: '77', name: 'ゆ&い', hidden: true });
+eq('★ 表示しない方（無効）・名前の実体参照を戻す', list.rows[1], { castId: '77', name: 'ゆ&い', hidden: true });
 eq('気になることは無い', list.warnings, []);
 eq('見出しだけの表は0人', p.parseSuguruCastList('<table><tr><th>ID</th></tr></table>').rows.length, 0);
 eq('★ 名前を読めない行は入れず、書き残す', p.parseSuguruCastList('<table><tr><td></td><td>5</td><td>表示</td><td><a href="/admin/proto/cast_edit?id=5">x</a></td></tr></table>'),
   { rows: [], warnings: ['名前を読めない行（番号 5）'] });
+
+console.log('── 2b. 出勤（読むだけ）──');
+const opt = (v, t, sel) => '<option value="' + v + '"' + (sel ? ' selected' : '') + '>' + t + '</option>';
+const cell = (date, id, on, st, en) => '<td><div class="sch_input_box">出勤 <input type="checkbox" name="' + date + '_' + id + '_attend" value="1"' + (on ? ' checked' : '') + '>' +
+  '<select name="' + date + '_' + id + '_start" class="start">' + opt('00:00', '', false) + opt('10:00', '10:00', st === '10:00') + opt('要確認', '要確認', st === '要確認') + '</select>▼' +
+  '<select name="' + date + '_' + id + '_end" class="end">' + opt('00:00', '', en === '00:00') + opt('18:00', '18:00', en === '18:00') + opt('LAST', 'LAST', en === 'LAST') + '</select></div></td>';
+const schHtml = '<form method="get"><input type="hidden" name="start" value="2026-12-22"><input type="button" name="prev"></form>' +
+  '<form><input type="hidden" name="token" value="0123456789abcdef0123456789abcdef01234567"><input type="hidden" name="start" value="2026-12-22"><table>' +
+  '<tr><td><img src="/a.jpg">あい</td>' + cell('2026-12-22', 65, true, '10:00', '18:00') + cell('2026-12-23', 65, false, '', '') + '</tr>' +
+  '<tr><td>ゆい</td>' + cell('2026-12-22', 342, true, '要確認', 'LAST') + cell('2026-12-23', 342, true, '10:00', '00:00') + '</tr></table></form>';
+const sch = p.parseSuguruSchedule(schHtml);
+eq('読める', 'page' in sch, true);
+eq('日付は左から', sch.page.dates, ['2026-12-22', '2026-12-23']);
+eq('隠し値（token・週の始まり）', [sch.page.token.length, sch.page.start], [40, '2026-12-22']);
+eq('出勤のマス（開始・終了）', sch.page.cells['65']['2026-12-22'], { attend: true, start: '10:00', end: '18:00' });
+eq('★ チェックの無いマスは出勤なし', sch.page.cells['65']['2026-12-23'], { attend: false, start: '', end: '' });
+eq('★ 要確認・LAST はそのまま読む', sch.page.cells['342']['2026-12-22'], { attend: true, start: '要確認', end: 'LAST' });
+eq('★ いちばん上の空の選択肢（00:00）は、選んでいないのと同じ', sch.page.cells['342']['2026-12-23'], { attend: true, start: '10:00', end: '' });
+eq('★ マスが無ければ読めない（ログイン画面など）', 'error' in p.parseSuguruSchedule(loginHtml), true);
 
 console.log('── 3. お店のドメイン ──');
 eq('https:// と /admin 以下を落とす', h.normalizeSuguruHost(' https://Relaxation-Spa-Aillis.com/admin/proto/signin '), 'relaxation-spa-aillis.com');

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MEDIA_SITES } from '@/lib/mediaSites';
 import { useMediaBrand } from './mediaBrand';
+import { useConecfSession } from '@/app/conecf/ConecfSession';
 import { providerLabel } from '@/lib/mediaAudit';
 import { getSlotMirrorProgress, type SlotMirrorProgress } from '@/app/actions/slotMirrorProgress';
 import {
@@ -98,6 +99,8 @@ function Pills({
 
 export function LogBoard({ salonId }: { salonId: number | null }) {
   const brand = useMediaBrand();
+  // ★ 第2175便: 運営が ON にした店だけに出すサイト（公式HP すぐるくん）は、ON の店でだけ絞り込みに出す（コネックエフの外では出ない）
+  const { state: shellState } = useConecfSession();
   const [rows, setRows] = useState<MediaLogRow[]>([]);
   /** ★ 読めたか。★ false のあいだ「記録がありません」と書かない */
   const [known, setKnown] = useState(false);
@@ -246,7 +249,7 @@ export function LogBoard({ salonId }: { salonId: number | null }) {
             // ★★ 記録が1件も無いサイトも選べるようにする。
             //   ★ 選べないと「まだ動いていない」ことを確かめられない
             // ★ 第768便（カッキーさん）: エステラブは外す（写メ日記の転送だけで、更新結果に記録が出ないため）
-            ...MEDIA_SITES.filter((s) => s.provider !== 'esulove' && !s.adminGated).map((s) => ({ v: s.provider, t: s.name })),
+            ...MEDIA_SITES.filter((s) => s.provider !== 'esulove' && (!s.adminGated || (s.provider === 'suguru' && shellState?.suguruNav === true))).map((s) => ({ v: s.provider, t: s.name })),
           ]}
         />
         )}

@@ -25,6 +25,7 @@ import {
   startMediaConnectionTest,
 } from '@/app/actions/mediaCredentials';
 import { useConecfHref } from '../ConecfBase';
+import { SUGURU_WRITE_ENABLED } from '@/lib/suguruFlow';
 import { useConecfSession, useConecfActing } from '../ConecfSession';
 import { consentCarryNote, OPERATOR_FIRST_CONSENT_MESSAGE } from '@/lib/conecfActing';
 import { CONECF_CREDENTIAL_NEED_CONTRACT_MESSAGE, CONECF_STOPPED_MESSAGE } from '@/lib/setPlan';
@@ -224,6 +225,8 @@ export function ConecfLoginBoard({ salonId, contract, stopped = false, onToast }
     const rej = siteRows.filter((r) => !r.isEnabled && r.rejected);
     if (rej.length > 0) return { text: `${slotsFor(site).length > 1 ? rej.map((r) => `枠${r.slot}${areaOf(site.provider, r.slot) ? `（${areaOf(site.provider, r.slot)}）` : ''}`).join('・') + ' ／ ' : ''}ID・パスワードが違うため止めています`, tone: 'text-rose-600' };
     if (st === 'disabled') return { text: `${slots}一時停止中`, tone: 'text-slate-500' };
+    // ★ 第2175便: 公式HP（すぐるくん）は、まだ出勤を送らない。「連携中」と言わない（送れないのに連携中、にしない）
+    if (site.provider === 'suguru' && !SUGURU_WRITE_ENABLED) return { text: '接続の確認まで（出勤の更新は準備中）', tone: 'text-slate-500' };
     return { text: `${slots}連携中`, tone: GREEN }; // ★ 第761便（カッキーさん）: 連携中は緑
   };
 
