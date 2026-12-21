@@ -120,7 +120,7 @@ export default function ConecfHomePage() {
   return (
     <ConecfShell current="home" title="ホーム" toast={toast} wide>
       {(access) => (
-        <div className={hasNotices ? 'max-w-[1400px] xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-5' : 'max-w-5xl'}>
+        <div className={hasNotices ? 'max-w-[1500px] xl:grid xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start xl:gap-5' : 'max-w-5xl'}>
         <div className="space-y-3 min-w-0">
           {hasNotices && <div className="xl:hidden"><ConecfOpsNotices notices={opsNotices} variant="top" /></div>}
           {/* ★ 第411便: 「◯◯ 様」の帯は外した（★ 店舗名はサイドバーに出ている。★ はじめての方へはサイドバーから） */}
