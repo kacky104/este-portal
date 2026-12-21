@@ -6,7 +6,43 @@ export type OpsNotice = {
   title: string;
   body: string;
   published_at: string | null;
+  /** ★ 第2167便: 札（無いとき＝SQL 前の行は 'info' とみなす） */
+  kind?: OpsNoticeKind | null;
 };
+
+// ── 第2167便（2026-12-21・カッキーさん）: 出す先と札 ─────────────────────────
+//   ★ 同じ表（ops_notices）を、フクエスのマイページとコネックエフのホームで分けて使う。
+//   ★ 今までの行は SQL で 'fukues'（＝今までどおりマイページだけ）。
+
+/** どこに出すか。★ DB の check と同じ組 */
+export const OPS_NOTICE_AUDIENCES = [
+  { key: 'fukues', label: 'フクエスのマイページ' },
+  { key: 'conecf', label: 'コネックエフ' },
+  { key: 'both', label: '両方' },
+] as const;
+export type OpsNoticeAudience = (typeof OPS_NOTICE_AUDIENCES)[number]['key'];
+export function isOpsNoticeAudience(v: unknown): v is OpsNoticeAudience {
+  return OPS_NOTICE_AUDIENCES.some((a) => a.key === v);
+}
+export function audienceLabel(v: string | null | undefined): string {
+  return OPS_NOTICE_AUDIENCES.find((a) => a.key === v)?.label ?? 'フクエスのマイページ';
+}
+
+/** 札（ベンリーの「修正」「新規追加」のような色の札）。★ DB の check と同じ組 */
+export const OPS_NOTICE_KINDS = [
+  { key: 'info', label: 'お知らせ', cls: 'bg-slate-500 text-white' },
+  { key: 'fix', label: '修正', cls: 'bg-sky-600 text-white' },
+  { key: 'feature', label: '新機能', cls: 'bg-emerald-600 text-white' },
+  { key: 'trouble', label: '障害', cls: 'bg-rose-600 text-white' },
+  { key: 'maintenance', label: 'メンテナンス', cls: 'bg-amber-500 text-white' },
+] as const;
+export type OpsNoticeKind = (typeof OPS_NOTICE_KINDS)[number]['key'];
+export function isOpsNoticeKind(v: unknown): v is OpsNoticeKind {
+  return OPS_NOTICE_KINDS.some((k) => k.key === v);
+}
+export function kindOf(v: string | null | undefined): (typeof OPS_NOTICE_KINDS)[number] {
+  return OPS_NOTICE_KINDS.find((k) => k.key === v) ?? OPS_NOTICE_KINDS[0];
+}
 
 /** 帯に出すのは、公開してから何日まで */
 export const OPS_NOTICE_BAND_DAYS = 14;

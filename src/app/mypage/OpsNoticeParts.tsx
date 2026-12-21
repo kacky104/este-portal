@@ -14,8 +14,10 @@ export function useOpsNotices(): { notices: OpsNotice[]; loaded: boolean } {
     let alive = true;
     void createClient()
       .from('ops_notices')
-      .select('id, notice_date, title, body, published_at')
+      .select('id, notice_date, title, body, published_at, kind')
       .eq('is_published', true)
+      // ★ 第2167便: コネックエフだけに出すお知らせは、マイページには出さない
+      .in('audience', ['fukues', 'both'])
       .order('notice_date', { ascending: false })
       .order('id', { ascending: false })
       .limit(100)

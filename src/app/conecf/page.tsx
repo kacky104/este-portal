@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { enableConecf } from '@/app/actions/conecf';
 import { CONECF_OPTION_LINE, SET_PLAN_APPLY_LINE } from '@/lib/setPlan';
 import { FUKUES_ORIGIN } from '@/lib/crmHost';
+import { ConecfOpsNotices, useConecfOpsNotices } from './ConecfOpsNotices';
 
 // コネックエフのホーム（第395便 1a → 第396便 1b で連携の状態を足した）。
 
@@ -113,10 +114,15 @@ function SwitchCard({ enabledAt, canSwitch, staff, applyHref, onToast }: { enabl
 export default function ConecfHomePage() {
   const { toast, showToast } = useToast();
   const href = useConecfHref();
+  // ★ 第2167便（カッキーさん）: 運営からのお知らせ。PC（xl 以上）は右の欄、それより狭い画面はいちばん上に最新3件。読むのは1回
+  const { notices: opsNotices } = useConecfOpsNotices();
+  const hasNotices = opsNotices.length > 0;
   return (
-    <ConecfShell current="home" title="ホーム" toast={toast}>
+    <ConecfShell current="home" title="ホーム" toast={toast} wide>
       {(access) => (
-        <div className="space-y-3">
+        <div className={hasNotices ? 'max-w-[1400px] xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-5' : 'max-w-5xl'}>
+        <div className="space-y-3 min-w-0">
+          {hasNotices && <div className="xl:hidden"><ConecfOpsNotices notices={opsNotices} variant="top" /></div>}
           {/* ★ 第411便: 「◯◯ 様」の帯は外した（★ 店舗名はサイドバーに出ている。★ はじめての方へはサイドバーから） */}
           <SwitchCard
             enabledAt={access.enabledAt}
@@ -128,6 +134,8 @@ export default function ConecfHomePage() {
           {/* ★ 第884便（カッキーさん）: セラピストページ連携の連携率と未連携の一覧。第1776便: その下に連携済みの方も */}
           <CastLinkProgress salonId={access.salonId} editHref={(id) => href(`/girls/${id}`)} onToast={showToast} guideHref={href('/cast-guide')} aboutHref={href('/cast-about')} showLinked viewHref={(id) => href(`/cast-view/${id}`)} />
           <ConecfHome salonId={access.salonId} enabled={!!access.enabledAt} stopped={!!access.enabledAt && !access.contract} onToast={showToast} />
+        </div>
+        {hasNotices && <aside className="hidden xl:block"><ConecfOpsNotices notices={opsNotices} variant="side" /></aside>}
         </div>
       )}
     </ConecfShell>
