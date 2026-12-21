@@ -80,7 +80,11 @@ BASE, SECRET, SPAN, BACKOFF_FILE = sys.argv[1], sys.argv[2], int(sys.argv[3]), s
 # ★ 2026-09-02（第109便）で estama.jp（エステ魂）を追加。
 # ★ 2026-11-07（第1769便）で www.esthe-ranking.jp（全国エステランキング）を追加。
 # ★ 2026-11-10（第1903便）で qzin.jp（バニラ）を追加。
-ALLOWED_HOSTS = {"ranking-deli.jp", "eslove.jp", "estama.jp", "www.esthe-ranking.jp", "qzin.jp", "cocoa-job.jp", "www.fuzoku-job109.com"}  # 第1917便: ココアの動画の記事／第2073便: はじめての風俗アルバイト
+ALLOWED_HOSTS = {"ranking-deli.jp", "eslove.jp", "estama.jp", "www.esthe-ranking.jp", "qzin.jp", "cocoa-job.jp", "www.fuzoku-job109.com", "relaxation-spa-aillis.com"}  # 第2173便: 公式HP すぐるくん（アイリス様）／ 第1917便: ココアの動画の記事／第2073便: はじめての風俗アルバイト
+# ★★ 第2173便: 公式HP（すぐるくん）はお店ごとにドメインが違う。対応するお店のドメインを1つずつ足す。
+#   ★ この宛先へ投げてよいのは /admin/ で始まる場所だけ。フクエス側（src/lib/suguruHosts.ts の SUGURU_HOSTS）と同じ組にすること。
+ADMIN_ONLY_HOSTS = {"relaxation-spa-aillis.com"}
+ADMIN_ONLY_PATH = "/admin/"
 # ★★★ 第106便: ファイル付き POST のとき、画像を【取りに行ってよい先】。★ 宛先の表とは別（混ぜない）。
 #   ★ フクエス側（src/lib/relayMultipart.ts RELAY_FILE_HOSTS）と同じ組にすること。relayhosts の点検で突き合わせる。
 #   ★ 取りに行く口も1つに限る（/api/relay/file）。任意のURLを取りに行く道具にしない。
@@ -132,6 +136,11 @@ def check_url(url):
     if u.hostname not in ALLOWED_HOSTS:
         # ★ 前方一致・後方一致で書かないこと（ranking-deli.jp.evil.com が通る）
         return "許可していない宛先: %s" % u.hostname
+    if u.hostname in ADMIN_ONLY_HOSTS:
+        # ★ 第2173便: 管理画面だけ。「..」「.」や % で場所をずらす形も通さない（curl が畳んで別の場所になる）
+        p = u.path or ""
+        if (not p.startswith(ADMIN_ONLY_PATH)) or "/../" in p or "/./" in p or p.endswith("/..") or "%" in p or "//" in p or "\\" in p:
+            return "この宛先は管理画面（%s）だけ: %s" % (ADMIN_ONLY_PATH, u.hostname)
     return None
 
 def is_video_url(url):

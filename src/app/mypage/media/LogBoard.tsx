@@ -246,7 +246,7 @@ export function LogBoard({ salonId }: { salonId: number | null }) {
             // ★★ 記録が1件も無いサイトも選べるようにする。
             //   ★ 選べないと「まだ動いていない」ことを確かめられない
             // ★ 第768便（カッキーさん）: エステラブは外す（写メ日記の転送だけで、更新結果に記録が出ないため）
-            ...MEDIA_SITES.filter((s) => s.provider !== 'esulove').map((s) => ({ v: s.provider, t: s.name })),
+            ...MEDIA_SITES.filter((s) => s.provider !== 'esulove' && !s.adminGated).map((s) => ({ v: s.provider, t: s.name })),
           ]}
         />
         )}

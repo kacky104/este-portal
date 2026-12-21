@@ -22,6 +22,7 @@
 import zlib from 'node:zlib';
 import { encryptWithAad, decryptWithAad } from './mediaCredentials';
 import { assertRelayMultipart, type RelayMultipart } from './relayMultipart';
+import { SUGURU_HOSTS, SUGURU_ADMIN_PATH_PREFIX } from './suguruHosts';
 
 /**
  * ★ 転送を許すホスト。ここに無いものは投げない。★ VPS側（scripts/relay.sh）にも同じ表を置くこと。
@@ -36,7 +37,10 @@ import { assertRelayMultipart, type RelayMultipart } from './relayMultipart';
  * ★ 2026-11-07（第1769便）で www.esthe-ranking.jp（全国エステランキング）を追加。★ VPS 側（scripts/relay.sh）も同時に。
  */
 // ★ 2026-11-10（第1903便）で qzin.jp（バニラ）を追加。★ VPS 側（scripts/relay.sh）も同時に。
-export const RELAY_ALLOWED_HOSTS: readonly string[] = ['ranking-deli.jp', 'eslove.jp', 'estama.jp', 'www.esthe-ranking.jp', 'qzin.jp', 'cocoa-job.jp', 'www.fuzoku-job109.com'];  // ★ 第1917便: cocoa-job.jp（ココアの動画の記事）／第2073便: www.fuzoku-job109.com（はじめての風俗アルバイト）
+export const RELAY_ALLOWED_HOSTS: readonly string[] = ['ranking-deli.jp', 'eslove.jp', 'estama.jp', 'www.esthe-ranking.jp', 'qzin.jp', 'cocoa-job.jp', 'www.fuzoku-job109.com', 'relaxation-spa-aillis.com'];  // ★ 第2173便: relaxation-spa-aillis.com（公式HP すぐるくん・アイリス様。お店ごとのドメインは lib/suguruHosts.ts と3か所同時に足す）／ ★ 第1917便: cocoa-job.jp（ココアの動画の記事）／第2073便: www.fuzoku-job109.com（はじめての風俗アルバイト）
+
+/** ★ 第2173便: この宛先は /admin/ で始まる場所だけ（公式HP すぐるくん）。★ VPS 側（scripts/relay.sh の ADMIN_ONLY_HOSTS）と同じ組 */
+export const RELAY_ADMIN_ONLY_HOSTS: readonly string[] = SUGURU_HOSTS;
 
 /**
  * ★ 送ってよいリクエストヘッダー。ここに無いものは落とす。
@@ -118,6 +122,11 @@ export function assertAllowedUrl(url: string): URL {
   if (!RELAY_ALLOWED_HOSTS.includes(parsed.hostname)) {
     // ★ 前方一致・後方一致で判定しない（evil-ranking-deli.jp / ranking-deli.jp.evil.com が通る）
     throw new Error('許可していない宛先: ' + parsed.hostname);
+  }
+  // ★★ 第2173便: 公式HP（すぐるくん）のドメインは、管理画面（/admin/）だけ。公開ページや、ほかの場所へは投げない。
+  //   ★ new URL が「..」を畳んだあとの pathname で見る（/admin/../x は /x になって、ここで落ちる）
+  if (RELAY_ADMIN_ONLY_HOSTS.includes(parsed.hostname) && !parsed.pathname.startsWith(SUGURU_ADMIN_PATH_PREFIX)) {
+    throw new Error('この宛先は管理画面（' + SUGURU_ADMIN_PATH_PREFIX + '）だけ: ' + parsed.hostname);
   }
   return parsed;
 }

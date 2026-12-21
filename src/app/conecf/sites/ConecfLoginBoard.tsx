@@ -100,7 +100,7 @@ export function ConecfLoginBoard({ salonId, contract, stopped = false, onToast }
   const [ask, setAsk] = useState<'' | 'delete' | 'pause' | 'resume'>('');
 
   // ★ 第1117便: ID・PASS を変えたら、外枠（赤帯・ココアの出し分け）も読み直す
-  const { refresh: refreshShell } = useConecfSession();
+  const { refresh: refreshShell, state: shellState } = useConecfSession();
   // ★ 第1399便: 運営がほかの人の店を操作中か。説明への同意は店舗様ご本人のもの＝運営は同意の要る保存ができない（サーバーでも止めている）
   const acting = useConecfActing();
   const load = useCallback(async () => {
@@ -199,7 +199,8 @@ export function ConecfLoginBoard({ salonId, contract, stopped = false, onToast }
   };
 
   // ── 表の行 ──
-  const sites = sortSitesForLogin(MEDIA_SITES);
+  // ★ 第2173便: 運営が ON にした店だけに出すサイト（公式HP すぐるくん）は、ON の店でなければ表に出さない
+  const sites = sortSitesForLogin(MEDIA_SITES).filter((s) => !s.adminGated || (s.provider === 'suguru' && shellState?.suguruNav === true));
   const isRegistered = (s: MediaSite) => rowsOf(s.provider).length > 0;
   const shown = sites.filter((s) => (tab === 'all' ? true : tab === 'registered' ? isRegistered(s) : !isRegistered(s)));
   // ★ フクエスは「対応サイト一覧」「登録済」に出す（★ ID・PASS はいらない・外せない）

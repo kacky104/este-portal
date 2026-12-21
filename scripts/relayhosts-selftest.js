@@ -60,8 +60,28 @@ if (fukues && vps) {
   eq('★ ポートを書かない', sortU(fukues).some((h) => h.includes(':')), false);
 
   // ★ いま許しているのはこの3つだけ。★ 増やすときはここも直す（気づかず増えないように）
-  eq('★ いま許しているのは駅ちか・エステラブ・エステ魂・全国エステランキング・バニラ・ココア（第1903・1917便）だけ',
-    sortU(fukues), ['cocoa-job.jp', 'eslove.jp', 'estama.jp', 'qzin.jp', 'ranking-deli.jp', 'www.esthe-ranking.jp', 'www.fuzoku-job109.com']);
+  eq('★ いま許しているのは駅ちか・エステラブ・エステ魂・全国エステランキング・バニラ・ココア・はじ風と、公式HP すぐるくんのお店（第2173便）だけ',
+    sortU(fukues), ['cocoa-job.jp', 'eslove.jp', 'estama.jp', 'qzin.jp', 'ranking-deli.jp', 'relaxation-spa-aillis.com', 'www.esthe-ranking.jp', 'www.fuzoku-job109.com']);
+
+  // ── 第2173便: 公式HP（すぐるくん）のドメインは3か所でそろえる（lib/suguruHosts.ts・両方の allowlist・relay.sh の ADMIN_ONLY_HOSTS）──
+  const sg = fs.readFileSync(path.join(root, 'src/lib/suguruHosts.ts'), 'utf8');
+  const sgM = /SUGURU_HOSTS:\s*readonly string\[\]\s*=\s*\[([^\]]*)\]/.exec(sg);
+  const suguru = sgM ? sgM[1].split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean) : null;
+  const aoM = /ADMIN_ONLY_HOSTS\s*=\s*\{([^}]*)\}/.exec(sh);
+  const adminOnly = aoM ? aoM[1].split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean) : null;
+  eq('★ すぐるくんの表を読める（フクエス側）', suguru !== null, true);
+  eq('★ すぐるくんの表を読める（VPS側）', adminOnly !== null, true);
+  if (suguru && adminOnly) {
+    eq('★★★ すぐるくんのドメインが2か所で一致する', sortU(suguru), sortU(adminOnly));
+    eq('★★ すぐるくんのドメインは、どれも allowlist に入っている', suguru.filter((h) => !fukues.includes(h)), []);
+    eq('★ すぐるくんの表にワイルドカード・スキーム・ポートを書かない', suguru.some((h) => /[*/:]/.test(h)), false);
+  }
+  const pfxTs = /SUGURU_ADMIN_PATH_PREFIX\s*=\s*'([^']+)'/.exec(sg);
+  const pfxSh = /ADMIN_ONLY_PATH\s*=\s*"([^"]+)"/.exec(sh);
+  eq('★★ すぐるくんへ投げてよい場所の頭が2か所で一致する', pfxTs && pfxTs[1], pfxSh && pfxSh[1]);
+  eq('★ 場所の頭は /admin/', pfxTs && pfxTs[1], '/admin/');
+  eq('★ フクエス側が管理画面だけに絞っている', /RELAY_ADMIN_ONLY_HOSTS\.includes\(parsed\.hostname\)/.test(ts), true);
+  eq('★ VPS側も管理画面だけに絞っている', /u\.hostname in ADMIN_ONLY_HOSTS/.test(sh), true);
 }
 
 // ── 判定の規則そのもの（両方に同じ文言でコメントがあること）──

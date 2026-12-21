@@ -61,6 +61,11 @@ export type MediaSite = {
    */
   notYetKind: '' | 'preparing' | 'blocked';
   /**
+   * ★ 第2173便（カッキーさん）: 運営が /admin で ON にした店だけに出すサイト（公式HP すぐるくん）。
+   *   true のサイトは、ON の店でなければ「ID・パスワード登録」の表に出さない（エステ魂オプションと同じ考え方）。省略は「全店に出す」。
+   */
+  adminGated?: boolean;
+  /**
    * ★★ いまどこまでできるか。★ accepting が true のときだけ画面に出す（第80便）。
    *   空文字なら出さない（＝ひととおりできる、という意味）。
    *
@@ -341,6 +346,30 @@ export const MEDIA_SITES: readonly MediaSite[] = [
     needsShopId: false,
     idLabel: '',
     idHint: '',
+  },
+  {
+    provider: 'suguru',
+    name: '公式HP（すぐるくん）',
+    // ★★ 2026-12-22（第2173便・カッキーさん・アイリス様のご相談）: お店の公式ホームページ（テンプレートサイト「すぐるくん」）。
+    //   ★ 管理画面はお店ごとのドメイン（https://<ドメイン>/admin/…）。対応するドメインは lib/suguruHosts.ts の表（運営が足す）
+    //   ★ この便は土台だけ（表に足す・どの店に出すか・宛先の守り）。ID・パスワードはまだ預からない（accepting: false）。
+    //     ログイン → セラピスト一覧 → 出勤（7日分）の順に作る（設計メモ_すぐるくん連携_第1弾_出勤）
+    can: ['work'],
+    slots: 1,
+    readable: false,
+    accepting: false,
+    notYet: '準備中です。出勤の更新から、順に使えるようにします。',
+    notYetKind: 'preparing',
+    stageNote: '',
+    // ★ 実測（2026-12-22）: ログインは「ユーザー名」と「パスワード」の2つ。画像認証は無い
+    loginIdLabel: 'ユーザー名',
+    diaryAddressSource: 'none',
+    diaryPostMethod: 'none',
+    // ★ 店舗ID の欄に、公式HPのアドレス（ドメイン）を入れてもらう（salon_media_credentials.shop_id・新しい列は作らない）
+    needsShopId: true,
+    idLabel: '公式HPのアドレス',
+    idHint: '例）example.com（https:// や /admin は付けません）',
+    adminGated: true,
   },
 ];
 

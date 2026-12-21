@@ -56,7 +56,8 @@ eq('預かるサイトには見出しがある',
   v.MEDIA_SITES.filter((s) => s.needsShopId && (!s.idLabel || !s.idHint)).length, 0);
 
 console.log('── 1. 表そのもの ──');
-eq('6サイトある（第1903便でバニラ・第2073便ではじめての風俗アルバイト）', v.MEDIA_SITES.length, 6);
+eq('7サイトある（第1903便でバニラ・第2073便ではじめての風俗アルバイト・第2173便で公式HP すぐるくん）', v.MEDIA_SITES.length, 7);
+eq('★ 第2173便: 運営が ON にした店だけに出すのは、公式HP（すぐるくん）だけ', v.MEDIA_SITES.filter((s) => s.adminGated).map((s) => s.provider), ['suguru']);
 eq('★ 読めるのは1つだけ（駅ちか）', v.MEDIA_SITES.filter((s) => s.readable).length, 1);
 eq('★ 読めるのは駅ちか', v.MEDIA_SITES.find((s) => s.readable).provider, 'ekichika');
 // ★ 第80便でエステラブを開けたが、★ 第82便で閉じ直した（403・追記61 §333）。
@@ -339,7 +340,7 @@ console.log('\n── ★★ ログイン情報の並び ──');
      ]).map((s) => s.provider), ['a', 'b']);
   // ★★ 元の表は並べ替えない（他の画面もこの順を使う）
   eq('★★ MEDIA_SITES そのものは動かない',
-     v.MEDIA_SITES.map((s) => s.provider), ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109']);
+     v.MEDIA_SITES.map((s) => s.provider), ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109', 'suguru']);
 }
 
 console.log('\n── ★★★ いま送れるもの（第117便）──');

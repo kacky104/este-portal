@@ -67,3 +67,11 @@ export async function hasConecfEkichikaRankImages(salonId: number): Promise<bool
     return !error && (data ?? []).length > 0;
   } catch { return false; }
 }
+
+/** ★ 第2173便: 公式HP（すぐるくん）を「ID・パスワード登録」に出すか（運営が ON にしている）。読めなければ出さない */
+export async function hasConecfSuguru(salonId: number): Promise<boolean> {
+  try {
+    const { data, error } = await createServiceClient().from('conecf_suguru').select('salon_id').eq('salon_id', salonId).eq('admin_enabled', true).limit(1);
+    return !error && (data ?? []).length > 0;
+  } catch { return false; }
+}

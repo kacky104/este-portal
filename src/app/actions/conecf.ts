@@ -6,7 +6,7 @@ import { createClient } from '@/app/lib/supabase/server';
 import { ADMIN_UUID } from '@/app/lib/admin';
 import { isActiveOpsStaff, recordStaffConecfSwitch, staffEnteredByRequest, staffMayOperate } from '@/app/lib/opsStaff';
 import { createServiceClient } from '@/app/lib/supabase/service';
-import { hasConecfEsutamaOptions, hasConecfZenkokuOptions, hasConecfVanillaBlog, hasConecfJob109Bump, hasConecfEkichikaMovies, hasConecfEkichikaMagazines, hasConecfEkichikaRankImages } from '@/app/lib/conecf/navFlags';
+import { hasConecfEsutamaOptions, hasConecfZenkokuOptions, hasConecfVanillaBlog, hasConecfJob109Bump, hasConecfSuguru, hasConecfEkichikaMovies, hasConecfEkichikaMagazines, hasConecfEkichikaRankImages } from '@/app/lib/conecf/navFlags';
 import { setMediaLinkMode } from '@/app/actions/mediaCredentials';
 import { providerLabel } from '@/lib/mediaAudit';
 import { computeStoreLinkAlerts } from '@/app/lib/media/storeStallHold';
@@ -191,7 +191,7 @@ export async function setConecfActingSalon(input: { salonId: number | null }): P
  * ★ ココアの出し分け: 駅ちかの ID・PASS がある店、または自動投稿がオンの店（第474便）。
  *   ★ 読めなければ出す（★ 止める道を隠さない）。★ 赤帯は読めなければ空（★ 画面は止めない）。
  */
-export type ConecfShellState = { access: ConecfAccess; alerts: MediaLinkAlert[]; cocoaNav: boolean; /** ★ 2026-11-04: シフト管理表を出すか（SHIFT_SALON_IDS） */ shiftNav: boolean; /** ★ 第1740便: 新しい希望の数（左メニューのバッジ） */ shiftNew: number; /** ★ 第1799便: エステ魂オプションを出すか（運営が ON にした店だけ） */ esutamaOptNav?: boolean; /** ★ 第1831便: 全国エステランキングのニュース・おすすめを出すか */ zenkokuOptNav?: boolean; /** ★ 第1840便: 駅ちか動画投稿を出すか */ ekiMovieNav?: boolean; /** ★ 第1844便: 駅ちかプラチナムマガジンを出すか */ ekiMagazineNav?: boolean; /** ★ 第1846便: 駅ちかの店舗メイン／ランキングを出すか */ ekiRankImgNav?: boolean; /** ★ 第1903便: バニラ店長ブログを出すか */ vanillaBlogNav?: boolean; /** ★ 第2073便: はじ風の上位表示を出すか */ job109BumpNav?: boolean };
+export type ConecfShellState = { /** ★ 第2173便: 公式HP（すぐるくん）を ID・パスワード登録に出すか（運営が ON にした店だけ） */ suguruNav?: boolean; access: ConecfAccess; alerts: MediaLinkAlert[]; cocoaNav: boolean; /** ★ 2026-11-04: シフト管理表を出すか（SHIFT_SALON_IDS） */ shiftNav: boolean; /** ★ 第1740便: 新しい希望の数（左メニューのバッジ） */ shiftNew: number; /** ★ 第1799便: エステ魂オプションを出すか（運営が ON にした店だけ） */ esutamaOptNav?: boolean; /** ★ 第1831便: 全国エステランキングのニュース・おすすめを出すか */ zenkokuOptNav?: boolean; /** ★ 第1840便: 駅ちか動画投稿を出すか */ ekiMovieNav?: boolean; /** ★ 第1844便: 駅ちかプラチナムマガジンを出すか */ ekiMagazineNav?: boolean; /** ★ 第1846便: 駅ちかの店舗メイン／ランキングを出すか */ ekiRankImgNav?: boolean; /** ★ 第1903便: バニラ店長ブログを出すか */ vanillaBlogNav?: boolean; /** ★ 第2073便: はじ風の上位表示を出すか */ job109BumpNav?: boolean };
 
 export async function getConecfShellState(): Promise<ConecfShellState> {
   const access = await getConecfAccess();
@@ -214,8 +214,8 @@ export async function getConecfShellState(): Promise<ConecfShellState> {
   const shiftNav = shiftAllowedForSalon(salonId);
   // ★ 2026-11-05: メニューは開ける店ならオフでも出す（そこでオンにする）。バッジはオンの店だけ
   const shiftNew = shiftNav && (await readShiftEnabled(svc, salonId)) ? await countShiftNew(svc, salonId) : 0;
-  const [esutamaOptNav, zenkokuOptNav, ekiMovieNav, ekiMagazineNav, ekiRankImgNav, vanillaBlogNav, job109BumpNav] = await Promise.all([hasConecfEsutamaOptions(salonId), hasConecfZenkokuOptions(salonId), hasConecfEkichikaMovies(salonId), hasConecfEkichikaMagazines(salonId), hasConecfEkichikaRankImages(salonId), hasConecfVanillaBlog(salonId), hasConecfJob109Bump(salonId)]);
-  return { access, alerts, cocoaNav, shiftNav, shiftNew, esutamaOptNav, zenkokuOptNav, ekiMovieNav, ekiMagazineNav, ekiRankImgNav, vanillaBlogNav, job109BumpNav };
+  const [esutamaOptNav, zenkokuOptNav, ekiMovieNav, ekiMagazineNav, ekiRankImgNav, vanillaBlogNav, job109BumpNav, suguruNav] = await Promise.all([hasConecfEsutamaOptions(salonId), hasConecfZenkokuOptions(salonId), hasConecfEkichikaMovies(salonId), hasConecfEkichikaMagazines(salonId), hasConecfEkichikaRankImages(salonId), hasConecfVanillaBlog(salonId), hasConecfJob109Bump(salonId), hasConecfSuguru(salonId)]);
+  return { access, alerts, cocoaNav, shiftNav, shiftNew, esutamaOptNav, zenkokuOptNav, ekiMovieNav, ekiMagazineNav, ekiRankImgNav, vanillaBlogNav, job109BumpNav, suguruNav };
 }
 
 /**
