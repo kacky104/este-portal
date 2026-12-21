@@ -904,7 +904,7 @@ export default function TherapistEditPage() {
         </div>
 
         {/* 写メ日記 メール投稿アドレス（2026-08-21 第27便）。
-            ベンリー等の更新代行システムの「日記転送先」にこのアドレスを登録すると、
+            更新代行システムの「日記転送先」にこのアドレスを登録すると、
             件名=タイトル・本文=日記・添付=写真 のメールで自動投稿される。 */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 space-y-3">
           <h2 className="text-sm font-black text-slate-700">写メ日記 メール投稿アドレス</h2>

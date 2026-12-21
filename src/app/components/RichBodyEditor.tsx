@@ -272,7 +272,7 @@ export function RichBodyEditor({ value, onChange, placeholder }: {
             <textarea value={src} onChange={(e) => setSrc(e.target.value)} rows={18} spellCheck={false}
               className="w-full border border-slate-300 px-3 py-2 font-mono text-[13px] leading-relaxed outline-none focus:border-indigo-400" />
             <p className="text-[12px] leading-relaxed text-slate-500">
-              ベンリーなどの「ソース」をそのまま貼り付けられます。画像（img）とリンク（a）は載せられないので外します（リンクは文字だけ残ります）。「全体の色」の枠は、ここには出ません。
+              ほかの一括更新ツールの「ソース」をそのまま貼り付けられます。画像（img）とリンク（a）は載せられないので外します（リンクは文字だけ残ります）。「全体の色」の枠は、ここには出ません。
             </p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setSrc(null)} className="h-9 min-w-[96px] bg-black/[0.07] px-4 text-[14px] text-slate-700">キャンセル</button>

@@ -200,7 +200,7 @@ export function checkSalonDiarySource(diarySource: string | null | undefined): S
   if (s === 'benry') {
     return {
       ok: false,
-      message: '他媒体で書いてベンリー経由で受け取る設定のため、フクエスからは送りません',
+      message: '他媒体で書いて更新代行システム経由で受け取る設定のため、フクエスからは送りません',
     };
   }
   // ★ 知らない値・空は【送らない側】へ倒す。★ 「たぶんフクエス」で送らない
