@@ -122,6 +122,11 @@ import { buildZenkokuLoginPageRequest, buildZenkokuLoginRequest } from '@/lib/ze
 import { buildVanillaLoginRequest } from '@/lib/vanillaBlog';
 import { buildJob109LoginRequest } from '@/lib/job109Bump';
 import { zenkokuFirstDayRequest, ZENKOKU_WINDOW_DAYS, ZENKOKU_WRITE_ENABLED } from '@/lib/zenkokuFlow';
+// ★ 第2174便: 公式HP（すぐるくん）。ログイン → セラピスト一覧（読むだけ）
+import { buildSuguruLoginPageRequest, buildSuguruLoginRequest } from '@/lib/suguruRequests';
+import { SUGURU_NAME } from '@/lib/suguruFlow';
+import type { SuguruLoginForm } from '@/lib/suguruParse';
+import { normalizeSuguruHost, isSuguruHost } from '@/lib/suguruHosts';
 import { toZenkokuRange, type ZenkokuLoginForm, type ZenkokuGirl } from '@/lib/zenkokuParse';
 import { normalizeName as normalizeMediaName } from '@/lib/mediaMatch';
 
@@ -135,7 +140,7 @@ import { normalizeName as normalizeMediaName } from '@/lib/mediaMatch';
 // ★ 2026-11-07（第1769便）で全国エステランキングを追加。★ ログイン → セラピスト一覧 → 日ごとの出勤（7日）。書き込みは zenkokuFlow.ZENKOKU_WRITE_ENABLED が開けるまで読むだけ
 // ★ 2026-11-10（第1903便）でバニラを追加。★ ログイン → 管理画面トップ（接続テスト）／店長ブログの投稿だけ
 // ★ 2026-12-02（第2073便）ではじめての風俗アルバイト（job109）を追加。★ ログイン → 上位表示の画面（接続テスト）／上位表示ボタンだけ
-const SUPPORTED_PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109'] as const;
+const SUPPORTED_PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109', 'suguru'] as const;   // ★ 第2174便: 公式HP（すぐるくん）
 
 /**
  * 媒体ごとの「最初の段」。
@@ -145,7 +150,13 @@ const SUPPORTED_PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanil
 function firstStep(
   provider: string,
   cred: { shopId: string; loginId: string; password: string },
-): { purpose: 'login' | 'esulove_login' | 'esutama_login_page' | 'zenkoku_login_page' | 'vanilla_login' | 'job109_login'; method: 'GET' | 'POST'; url: string; headers: Record<string, string>; body: string } {
+): { purpose: 'login' | 'esulove_login' | 'esutama_login_page' | 'zenkoku_login_page' | 'vanilla_login' | 'job109_login' | 'suguru_login_page'; method: 'GET' | 'POST'; url: string; headers: Record<string, string>; body: string } {
+  if (provider === 'suguru') {
+    // ★ 第2174便: 先にログイン画面を GET して隠し値 token と Cookie を拾う。★ 認証情報はまだ使わない
+    //   ★ 店舗ID の欄（shop_id）に公式HPのドメインが入っている。表に無いドメインは、呼ぶ前に startRelayFlow が断っている（ここでも組めない）
+    const r = buildSuguruLoginPageRequest(normalizeSuguruHost(cred.shopId));
+    return { purpose: 'suguru_login_page', method: 'GET', url: r.url, headers: r.headers, body: '' };
+  }
   if (provider === 'job109') {
     // ★ 第2073便: はじめての風俗アルバイトのログインはメールアドレスとパスワードだけ（隠し値なし）。いきなり POST する
     const r = buildJob109LoginRequest({ loginId: cred.loginId, password: cred.password });
@@ -531,7 +542,9 @@ export async function startRelayFlow(params: {
   //   ★ 第1804便: 書き込みを開けたあとも、接続テスト・試し打ち（読むだけ）は「反映しない」の枠で通す（はじめて送る前に違いを見られるように）
   const zenkokuReadOnlyTest = params.provider === 'zenkoku'
     && (params.intent === 'connect_test' || params.intent === 'work_dryrun');
-  if (src && String((src as { link_mode?: string }).link_mode) === 'none' && !zenkokuReadOnlyTest) {
+  // ★ 第2174便: 公式HP（すぐるくん）も同じ。書き込みを開けるまで「フクエスから反映」にできないので、接続テスト（読むだけ）は「反映しない」の枠でも通す
+  const suguruReadOnlyTest = params.provider === 'suguru' && params.intent === 'connect_test';
+  if (src && String((src as { link_mode?: string }).link_mode) === 'none' && !zenkokuReadOnlyTest && !suguruReadOnlyTest) {
     // ★ 第198便（2026-09-07）: 文言を今の画面の言葉（「反映しない」・第90便）に揃え、直し方まで書く。
     //   ★ 旧「この枠は「連携しない」に設定されています」は、画面のどこにも無い呼び名だった（カッキーさんが実機で踏んだ）。
     //   ★ 決めごと（none の枠では鍵を使わない・第45便）はそのまま。名簿を読むだけでも入らない。
@@ -640,6 +653,19 @@ export async function startRelayFlow(params: {
     slot: params.slot,
   });
 
+  // ★★ 第2174便: 公式HP（すぐるくん）。いまは接続テスト（ログイン → セラピスト一覧を読む）だけ。ほかの用事は始めない。
+  //   ★ お店のドメイン（shop_id）が表（lib/suguruHosts.ts）に無ければ、どこへも投げない。
+  let suguruHost = '';
+  if (params.provider === 'suguru') {
+    if (params.intent !== 'connect_test') {
+      return { ok: false, reason: 'unsupported', note: SUGURU_NAME + 'は、いまは接続の確認までです（出勤の更新は準備中です）' };
+    }
+    suguruHost = normalizeSuguruHost(String(cred.shop_id ?? ''));
+    if (!suguruHost || !isSuguruHost(suguruHost)) {
+      return { ok: false, reason: 'unsupported', note: 'この公式HPのアドレスは、まだ対応していません。運営事務局までご連絡ください' };
+    }
+  }
+
   const login = firstStep(params.provider, {
     shopId: String(cred.shop_id ?? ''),
     loginId: String(cred.login_id ?? ''),
@@ -657,6 +683,7 @@ export async function startRelayFlow(params: {
   }
 
   const context: RelayFlowContext = {
+    ...(suguruHost ? { suguruHost } : {}),
     ...newFlowContext({
       flowId: crypto.randomUUID(),
       intent: params.intent,
@@ -1197,6 +1224,24 @@ export async function advanceRelayFlow(params: {
     }
   }
 
+  // ★★★ 公式HP すぐるくん（第2174便）: ログイン画面を読めた → ここで初めて認証情報を復号してログイン POST を組む
+  if (outcome.kind === 'suguru_login_needed') {
+    const r = await buildSuguruLoginStep(params, outcome.form, outcome.context);
+    if ('stop' in r) {
+      audits.push(...r.stop.audits);
+      note = outcome.note + ' → ' + r.stop.note;
+    } else {
+      next = r.next;
+    }
+  }
+
+  // ★★★ 公式HP すぐるくんのセラピスト一覧を読めた（第2174便）。写しを残して終わる（この便は接続の確認まで）
+  if (outcome.kind === 'suguru_roster') {
+    if (outcome.warnings.length > 0) console.warn('[relay] 公式HP（すぐるくん）の一覧の気になること:', outcome.warnings.slice(0, 10).join(' / '));
+    const snap = await saveEsutamaRoster(params, outcome.rows.map((r) => ({ castId: r.castId, name: r.name, hidden: r.hidden })) as EsutamaRosterRow[], outcome.context);
+    note = outcome.note + ' → ' + snap.note;
+  }
+
   // ★★★ 全国エステランキング（第1769便）: ログイン画面を読めた → ここで初めて認証情報を復号してログイン POST を組む
   if (outcome.kind === 'zenkoku_login_needed') {
     const r = await buildZenkokuLoginStep(params, outcome.form, outcome.context);
@@ -1677,7 +1722,7 @@ export async function advanceRelayFlow(params: {
     outcome.audits.length > 0 &&
     outcome.audits.every((a) => a.event !== 'login');
   // ★ エステ魂のログイン POST を組めなかった（認証情報が読めない等）は stop（認証の話なので店舗に見せる）
-  const esutamaLoginFailed = (outcome.kind === 'esutama_login_needed' || outcome.kind === 'zenkoku_login_needed') && !next;
+  const esutamaLoginFailed = (outcome.kind === 'esutama_login_needed' || outcome.kind === 'zenkoku_login_needed' || outcome.kind === 'suguru_login_needed') && !next;
   const settle: 'next' | 'done' | 'stop' = next
     ? 'next'
     : esutamaLoginFailed
@@ -1690,6 +1735,8 @@ export async function advanceRelayFlow(params: {
         || outcome.kind === 'esutama_roster'
         // ★ 第1769便: 全国エステランキングの一覧が読めた＝ログインは成功している
         || outcome.kind === 'zenkoku_roster'
+        // ★ 第2174便: 公式HP（すぐるくん）の一覧が読めた＝ログインは成功している
+        || outcome.kind === 'suguru_roster'
         // ★ エステ魂の魂セラピスト一覧が読めた（第130便）。★ 同じ理由で認証の話ではない
         || outcome.kind === 'esutama_therapists'
         || outcome.kind === 'diary_list' || outcome.kind === 'diary_detail'
@@ -1698,7 +1745,7 @@ export async function advanceRelayFlow(params: {
         || photoStoppedButLoggedIn
         || articleStoppedButLoggedIn
       ? 'done'
-      : outcome.kind === 'esutama_login_needed' || outcome.kind === 'zenkoku_login_needed'
+      : outcome.kind === 'esutama_login_needed' || outcome.kind === 'zenkoku_login_needed' || outcome.kind === 'suguru_login_needed'
         ? 'stop'   // ★ 上の esutamaLoginFailed で拾っている。型を閉じるためだけ
         : outcome.kind;
   await stampCredential(params, settle, audits);
@@ -2104,6 +2151,36 @@ async function buildEsutamaLoginStep(
       context: { ...ctx, esutamaCsrf: undefined },
     },
   };
+}
+
+/** ★ 第2174便: 公式HP（すぐるくん）のログイン POST を組む（★ パスワードを復号するのはここだけ） */
+async function buildSuguruLoginStep(
+  params: { salonId: number; provider: string; slot: number },
+  form: SuguruLoginForm,
+  ctx: RelayFlowContext,
+): Promise<{ next: FlowNextRequest } | { stop: { audits: FlowAudit[]; note: string } }> {
+  const supabase = createServiceClient();
+  const { data: cred, error } = await supabase
+    .from('salon_media_credentials')
+    .select('shop_id, login_id, password_enc, is_enabled')
+    .eq('salon_id', params.salonId)
+    .eq('provider', params.provider)
+    .eq('slot', params.slot)
+    .maybeSingle();
+  if (error || !cred) {
+    return { stop: { audits: [{ event: 'login', outcome: 'failed', summary: SUGURU_NAME + 'のログイン情報を読めませんでした', detail: { reason: 'credential_read_failed', flowId: ctx.flowId } }], note: 'ログイン情報を読めなかった' } };
+  }
+  if (cred.is_enabled !== true) {
+    return { stop: { audits: [{ event: 'login', outcome: 'stopped', summary: 'この連携は停止中のため、ログインしませんでした', detail: { reason: 'disabled', flowId: ctx.flowId } }], note: '停止中' } };
+  }
+  // ★ 途中でアドレスが書き換わっていたら投げない（始めたときのドメインと同じ・表にあるドメインだけ）
+  const host = normalizeSuguruHost(String(cred.shop_id ?? ''));
+  if (!host || !isSuguruHost(host) || host !== ctx.suguruHost) {
+    return { stop: { audits: [{ event: 'login', outcome: 'failed', summary: SUGURU_NAME + 'の公式HPのアドレスが変わったため、ログインしませんでした。もう一度お試しください', detail: { reason: 'host_changed', flowId: ctx.flowId } }], note: 'ドメインが始めたときと違う' } };
+  }
+  const password = decryptSecret(cred.password_enc as string, { salonId: params.salonId, provider: params.provider, slot: params.slot });
+  const r = buildSuguruLoginRequest(host, { loginId: String(cred.login_id ?? ''), password }, form, ctx.cookie);
+  return { next: { purpose: 'suguru_login', method: r.method, url: r.url, headers: r.headers, body: r.body, context: ctx } };
 }
 
 /** ★ 第1769便: 全国エステランキングのログイン POST を組む（★ パスワードを復号するのはここだけ） */

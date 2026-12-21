@@ -32,6 +32,9 @@ import { findMediaSite, sendableCapabilities, capabilityLabel } from '@/lib/medi
 import { workProblemOf, type WorkProblem } from '@/lib/workProblem';
 // ★ 第1770便: 全国エステランキングは、書き込みを開けるまで【フクエスから反映】にできない
 import { ZENKOKU_WRITE_ENABLED } from '@/lib/zenkokuFlow';
+import { SUGURU_WRITE_ENABLED } from '@/lib/suguruFlow';
+import { normalizeSuguruHost, isSuguruHost } from '@/lib/suguruHosts';
+import { hasConecfSuguru } from '@/app/lib/conecf/navFlags';
 import { loadLoginRejectPaused } from '@/app/lib/media/loginAutoPause';
 import { isOwnerLiveRow, isCastLiveRow, type ImasuguRow } from '@/lib/imasugu';
 // ★ 第372便: セラピストの既定画像（本人→店舗→運営）を当てる（第217便の決め方をそのまま使う）
@@ -81,7 +84,8 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 //   ★ 2026-11-07（第1772便）で全国エステランキング（zenkoku）を追加（DB の CHECK は 20261107_import_sources_zenkoku.sql）。
 //   ★ 2026-11-10（第1903便）でバニラ（vanilla）を追加。★ 店長ブログだけ。連携の向き（salon_import_sources）は作らない（下の ensureSendOnlySource）
 //   ★ 2026-12-02（第2073便）ではじめての風俗アルバイト（job109）を追加。★ 上位表示ボタンだけ。連携の向きは作らない（ensureSendOnlySource）
-const PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109'];
+//   ★ 2026-12-22（第2174便）で公式HP すぐるくん（suguru）を追加。★ 運営が /admin で ON にした店だけ（保存の口で見る）。いまは接続の確認まで
+const PROVIDERS = ['ekichika', 'esulove', 'esutama', 'zenkoku', 'vanilla', 'job109', 'suguru'];
 
 /** その店舗を操作してよいか（オーナー本人・運営）。 */
 async function assertSalonOwner(salonId: number): Promise<Result<{ userId: string; /** ★ 第1399便: 持ち主本人か（運営がほかの人の店を触っているときは false） */ isOwner: boolean; /** ★ 第2143便: 運営スタッフ */ isStaff: boolean }>> {
@@ -400,8 +404,20 @@ export async function saveMediaCredential(input: {
     };
   }
 
-  const shopId = (input.shopId ?? '').trim();
+  let shopId = (input.shopId ?? '').trim();
   const loginId = (input.loginId ?? '').trim();
+
+  // ★★★ 第2174便（2026-12-22・カッキーさん）: 公式HP（すぐるくん）は、運営が /admin で ON にした店だけ。
+  //   ★ 店舗ID の欄に入れるのは公式HPのアドレス。ドメインだけに整えて、表（lib/suguruHosts.ts）にあるものだけ預かる。
+  //     表に無いドメインを預かっても、送る先が無い（中継が断る）。★ 画面だけで守らない（受け口で見る）。
+  if (input.provider === 'suguru') {
+    if (!(await hasConecfSuguru(salonId))) return { ok: false, error: '公式HP（すぐるくん）の連携は、まだお使いいただけません。運営事務局までご連絡ください' };
+    const typed = shopId || String((existing?.shop_id as string | null) ?? '');
+    const host = normalizeSuguruHost(typed);
+    if (!host) return { ok: false, error: '公式HPのアドレスを入れてください（例：example.com）' };
+    if (!isSuguruHost(host)) return { ok: false, error: 'この公式HPのアドレスは、まだ対応していません。運営事務局までご連絡ください' };
+    shopId = host;
+  }
   const password = input.password ?? '';
 
   // ★★ 店舗IDを預かるサイトでだけ必須にする（第81便）。
@@ -839,6 +855,10 @@ async function applyLinkMode(input: {
 
   // ★★★ 第1770便（2026-11-07・カッキーさん）: 全国エステランキングは、書き込みを開けるまで（zenkokuFlow.ZENKOKU_WRITE_ENABLED）
   //   【フクエスから反映】にできない。★ 押せてしまうと、送れないまま「止まっています」が店舗様に出る。★ 画面でも出さない（canSwitch）
+  // ★ 第2174便: 公式HP（すぐるくん）も同じ（書き込みを開けるまで【フクエスから反映】にできない）
+  if ((input.mode === 'write' || input.mode === 'write_auto') && input.provider === 'suguru' && !SUGURU_WRITE_ENABLED) {
+    return { ok: false, error: '公式HP（すぐるくん）への出勤の反映は準備中です。できあがるまでお待ちください' };
+  }
   if ((input.mode === 'write' || input.mode === 'write_auto') && input.provider === 'zenkoku' && !ZENKOKU_WRITE_ENABLED) {
     return { ok: false, error: '全国エステランキングへの出勤の反映は準備中です。できあがるまでお待ちください' };
   }
@@ -2217,7 +2237,8 @@ export async function getMediaOverview(input: { salonId: string | number; servic
       // ★ read の文言には媒体の名前が入る（第86便）。★ 決め打ちにしない
       statusLabel: directionLabel(direction, providerLabel(provider)),
       // ★ 第1770便: 全国エステランキングは、書き込みを開けるまでボタンを出さない
-      canSwitch: provider === 'zenkoku' && !ZENKOKU_WRITE_ENABLED ? false : canSwitchDirection(facts),
+      // ★ 第2174便: 公式HP（すぐるくん）も、書き込みを開けるまでボタンを出さない
+      canSwitch: (provider === 'zenkoku' && !ZENKOKU_WRITE_ENABLED) || (provider === 'suguru' && !SUGURU_WRITE_ENABLED) ? false : canSwitchDirection(facts),
       // ★ 生の link_mode を画面へ流さず、要る1点だけを boolean にして渡す
       autoOn: facts.linkMode === 'write_auto',
       hasCredential: facts.hasCredential,

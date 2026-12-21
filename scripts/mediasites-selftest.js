@@ -64,7 +64,7 @@ eq('★ 読めるのは駅ちか', v.MEDIA_SITES.find((s) => s.readable).provide
 //   ★ 増やす／減らすときは、ここも一緒に直す
 // ★ 第1769便: 全国エステランキングを受け付け始めた（出勤を読むところまで）
 eq('★ いま受け付けているのは駅ちか・エステ魂・全国（第1769便）・バニラ（第1903便）',
-   v.MEDIA_SITES.filter((s) => s.accepting).map((s) => s.provider), ['ekichika', 'esutama', 'zenkoku', 'vanilla', 'job109']);
+   v.MEDIA_SITES.filter((s) => s.accepting).map((s) => s.provider), ['ekichika', 'esutama', 'zenkoku', 'vanilla', 'job109', 'suguru']);
 // ★★ 受け付けていないサイトには、必ず理由の文がある（黙って押せない口を作らない）
 eq('★★ 受け付けないサイトには理由が書いてある',
    v.MEDIA_SITES.filter((s) => !s.accepting).every((s) => s.notYet.length > 0), true);

@@ -1,0 +1,76 @@
+// 公式HP「すぐるくん」（src/lib/suguruParse.ts・suguruHosts.ts・suguruRequests.ts）の自己点検（第2174便・2026-12-22）。
+//
+// ★ この点検の芯
+//   ① ログイン画面の隠し値・セラピスト一覧が、実物（12/22 アイリス様の管理画面・App Ver-1.6.5）と同じ形で読める
+//   ② お店のドメインは、表にあるものだけ・/admin/ の下だけ（それ以外の要求は組めない）
+//
+//   使い方:  npm run check:suguru
+
+const path = require('path');
+const p = require(path.join(__dirname, '..', '_tmpcheck', 'suguruParse.js'));
+const h = require(path.join(__dirname, '..', '_tmpcheck', 'suguruHosts.js'));
+const q = require(path.join(__dirname, '..', '_tmpcheck', 'suguruRequests.js'));
+
+let fail = 0;
+const eq = (name, got, want) => {
+  const a = JSON.stringify(got), b = JSON.stringify(want);
+  if (a !== b) { console.log('NG ' + name + '\n   got  ' + a + '\n   want ' + b); fail++; }
+  else console.log('ok ' + name);
+};
+const throws = (name, fn) => { let t = false; try { fn(); } catch { t = true; } eq(name, t, true); };
+
+console.log('── 1. ログイン画面 ──');
+const loginHtml = '<html><body><h1>見本店様 管理画面</h1><form action="/admin/admin/login" method="post">' +
+  '<input type="hidden" name="token" value="0123456789abcdef0123456789abcdef01234567">' +
+  '<input type="text" name="id"><input type="password" name="password">' +
+  '<input type="submit" name="login_req" value="ログイン"><input type="reset" name="reset" value="リセット"></form>App Ver-1.6.5</body></html>';
+eq('ログイン画面だと分かる', p.looksLikeSuguruLoginPage(loginHtml), true);
+eq('ふつうの画面はログイン画面ではない', p.looksLikeSuguruLoginPage('<form><input name="q"></form>'), false);
+eq('隠し値・送り先・ボタンの値を拾う', p.readSuguruLoginForm(loginHtml), { token: '0123456789abcdef0123456789abcdef01234567', actionPath: '/admin/admin/login', submitValue: 'ログイン' });
+eq('★ token が無ければ null', p.readSuguruLoginForm(loginHtml.replace('name="token"', 'name="x"')), null);
+eq('★ id の欄が無ければ null', p.readSuguruLoginForm(loginHtml.replace('name="id"', 'name="x"')), null);
+eq('★★ 送り先に別のドメインが書いてあっても、場所だけ使う',
+  p.readSuguruLoginForm(loginHtml.replace('action="/admin/admin/login"', 'action="https://evil.example/admin/admin/login"')).actionPath, '/admin/admin/login');
+eq('★★ 送り先が /admin/ の外なら既定の場所',
+  p.readSuguruLoginForm(loginHtml.replace('action="/admin/admin/login"', 'action="/other/login"')).actionPath, '/admin/admin/login');
+eq('★ 送り先に .. があれば既定の場所',
+  p.readSuguruLoginForm(loginHtml.replace('action="/admin/admin/login"', 'action="/admin/../x"')).actionPath, '/admin/admin/login');
+
+console.log('── 2. セラピスト一覧 ──');
+const row = (id, shown, name, age) => '<tr><td><input type="checkbox" class="indiv_check" name="id_' + id + '"></td><td>' + id + '</td><td>' + shown + '</td><td>1</td>' +
+  '<td><img src="/x.jpg"></td><td><em>' + name + '</em>(' + age + ')<br>T.160 B.85(D) W.58 H.86</td>' +
+  '<td><a class="action" href="/admin/proto/cast_edit?id=' + id + '"><img></a> <a href="/admin/proto/cast_photo?id=' + id + '"><img></a> <a class="action" href="/admin/proto/cast_delete?id=' + id + '"><img></a></td><td>2026-12-21 20:18:32</td></tr>';
+const listHtml = '<table><tr><th>全て</th><th>ID</th><th>表示</th><th>表示順</th><th>画像</th><th>名前 / 3サイズ</th><th>編集</th><th>最終更新日時</th></tr>' +
+  row(342, '表示', 'あい', 21) + row(77, '非表示', 'ゆ&amp;い', 25) + row(342, '表示', 'あい', 21) + '</table>';
+const list = p.parseSuguruCastList(listHtml);
+eq('2人読める（同じ番号は1回だけ）', list.rows.length, 2);
+eq('番号・名前・表示', list.rows[0], { castId: '342', name: 'あい', hidden: false });
+eq('★ 非表示の方・名前の実体参照を戻す', list.rows[1], { castId: '77', name: 'ゆ&い', hidden: true });
+eq('気になることは無い', list.warnings, []);
+eq('見出しだけの表は0人', p.parseSuguruCastList('<table><tr><th>ID</th></tr></table>').rows.length, 0);
+eq('★ 名前を読めない行は入れず、書き残す', p.parseSuguruCastList('<table><tr><td></td><td>5</td><td>表示</td><td><a href="/admin/proto/cast_edit?id=5">x</a></td></tr></table>'),
+  { rows: [], warnings: ['名前を読めない行（番号 5）'] });
+
+console.log('── 3. お店のドメイン ──');
+eq('https:// と /admin 以下を落とす', h.normalizeSuguruHost(' https://Relaxation-Spa-Aillis.com/admin/proto/signin '), 'relaxation-spa-aillis.com');
+eq('ドメインだけはそのまま', h.normalizeSuguruHost('relaxation-spa-aillis.com'), 'relaxation-spa-aillis.com');
+eq('★ 読めない形は空', [h.normalizeSuguruHost(''), h.normalizeSuguruHost('localhost'), h.normalizeSuguruHost('a b.com'), h.normalizeSuguruHost('user:pw@x.com'), h.normalizeSuguruHost('x.com:8443')], ['', '', '', '', '']);
+eq('表にあるドメイン', h.isSuguruHost('relaxation-spa-aillis.com'), true);
+eq('★★ 後ろに足したドメインは通さない', h.isSuguruHost('relaxation-spa-aillis.com.evil.example'), false);
+eq('★★ 前に足したドメインは通さない', h.isSuguruHost('evil-relaxation-spa-aillis.com'), false);
+
+console.log('── 4. 要求の宛先 ──');
+const host = h.SUGURU_HOSTS[0];
+eq('ログイン画面は /admin/', q.buildSuguruLoginPageRequest(host).url, 'https://' + host + '/admin/');
+eq('一覧は /admin/proto/cast_list', q.buildSuguruCastListRequest(host, 'a=b').url, 'https://' + host + '/admin/proto/cast_list');
+const lr = q.buildSuguruLoginRequest(host, { loginId: 'u ser', password: 'p&w' }, p.readSuguruLoginForm(loginHtml), 'a=b');
+eq('ログインの送り先', lr.url, 'https://' + host + '/admin/admin/login');
+eq('ログインの中身（4項目・値は符号化）', lr.body, 'token=0123456789abcdef0123456789abcdef01234567&id=u%20ser&password=p%26w&login_req=' + encodeURIComponent('ログイン'));
+throws('★★ 表に無いドメインへは組めない', () => q.buildSuguruLoginPageRequest('evil.example'));
+throws('★★ /admin/ の外へは組めない', () => q.suguruUrl(host, '/schedule/'));
+throws('★ .. の入った場所は組めない', () => q.suguruUrl(host, '/admin/../x'));
+throws('★ Cookie が無いまま一覧を読みに行かない', () => q.buildSuguruCastListRequest(host, ''));
+throws('★ パスワードが空ならログインを組まない', () => q.buildSuguruLoginRequest(host, { loginId: 'u', password: '' }, p.readSuguruLoginForm(loginHtml), ''));
+
+console.log(fail === 0 ? '\nすべて通りました' : '\n' + fail + '件 失敗');
+process.exit(fail === 0 ? 0 : 1);

@@ -352,15 +352,16 @@ export const MEDIA_SITES: readonly MediaSite[] = [
     name: '公式HP（すぐるくん）',
     // ★★ 2026-12-22（第2173便・カッキーさん・アイリス様のご相談）: お店の公式ホームページ（テンプレートサイト「すぐるくん」）。
     //   ★ 管理画面はお店ごとのドメイン（https://<ドメイン>/admin/…）。対応するドメインは lib/suguruHosts.ts の表（運営が足す）
-    //   ★ この便は土台だけ（表に足す・どの店に出すか・宛先の守り）。ID・パスワードはまだ預からない（accepting: false）。
-    //     ログイン → セラピスト一覧 → 出勤（7日分）の順に作る（設計メモ_すぐるくん連携_第1弾_出勤）
+    //   ★ 第2173便は土台だけ（表に足す・どの店に出すか・宛先の守り）。
+    //   ★★ 第2174便: ログイン → セラピスト一覧を読む仕組みができた。ID・パスワードを預かり始める（運営が ON にした店・表にあるドメインだけ）。
+    //     出勤を読む・送るのは次の便から（suguruFlow.SUGURU_WRITE_ENABLED が false のあいだは「フクエスから反映」にできない）
     can: ['work'],
     slots: 1,
     readable: false,
-    accepting: false,
-    notYet: '準備中です。出勤の更新から、順に使えるようにします。',
-    notYetKind: 'preparing',
-    stageNote: '',
+    accepting: true,
+    notYet: '',
+    notYetKind: '',
+    stageNote: 'いまは接続の確認までです。出勤の更新は準備中です。',
     // ★ 実測（2026-12-22）: ログインは「ユーザー名」と「パスワード」の2つ。画像認証は無い
     loginIdLabel: 'ユーザー名',
     diaryAddressSource: 'none',

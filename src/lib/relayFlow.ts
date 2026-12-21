@@ -136,6 +136,9 @@ import type { EsutamaRosterRow } from './esutamaParse';
 import type { ZenkokuLoginForm, ZenkokuGirl } from './zenkokuParse';
 import { afterZenkokuLoginPage, afterZenkokuLogin, afterZenkokuRoster, afterZenkokuDayRead, afterZenkokuDaySave, afterZenkokuDayVerify } from './zenkokuFlow';
 import { afterZenkokuWaitRead, afterZenkokuWaitSet } from './zenkokuWaitFlow';
+// ★ 第2174便: 公式HP（すぐるくん）の段（段名 'suguru_…' で分けている）
+import type { SuguruLoginForm, SuguruCast } from './suguruParse';
+import { afterSuguruLoginPage, afterSuguruLogin, afterSuguruRoster } from './suguruFlow';
 import { ekichikaMovieFirstStep, afterEkimovieForm, afterEkimovieList, afterEkimovieDelete, afterEkimoviePost, afterEkimovieVerify } from './ekichikaMovieFlow';
 import { ekichikaMagazineFirstStep, afterEkimagForm, afterEkimagPost, afterEkimagVerify } from './ekichikaMagazineFlow';
 import { cocoaMovieFirstStep, afterCocomovAdmin, afterCocomovLogin, afterCocomovList, afterCocomovCopy, afterCocomovPost, afterCocomovVerify, afterCocomovDelete } from './cocoaMovieFlow';
@@ -1073,6 +1076,8 @@ export type RelayFlowContext = {
    */
   esutamaApproved?: Record<string, string>;
 
+  /** ★ 第2174便: 公式HP（すぐるくん）のお店のドメイン（lib/suguruHosts.ts の表にあるものだけ）。provider='suguru' のときだけ入る */
+  suguruHost?: string;
   // ── ここから下は 全国エステランキング（provider='zenkoku'）のときだけ入る（第1769便）──
   /** 送る日（営業日の 'YYYY-MM-DD'・7日分） */
   zenkokuWindow?: string[];
@@ -1221,6 +1226,8 @@ export type FlowNextRequest = {
     | 'zenkoku_sort_read' | 'zenkoku_sort_save'
     // ★ 第1769便: 全国エステランキング。★ zenkoku_day_save だけが相手を書き換える
     | 'zenkoku_login_page' | 'zenkoku_login' | 'zenkoku_roster' | 'zenkoku_day_read' | 'zenkoku_day_save' | 'zenkoku_day_verify'
+    // ★ 第2174便: 公式HP（すぐるくん）。★ この3つは読むだけ（ログインと、セラピスト一覧）
+    | 'suguru_login_page' | 'suguru_login' | 'suguru_roster'
     // ★ 第1810便: 全国エステランキングの待機中。★ zenkoku_wait_set だけが相手を書き換える
     | 'zenkoku_wait_read' | 'zenkoku_wait_set'
     // ★ 第1831便: 全国エステランキングのニュース・おすすめセラピスト。★ *_set だけが相手を書き換える
@@ -1428,6 +1435,9 @@ export type FlowOutcome =
   // ★ 第1769便: 全国エステランキング。★ ログイン POST は DB 側が組む／名簿のあとの計画も DB 側
   | { kind: 'zenkoku_login_needed'; form: ZenkokuLoginForm; context: RelayFlowContext; audits: FlowAudit[]; note: string }
   | { kind: 'zenkoku_roster'; rows: ZenkokuGirl[]; warnings: string[]; context: RelayFlowContext; audits: FlowAudit[]; note: string }
+  // ★ 第2174便: 公式HP（すぐるくん）。★ ログイン POST は DB 側が組む／一覧の写しも DB 側
+  | { kind: 'suguru_login_needed'; form: SuguruLoginForm; context: RelayFlowContext; audits: FlowAudit[]; note: string }
+  | { kind: 'suguru_roster'; rows: SuguruCast[]; warnings: string[]; context: RelayFlowContext; audits: FlowAudit[]; note: string }
   /**
    * ★ エステ魂の名簿を読めた（第109便）。誰に何を送るかは DB（フクエスの出勤）を読まないと決められない。
    *   DB 側が planEsutamaWork で people を作って文脈に入れ、1人目の出勤表 GET を積む。
@@ -1883,6 +1893,13 @@ function advanceFlowStep(
       return afterDeletePhoto(input, ctx);
     // ── エステ魂（第109便）★ 段名で分けている。既存の case には触れていない ──
     // ── 全国エステランキング（第1769便）★ 段名で分けている。既存の case には触れていない ──
+    // ── 公式HP すぐるくん（第2174便）★ 段名で分けている。既存の case には触れていない ──
+    case 'suguru_login_page':
+      return afterSuguruLoginPage(input, ctx);
+    case 'suguru_login':
+      return afterSuguruLogin(input, ctx);
+    case 'suguru_roster':
+      return afterSuguruRoster(input, ctx);
     case 'zenkoku_login_page':
       return afterZenkokuLoginPage(input, ctx);
     case 'zenkoku_login':

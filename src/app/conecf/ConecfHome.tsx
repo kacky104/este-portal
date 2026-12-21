@@ -406,7 +406,7 @@ export function ConecfHome({ salonId, enabled = true, stopped = false, onToast }
                   {busy === k ? '変えています…' : 'コネックエフから更新する'}
                 </button>
               );
-            } else if (s.provider === 'zenkoku' && !s.canSwitch) {
+            } else if ((s.provider === 'zenkoku' || s.provider === 'suguru') && !s.canSwitch) {   // ★ 第2174便: 公式HP（すぐるくん）も
               // ★ 第1770便（カッキーさん）: 全国エステランキングは、出勤の反映ができあがるまで「更新する」を出さない（押せない）
               status = { text: '準備中', tone: 'off' };
             } else {

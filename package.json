@@ -140,6 +140,7 @@
     "check:crmordinal": "tsc src/lib/crmBookingOrdinal.ts --outDir _tmpcheck --module commonjs --target ES2020 --strict --skipLibCheck --esModuleInterop && node scripts/crmordinal-selftest.js",
     "check:crmgroup": "tsc src/lib/crmGroup.ts src/lib/crmGroupApply.ts --outDir _tmpcheck --module commonjs --target ES2020 --strict --skipLibCheck --esModuleInterop && node scripts/crmgroup-selftest.js",
     "check:vpswatch": "tsc src/lib/vpsWatch.ts --outDir _tmpcheck --module commonjs --target ES2020 --strict --skipLibCheck --esModuleInterop && node scripts/vpswatch-selftest.js",
+    "check:suguru": "tsc src/lib/suguruParse.ts src/lib/suguruHosts.ts src/lib/suguruRequests.ts --outDir _tmpcheck --module commonjs --target ES2020 --strict --skipLibCheck --esModuleInterop && node scripts/suguru-selftest.js",
     "check:zenkoku": "tsc src/lib/zenkokuParse.ts --outDir _tmpcheck --module commonjs --target ES2020 --strict --skipLibCheck --esModuleInterop && node scripts/zenkoku-selftest.js",
     "check:stalldigest": "tsc src/lib/stallDigest.ts --outDir _tmpcheck --module commonjs --target ES2020 --strict --skipLibCheck --esModuleInterop && node scripts/stalldigest-selftest.js",
     "check:columnrefresh": "tsc src/lib/columnRefreshGuard.ts --outDir _tmpcheck --module commonjs --target ES2020 --strict --skipLibCheck --esModuleInterop && node scripts/columnrefresh-selftest.js",
