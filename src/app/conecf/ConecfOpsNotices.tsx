@@ -70,7 +70,7 @@ export function ConecfOpsNotices({ notices, variant }: { notices: OpsNotice[]; v
                   <KindTag kind={n.kind} />
                   {isNew(n) && <span className="text-[11px] font-black text-rose-600">NEW</span>}
                 </span>
-                <span className={`mt-0.5 block text-[14px] leading-snug text-slate-800 ${variant === 'top' ? 'truncate' : 'line-clamp-2'} ${isNew(n) ? 'font-bold' : ''}`}>
+                <span className={`mt-0.5 block text-[14px] leading-snug text-slate-800 line-clamp-2 ${isNew(n) ? 'font-bold' : ''}`}>
                   {n.title}
                 </span>
               </button>
