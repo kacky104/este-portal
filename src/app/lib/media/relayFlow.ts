@@ -124,7 +124,7 @@ import { buildJob109LoginRequest } from '@/lib/job109Bump';
 import { zenkokuFirstDayRequest, ZENKOKU_WINDOW_DAYS, ZENKOKU_WRITE_ENABLED } from '@/lib/zenkokuFlow';
 // ★ 第2174便: 公式HP（すぐるくん）。ログイン → セラピスト一覧（読むだけ）
 import { buildSuguruLoginPageRequest, buildSuguruLoginRequest } from '@/lib/suguruRequests';
-import { SUGURU_NAME, suguruScheduleRequest, suguruTestFirstRequest } from '@/lib/suguruFlow';
+import { SUGURU_NAME, SUGURU_WRITE_ENABLED, suguruScheduleRequest, suguruTestFirstRequest } from '@/lib/suguruFlow';
 import { toSuguruRange, SUGURU_OFF, type SuguruLoginForm, type SuguruCast } from '@/lib/suguruParse';
 import { normalizeSuguruHost, isSuguruHost } from '@/lib/suguruHosts';
 import { toZenkokuRange, type ZenkokuLoginForm, type ZenkokuGirl } from '@/lib/zenkokuParse';
@@ -545,7 +545,7 @@ export async function startRelayFlow(params: {
   const zenkokuReadOnlyTest = params.provider === 'zenkoku'
     && (params.intent === 'connect_test' || params.intent === 'work_dryrun');
   // ★ 第2174便: 公式HP（すぐるくん）も同じ。書き込みを開けるまで「フクエスから反映」にできないので、接続テスト（読むだけ）は「反映しない」の枠でも通す
-  const suguruReadOnlyTest = params.provider === 'suguru' && params.intent === 'connect_test';
+  const suguruReadOnlyTest = params.provider === 'suguru' && (params.intent === 'connect_test' || params.intent === 'work_dryrun');
   if (src && String((src as { link_mode?: string }).link_mode) === 'none' && !zenkokuReadOnlyTest && !suguruReadOnlyTest) {
     // ★ 第198便（2026-09-07）: 文言を今の画面の言葉（「反映しない」・第90便）に揃え、直し方まで書く。
     //   ★ 旧「この枠は「連携しない」に設定されています」は、画面のどこにも無い呼び名だった（カッキーさんが実機で踏んだ）。
@@ -659,8 +659,13 @@ export async function startRelayFlow(params: {
   //   ★ お店のドメイン（shop_id）が表（lib/suguruHosts.ts）に無ければ、どこへも投げない。
   let suguruHost = '';
   if (params.provider === 'suguru') {
-    if (params.intent !== 'connect_test') {
-      return { ok: false, reason: 'unsupported', note: SUGURU_NAME + 'は、いまは接続の確認までです（出勤の更新は準備中です）' };
+    // ★ 第2178便: 出勤の用事（試し打ち・送信・自動）も受ける。送る用事は、書き込みを開けてから（SUGURU_WRITE_ENABLED）
+    const workIntent = params.intent === 'work_dryrun' || params.intent === 'work_push' || params.intent === 'work_auto';
+    if (params.intent !== 'connect_test' && !workIntent) {
+      return { ok: false, reason: 'unsupported', note: SUGURU_NAME + 'で使えるのは、接続の確認と出勤の更新です' };
+    }
+    if ((params.intent === 'work_push' || params.intent === 'work_auto') && !SUGURU_WRITE_ENABLED) {
+      return { ok: false, reason: 'unsupported', note: SUGURU_NAME + 'への出勤の反映は準備中です。できあがるまでお待ちください' };
     }
     suguruHost = normalizeSuguruHost(String(cred.shop_id ?? ''));
     if (!suguruHost || !isSuguruHost(suguruHost)) {
@@ -1255,7 +1260,7 @@ export async function advanceRelayFlow(params: {
       const first = suguruTestFirstRequest(tctx);
       next = first ?? null;
       note = note + (first ? ' → 保存の試しのために出勤を読む' : ' → 保存の試しを始められない（ドメインか Cookie が無い）');
-    } else if (context.intent === 'connect_test') {
+    } else if (context.intent === 'connect_test' || context.intent === 'work_dryrun' || context.intent === 'work_push' || context.intent === 'work_auto') {
       const r = await planSuguru(params, outcome.rows, outcome.context);
       audits.push(...r.audits);
       note = note + ' → ' + r.note;
@@ -2289,6 +2294,7 @@ async function planSuguru(
   const want: Record<string, Record<string, string>> = {};
   const names: Record<string, string> = {};
   const notes: string[] = [];
+  let anyShift = false;
   for (const d of windowDates) want[d] = {};
   for (const [tid, cid] of idOf) {
     const name = String(rows.find((t) => t.id === tid)?.name ?? tid);
@@ -2300,12 +2306,14 @@ async function planSuguru(
       // ★ 合わせられない時刻の日は比べない（理由を残す）
       if (!conv.ok) { notes.push(name + ' ' + d + '（' + conv.reason + '）'); continue; }
       want[d][cid] = conv.label;
+      anyShift = true;
     }
   }
 
+  const willWrite = SUGURU_WRITE_ENABLED && (ctx.intent === 'work_push' || ctx.intent === 'work_auto');
   const planAudit: FlowAudit = {
     event: 'plan_work', outcome: 'ok',
-    summary: SUGURU_NAME + 'の出勤を読みに行きます（' + idOf.size + '名・' + windowDates.length + '日分' + (newlyLinked > 0 ? '・名前で結んだ方 ' + newlyLinked + '名' : '') + '）。読むだけで、何も送りません',
+    summary: SUGURU_NAME + 'の出勤を読みに行きます（' + idOf.size + '名・' + windowDates.length + '日分' + (newlyLinked > 0 ? '・名前で結んだ方 ' + newlyLinked + '名' : '') + '）' + (willWrite ? '。違うところがあれば送ります' : '。読むだけで、何も送りません'),
     detail: { ...AUDIT_SHOP_HIDDEN, people: idOf.size, linkedNow: newlyLinked, blocked: blocked.length, roster: rosterRows.length, flowId },
   };
   if (idOf.size === 0) {
@@ -2314,6 +2322,8 @@ async function planSuguru(
   const nextCtx: RelayFlowContext = {
     ...ctx,
     suguruWindow: windowDates, suguruWant: want, suguruNames: names, suguruPeople: idOf.size, suguruBlocked: blocked, suguruNotes: notes,
+    // ★ 第2178便: フクエス側の出勤が全員空なら、自動の周では「消すだけ」を送らない（全国エステランキングと同じ守り）
+    suguruHoldClears: !anyShift,
   };
   const first = suguruScheduleRequest(nextCtx);
   if (!first) return { audits: [planAudit], note: '出勤を読みに行けない（ドメインか Cookie が無い）' };
@@ -2765,7 +2775,8 @@ async function saveEsutamaPlan(
       // ★★ 第1806便（2026-11-09・カッキーさん「店舗様が自分で設定するのは無理」）: 全国エステランキングは、
       //   向こうに居ない方を【止める理由】にしない（コネックエフから全国へ新規登録する仕組みがまだ無く、店舗様には直しようがない）。
       //   その方は送らないだけ。画面には「送れていない方」として名前と直し方を出す（notes の unmapped_therapist）。
-      blockers: params.provider === 'zenkoku' ? [] : plan.blocked.map((m) => ({ kind: 'unmapped_therapist', detail: m })),
+      // ★ 第2178便: 公式HP（すぐるくん）も同じ（公式HPに居ない方は送らないだけ。止める理由にしない）
+      blockers: params.provider === 'zenkoku' || params.provider === 'suguru' ? [] : plan.blocked.map((m) => ({ kind: 'unmapped_therapist', detail: m })),
       notes: [
         // ★ 第1829便（カッキーさん）: 全国エステランキングに居ない方は、画面に出さない（送らないだけ）
         ...plan.notes.map((n) => ({ kind: 'time_snapped', detail: n })),

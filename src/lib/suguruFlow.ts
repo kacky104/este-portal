@@ -5,14 +5,16 @@
 //   suguru_login_page  GET  /admin/                → Cookie と隠し値 token を拾う → 【DB側】が認証情報を足してログイン POST を積む
 //   suguru_login       POST /admin/admin/login     → 応答を読む → セラピスト一覧 GET を積む
 //   suguru_roster      GET  /admin/proto/cast_list → 一覧を読む（読めた＝ログインできた）→ 【DB側】が写しを残し、結びつけと7日分のあるべき姿を文脈に入れて出勤の GET を積む
-//   suguru_sch_read    GET  /admin/proto/cast_sch  → 7日分を読む → コネックエフの出勤と比べて、違いを記録して終わる（第2176便・読むだけ）
+//   suguru_sch_read    GET  /admin/proto/cast_sch  → 7日分を読む → コネックエフの出勤と比べる → 読むだけ: 違いを記録して終わる ／ 送る: 違うマスを積む
+//   suguru_cell_save   POST /admin/proto/cast_set_indiv → 違うマスを1つずつ送る（第2178便）
+//   suguru_sch_verify  GET  /admin/proto/cast_sch  → 送ったあとに読み直して、同じになったかを確かめる
 //
-// ★★★ この便は【読むだけ】（接続テスト）。出勤を読む・送る段は次の便から。
+// ★★★ 相手を書き換えるのは suguru_cell_save（と、保存の試しの suguru_test_set・suguru_test_clear）だけ。SUGURU_WRITE_ENABLED が false のあいだは、work_push / work_auto でも読むだけ。
 // ★★★ パスワードは文脈に入れない（ログイン POST を組むのは DB 側）。お店のドメインは文脈の suguruHost（表にあるドメインだけ）。
 
-import type { FlowAudit, FlowOutcome, RelayFlowContext } from './relayFlow';
+import type { FlowAudit, FlowOutcome, RelayFlowContext, EsutamaPlanSummary } from './relayFlow';
 import { mergeCookies } from './relayJob';
-import { looksLikeSuguruLoginPage, readSuguruLoginForm, parseSuguruCastList, parseSuguruSchedule, diffSuguruSchedule, pickSuguruTestCell, suguruCellLabel } from './suguruParse';
+import { looksLikeSuguruLoginPage, readSuguruLoginForm, parseSuguruCastList, parseSuguruSchedule, diffSuguruSchedule, pickSuguruTestCell, suguruCellLabel, SUGURU_OFF } from './suguruParse';
 import { buildSuguruCastListRequest, buildSuguruScheduleRequest, buildSuguruCellSaveRequest } from './suguruRequests';
 
 /**
@@ -139,7 +141,52 @@ function md(dateISO: string): string {
   return Number(dateISO.slice(5, 7)) + '/' + Number(dateISO.slice(8, 10));
 }
 
-export function afterSuguruSchRead(input: Input, ctx: RelayFlowContext): FlowOutcome {
+/** 1回の流れで送るマスの上限。超えた分は次の周に回す（1マス = 1回の通信なので、1回で長くなりすぎないように） */
+export const SUGURU_MAX_CELLS = 80;
+
+/** この流れで書き込んでよいか。★ writeEnabled は点検のためだけに外から渡せる（ふだんは SUGURU_WRITE_ENABLED） */
+export function suguruCanWrite(ctx: RelayFlowContext, writeEnabled: boolean = SUGURU_WRITE_ENABLED): boolean {
+  return writeEnabled && (ctx.intent === 'work_push' || ctx.intent === 'work_auto');
+}
+
+type QueueCell = NonNullable<RelayFlowContext['suguruQueue']>[number];
+
+function planSummary(ctx: RelayFlowContext, diffs: ReadonlyArray<{ castId: string; name: string; dayIndex: number; before: string; after: string }>, sendable: boolean): EsutamaPlanSummary {
+  return {
+    window: ctx.suguruWindow ?? [],
+    diffs: diffs.map((d) => ({ castId: d.castId, name: d.name, dayIndex: d.dayIndex, before: d.before, after: d.after })),
+    blocked: ctx.suguruBlocked ?? [],
+    notes: ctx.suguruNotes ?? [],
+    people: ctx.suguruPeople ?? 0,
+    changed: ctx.suguruChanged ?? 0,
+    saved: ctx.suguruSaved ?? 0,
+    sendable,
+    fingerprint: diffs.map((d) => d.castId + ':' + d.dayIndex + ':' + d.after).sort().join('|'),
+  };
+}
+
+function extraAudit(ctx: RelayFlowContext, skippedDates: string[], missing: string[]): FlowAudit[] {
+  const extra: string[] = [];
+  if ((ctx.suguruBlocked ?? []).length > 0) extra.push('結べなかった方 ' + (ctx.suguruBlocked ?? []).length + '名（' + (ctx.suguruBlocked ?? []).slice(0, 5).join('、') + ((ctx.suguruBlocked ?? []).length > 5 ? ' ほか' : '') + '）');
+  if ((ctx.suguruNotes ?? []).length > 0) extra.push('時刻を合わせられなかった日 ' + (ctx.suguruNotes ?? []).length + '件（' + (ctx.suguruNotes ?? []).slice(0, 3).join('、') + ((ctx.suguruNotes ?? []).length > 3 ? ' ほか' : '') + '）');
+  if (skippedDates.length > 0) extra.push('公式HPの画面に無かった日 ' + skippedDates.map(md).join('・'));
+  if (missing.length > 0) extra.push('出勤の画面に行が無かった方 ' + missing.length + '名');
+  return extra.length > 0 ? [{ event: 'plan_work', outcome: 'ok', summary: SUGURU_NAME + 'の出勤の読み取りで気になったこと：' + extra.join(' ／ '), detail: { flowId: ctx.flowId } }] : [];
+}
+
+function saveStep(ctx: RelayFlowContext, audits: FlowAudit[], note: string): FlowOutcome {
+  const q = ctx.suguruQueue ?? [];
+  const cell = q[0];
+  if (!cell || !ctx.suguruHost) {
+    // ★ 送り終わった → 読み直して確かめる
+    const r = buildSuguruScheduleRequest(ctx.suguruHost ?? '', ctx.cookie);
+    return { kind: 'next', next: { purpose: 'suguru_sch_verify', method: r.method, url: r.url, headers: r.headers, body: '', context: ctx }, audits, note: note + ' → 読み直す' };
+  }
+  const r = buildSuguruCellSaveRequest(ctx.suguruHost, ctx.cookie, { castId: cell.castId, date: cell.date, attend: cell.attend, start: cell.start, end: cell.end });
+  return { kind: 'next', next: { purpose: 'suguru_cell_save', method: r.method, url: r.url, headers: r.headers, body: r.body, context: ctx }, audits, note };
+}
+
+export function afterSuguruSchRead(input: Input, ctx: RelayFlowContext, opts?: { writeEnabled?: boolean }): FlowOutcome {
   if (looksLikeSuguruLoginPage(input.body) || (input.status >= 300 && input.status < 400)) {
     return stop(
       [{ event: 'login', outcome: 'failed', summary: SUGURU_NAME + 'のログインが途中で切れました', detail: { httpStatus: input.status, reason: 'login_page', stage: 'sch_read', flowId: ctx.flowId } }],
@@ -159,27 +206,94 @@ export function afterSuguruSchRead(input: Input, ctx: RelayFlowContext): FlowOut
       '出勤を読めない: ' + parsed.error,
     );
   }
+  const cookie = cookieOf(input, ctx);
+  const writeEnabled = opts?.writeEnabled ?? SUGURU_WRITE_ENABLED;
   const window = ctx.suguruWindow ?? [];
-  const { diffs, skippedDates, missing } = diffSuguruSchedule(parsed.page, window, ctx.suguruWant ?? {}, ctx.suguruNames ?? {});
-  const days = window.length - skippedDates.length;
+  const all = diffSuguruSchedule(parsed.page, window, ctx.suguruWant ?? {}, ctx.suguruNames ?? {});
+  // ★ 自動の周で、フクエス側の出勤が全員空のときは「消すだけ」の変更を止める（全国エステランキングと同じ守り。取り込みの失敗などで全員の出勤を消さない）
+  const hold = ctx.intent === 'work_auto' && ctx.suguruHoldClears === true;
+  const diffs = hold ? all.diffs.filter((d) => d.after !== SUGURU_OFF) : all.diffs;
+  const held = all.diffs.length - diffs.length;
+  const days = window.length - all.skippedDates.length;
   const people = ctx.suguruPeople ?? 0;
-  const summary = SUGURU_NAME + 'の出勤を読みました（' + people + '名・' + days + '日分・コネックエフと違うところ ' + diffs.length + '件）。読んだだけで、何も送っていません';
-  const audits: FlowAudit[] = [{
-    event: 'plan_work', outcome: 'ok', summary,
-    detail: { changes: diffs.length, targets: people, sendable: false, writing: false, days, skippedDates: skippedDates.length, missing: missing.length, blocked: (ctx.suguruBlocked ?? []).length, notes: (ctx.suguruNotes ?? []).length, flowId: ctx.flowId },
-  }];
-  // ★ 違いの中身を、確かめられるように少しだけ書く（8件まで）。「いま公式HP → コネックエフ」の順
-  if (diffs.length > 0) {
-    const sample = diffs.slice(0, 8).map((d) => d.name + ' ' + md(d.date) + '（' + d.before + ' → ' + d.after + '）').join('、');
-    audits.push({ event: 'plan_work', outcome: 'ok', summary: '違いの例（公式HP → コネックエフ）：' + sample + (diffs.length > 8 ? ' ほか' + (diffs.length - 8) + '件' : ''), detail: { flowId: ctx.flowId } });
+
+  if (!suguruCanWrite(ctx, writeEnabled) || diffs.length === 0) {
+    const writing = suguruCanWrite(ctx, writeEnabled);
+    const summary = writing
+      ? SUGURU_NAME + 'の出勤は、コネックエフと同じでした（' + people + '名・' + days + '日分）。送るものはありません'
+      : SUGURU_NAME + 'の出勤を読みました（' + people + '名・' + days + '日分・コネックエフと違うところ ' + diffs.length + '件）。読んだだけで、何も送っていません';
+    const audits: FlowAudit[] = [{
+      event: 'plan_work', outcome: 'ok', summary,
+      detail: { changes: diffs.length, targets: people, sendable: diffs.length === 0 ? true : writeEnabled, writing, held, days, skippedDates: all.skippedDates.length, missing: all.missing.length, blocked: (ctx.suguruBlocked ?? []).length, notes: (ctx.suguruNotes ?? []).length, flowId: ctx.flowId },
+    }];
+    // ★ 違いの中身を、確かめられるように少しだけ書く（8件まで）。「いま公式HP → コネックエフ」の順
+    if (diffs.length > 0) {
+      const sample = diffs.slice(0, 8).map((d) => d.name + ' ' + md(d.date) + '（' + d.before + ' → ' + d.after + '）').join('、');
+      audits.push({ event: 'plan_work', outcome: 'ok', summary: '違いの例（公式HP → コネックエフ）：' + sample + (diffs.length > 8 ? ' ほか' + (diffs.length - 8) + '件' : ''), detail: { flowId: ctx.flowId } });
+    }
+    audits.push(...extraAudit(ctx, all.skippedDates, all.missing));
+    const done: FlowOutcome = { kind: 'done', audits, note: summary };
+    // ★ 出勤の用事（試し打ち・送信・自動）のときは、計画を残す（「出勤をサイトへ」の画面が読む）。接続テストでは残さない
+    return ctx.intent === 'connect_test' ? done : { ...done, esutamaPlan: planSummary({ ...ctx, cookie }, diffs, writeEnabled) };
   }
-  const extra: string[] = [];
-  if ((ctx.suguruBlocked ?? []).length > 0) extra.push('結べなかった方 ' + (ctx.suguruBlocked ?? []).length + '名（' + (ctx.suguruBlocked ?? []).slice(0, 5).join('、') + ((ctx.suguruBlocked ?? []).length > 5 ? ' ほか' : '') + '）');
-  if ((ctx.suguruNotes ?? []).length > 0) extra.push('時刻を合わせられなかった日 ' + (ctx.suguruNotes ?? []).length + '件（' + (ctx.suguruNotes ?? []).slice(0, 3).join('、') + ((ctx.suguruNotes ?? []).length > 3 ? ' ほか' : '') + '）');
-  if (skippedDates.length > 0) extra.push('公式HPの画面に無かった日 ' + skippedDates.map(md).join('・'));
-  if (missing.length > 0) extra.push('出勤の画面に行が無かった方 ' + missing.length + '名');
-  if (extra.length > 0) audits.push({ event: 'plan_work', outcome: 'ok', summary: SUGURU_NAME + 'の出勤の読み取りで気になったこと：' + extra.join(' ／ '), detail: { flowId: ctx.flowId } });
-  return { kind: 'done', audits, note: summary };
+
+  // ── 送る（違うマスだけ・1マスずつ）──
+  const queue: QueueCell[] = diffs.slice(0, SUGURU_MAX_CELLS).map((d) => {
+    const attend = d.after !== SUGURU_OFF;
+    const parts = attend ? d.after.split('-') : [];
+    return { castId: d.castId, date: d.date, attend, start: parts[0] ?? '', end: parts[1] ?? '', name: d.name, dayIndex: d.dayIndex, before: d.before, after: d.after };
+  });
+  const nextCtx: RelayFlowContext = { ...ctx, cookie, suguruQueue: queue, suguruChanged: queue.length, suguruSaved: 0, suguruSaveFailed: [], suguruHeld: held };
+  return saveStep(nextCtx, extraAudit(ctx, all.skippedDates, all.missing), '出勤を読んだ（違い ' + diffs.length + '件' + (diffs.length > queue.length ? '・今回送るのは ' + queue.length + '件' : '') + '）→ 送る');
+}
+
+/** 1マス送った応答。★ 応答が 200 で、いつもの返事（ln）なら送れたと数える。だめでも止めずに次のマスへ（最後に読み直して確かめる） */
+export function afterSuguruCellSave(input: Input, ctx: RelayFlowContext): FlowOutcome {
+  const q = ctx.suguruQueue ?? [];
+  const cell = q[0];
+  const ok = input.status >= 200 && input.status < 300 && /"ln"/.test(input.body ?? '');
+  const failed = [...(ctx.suguruSaveFailed ?? [])];
+  if (!ok && cell) failed.push(cell.name + ' ' + md(cell.date) + '（応答 ' + input.status + '）');
+  const nextCtx: RelayFlowContext = { ...ctx, cookie: cookieOf(input, ctx), suguruQueue: q.slice(1), suguruSaved: (ctx.suguruSaved ?? 0) + (ok ? 1 : 0), suguruSaveFailed: failed };
+  // ★ ログインが切れたら、残りは送らない（ログイン画面へ向けて送り続けない）
+  if (looksLikeSuguruLoginPage(input.body) || (input.status >= 300 && input.status < 400)) {
+    return stop([{ event: 'login', outcome: 'failed', summary: SUGURU_NAME + 'のログインが途中で切れたため、出勤の送信を止めました（送れた ' + (ctx.suguruSaved ?? 0) + '／' + (ctx.suguruChanged ?? 0) + '件）', detail: { httpStatus: input.status, reason: 'login_page', stage: 'cell_save', flowId: ctx.flowId } }], '保存の途中でログインが切れた');
+  }
+  return saveStep(nextCtx, [], cell ? cell.name + ' ' + cell.date + ' を送った（' + input.status + '）' : '送るマスが無い');
+}
+
+/** 送り終わったあとの読み直し。★ まだ違うマスが残っていれば、それを書き残す */
+export function afterSuguruSchVerify(input: Input, ctx: RelayFlowContext, opts?: { writeEnabled?: boolean }): FlowOutcome {
+  const changed = ctx.suguruChanged ?? 0;
+  const saved = ctx.suguruSaved ?? 0;
+  const failed = ctx.suguruSaveFailed ?? [];
+  const sentLine: FlowAudit = {
+    event: 'write_work', outcome: failed.length === 0 ? 'ok' : 'failed',
+    summary: SUGURU_NAME + 'へ出勤を送りました（' + (ctx.suguruWindow ?? []).length + '日分・保存 ' + saved + '／' + changed + '件）' + (failed.length > 0 ? '。送れなかったマス：' + failed.slice(0, 5).join('、') + (failed.length > 5 ? ' ほか' : '') : ''),
+    detail: { changes: changed, saved, failed: failed.length, held: ctx.suguruHeld ?? 0, writing: true, flowId: ctx.flowId },
+  };
+  const parsed = input.status < 300 && !looksLikeSuguruLoginPage(input.body) ? parseSuguruSchedule(input.body) : { error: '応答 ' + input.status };
+  if ('error' in parsed) {
+    return stop([sentLine, { event: 'verify_work', outcome: 'failed', summary: SUGURU_NAME + 'へ送ったあと、出勤を読み直せませんでした（送った内容が入ったかは未確認です）', detail: { reason: parsed.error, httpStatus: input.status, flowId: ctx.flowId } }], '送ったあと読み直せない');
+  }
+  const all = diffSuguruSchedule(parsed.page, ctx.suguruWindow ?? [], ctx.suguruWant ?? {}, ctx.suguruNames ?? {});
+  const hold = ctx.intent === 'work_auto' && ctx.suguruHoldClears === true;
+  const remaining = hold ? all.diffs.filter((d) => d.after !== SUGURU_OFF) : all.diffs;
+  const audits: FlowAudit[] = [sentLine];
+  if (remaining.length === 0) {
+    audits.push({ event: 'verify_work', outcome: 'ok', summary: SUGURU_NAME + 'の出勤を読み直しました。コネックエフと同じになっています', detail: { flowId: ctx.flowId, remaining: 0 } });
+  } else {
+    // ★ 1回に送る上限を超えた分は、次の周で送る（失敗ではない）
+    const overflow = saved === changed && failed.length === 0 && changed >= SUGURU_MAX_CELLS;
+    const sample = remaining.slice(0, 5).map((d) => d.name + ' ' + md(d.date) + '（' + d.before + ' → ' + d.after + '）').join('、');
+    audits.push({
+      event: 'verify_work', outcome: overflow ? 'ok' : 'failed',
+      summary: SUGURU_NAME + 'の出勤を読み直しました。' + (overflow ? '残り ' + remaining.length + '件は次の更新で送ります' : 'まだ違うところが ' + remaining.length + '件あります（' + sample + (remaining.length > 5 ? ' ほか' : '') + '）'),
+      detail: { flowId: ctx.flowId, remaining: remaining.length },
+    });
+  }
+  const summary = sentLine.summary ?? '';
+  return { kind: 'done', audits, note: summary, esutamaPlan: planSummary({ ...ctx, cookie: cookieOf(input, ctx) }, remaining, opts?.writeEnabled ?? SUGURU_WRITE_ENABLED) };
 }
 
 // ────────────────────────── ⑤ 保存の試し（第2177便・運営だけ）──────────────────────────

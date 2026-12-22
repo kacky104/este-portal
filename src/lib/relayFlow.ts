@@ -138,7 +138,7 @@ import { afterZenkokuLoginPage, afterZenkokuLogin, afterZenkokuRoster, afterZenk
 import { afterZenkokuWaitRead, afterZenkokuWaitSet } from './zenkokuWaitFlow';
 // ★ 第2174便: 公式HP（すぐるくん）の段（段名 'suguru_…' で分けている）
 import type { SuguruLoginForm, SuguruCast } from './suguruParse';
-import { afterSuguruLoginPage, afterSuguruLogin, afterSuguruRoster, afterSuguruSchRead, afterSuguruTestRead, afterSuguruTestSet, afterSuguruTestVerify, afterSuguruTestClear, afterSuguruTestFinal } from './suguruFlow';
+import { afterSuguruLoginPage, afterSuguruLogin, afterSuguruRoster, afterSuguruSchRead, afterSuguruCellSave, afterSuguruSchVerify, afterSuguruTestRead, afterSuguruTestSet, afterSuguruTestVerify, afterSuguruTestClear, afterSuguruTestFinal } from './suguruFlow';
 import { ekichikaMovieFirstStep, afterEkimovieForm, afterEkimovieList, afterEkimovieDelete, afterEkimoviePost, afterEkimovieVerify } from './ekichikaMovieFlow';
 import { ekichikaMagazineFirstStep, afterEkimagForm, afterEkimagPost, afterEkimagVerify } from './ekichikaMagazineFlow';
 import { cocoaMovieFirstStep, afterCocomovAdmin, afterCocomovLogin, afterCocomovList, afterCocomovCopy, afterCocomovPost, afterCocomovVerify, afterCocomovDelete } from './cocoaMovieFlow';
@@ -1085,6 +1085,14 @@ export type RelayFlowContext = {
   suguruPeople?: number;
   suguruBlocked?: string[];
   suguruNotes?: string[];
+  /** ★ 第2178便: 出勤を送るとき（work_push / work_auto）。まだ送っていないマスの列（先頭から1つずつ）・送る予定の数・送れた数・送れなかったマス・自動で止めた「消すだけ」の数 */
+  suguruQueue?: Array<{ castId: string; date: string; attend: boolean; start: string; end: string; name: string; dayIndex: number; before: string; after: string }>;
+  suguruChanged?: number;
+  suguruSaved?: number;
+  suguruSaveFailed?: string[];
+  suguruHeld?: number;
+  /** フクエス側の出勤が全員空のとき true（自動の周では「消すだけ」を送らない） */
+  suguruHoldClears?: boolean;
   /** ★ 第2177便: 保存の試し（運営だけ・1マス送って戻す）。入っているときだけ、一覧のあと試しの道に入る。castId・date は選んだマス */
   suguruTest?: { castId?: string; date?: string; setStatus?: number; setBody?: string; entered?: boolean; enteredLabel?: string; clearStatus?: number };
   // ── ここから下は 全国エステランキング（provider='zenkoku'）のときだけ入る（第1769便）──
@@ -1237,6 +1245,8 @@ export type FlowNextRequest = {
     | 'zenkoku_login_page' | 'zenkoku_login' | 'zenkoku_roster' | 'zenkoku_day_read' | 'zenkoku_day_save' | 'zenkoku_day_verify'
     // ★ 第2174便: 公式HP（すぐるくん）。★ この3つは読むだけ（ログインと、セラピスト一覧）
     | 'suguru_login_page' | 'suguru_login' | 'suguru_roster' | 'suguru_sch_read'
+    // ★ 第2178便: 出勤を送る。★ suguru_cell_save だけが相手を書き換える（違うマスを1つずつ）
+    | 'suguru_cell_save' | 'suguru_sch_verify'
     // ★ 第2177便: 保存の試し。★ suguru_test_set と suguru_test_clear だけが相手を書き換える（選んだ1マスだけ）
     | 'suguru_test_read' | 'suguru_test_set' | 'suguru_test_verify' | 'suguru_test_clear' | 'suguru_test_final'
     // ★ 第1810便: 全国エステランキングの待機中。★ zenkoku_wait_set だけが相手を書き換える
@@ -1913,6 +1923,10 @@ function advanceFlowStep(
       return afterSuguruRoster(input, ctx);
     case 'suguru_sch_read':
       return afterSuguruSchRead(input, ctx);
+    case 'suguru_cell_save':
+      return afterSuguruCellSave(input, ctx);
+    case 'suguru_sch_verify':
+      return afterSuguruSchVerify(input, ctx);
     case 'suguru_test_read':
       return afterSuguruTestRead(input, ctx);
     case 'suguru_test_set':
