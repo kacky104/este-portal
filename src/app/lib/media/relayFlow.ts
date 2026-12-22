@@ -545,7 +545,8 @@ export async function startRelayFlow(params: {
   const zenkokuReadOnlyTest = params.provider === 'zenkoku'
     && (params.intent === 'connect_test' || params.intent === 'work_dryrun');
   // ★ 第2174便: 公式HP（すぐるくん）も同じ。書き込みを開けるまで「フクエスから反映」にできないので、接続テスト（読むだけ）は「反映しない」の枠でも通す
-  const suguruReadOnlyTest = params.provider === 'suguru' && (params.intent === 'connect_test' || params.intent === 'work_dryrun');
+  //   ★ 第2179便: 名簿の読み直し（セラピスト登録状況一覧の列）も読むだけなので通す
+  const suguruReadOnlyTest = params.provider === 'suguru' && (params.intent === 'connect_test' || params.intent === 'work_dryrun' || params.intent === 'roster_read');
   if (src && String((src as { link_mode?: string }).link_mode) === 'none' && !zenkokuReadOnlyTest && !suguruReadOnlyTest) {
     // ★ 第198便（2026-09-07）: 文言を今の画面の言葉（「反映しない」・第90便）に揃え、直し方まで書く。
     //   ★ 旧「この枠は「連携しない」に設定されています」は、画面のどこにも無い呼び名だった（カッキーさんが実機で踏んだ）。
@@ -661,8 +662,9 @@ export async function startRelayFlow(params: {
   if (params.provider === 'suguru') {
     // ★ 第2178便: 出勤の用事（試し打ち・送信・自動）も受ける。送る用事は、書き込みを開けてから（SUGURU_WRITE_ENABLED）
     const workIntent = params.intent === 'work_dryrun' || params.intent === 'work_push' || params.intent === 'work_auto';
-    if (params.intent !== 'connect_test' && !workIntent) {
-      return { ok: false, reason: 'unsupported', note: SUGURU_NAME + 'で使えるのは、接続の確認と出勤の更新です' };
+    // ★ 第2179便: 名簿の読み直し（roster_read）も受ける（ログイン → セラピスト一覧を読んで、写しを残して終わる）
+    if (params.intent !== 'connect_test' && params.intent !== 'roster_read' && !workIntent) {
+      return { ok: false, reason: 'unsupported', note: SUGURU_NAME + 'で使えるのは、接続の確認・名簿の読み直し・出勤の更新です' };
     }
     if ((params.intent === 'work_push' || params.intent === 'work_auto') && !SUGURU_WRITE_ENABLED) {
       return { ok: false, reason: 'unsupported', note: SUGURU_NAME + 'への出勤の反映は準備中です。できあがるまでお待ちください' };

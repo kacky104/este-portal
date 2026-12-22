@@ -35,6 +35,8 @@ type Site = { provider: string; slot: number; label: string; direction: string; 
 type Cell = 'ok' | 'unlinked' | 'missing' | 'pending' | 'unknown';
 
 const ROSTER_STALE_MS = 30 * 60 * 1000;
+/** ★ 第2179便: コネックエフから新しく登録できないサイト（連携だけできる）。公式HP（すぐるくん）の登録は、まだ作っていない */
+const NO_CREATE: readonly string[] = ['suguru'];
 /** ★ 第1700便（B-2）: 名簿を読んでから・押してから、この間は「再読込」を押せない（押すたびに相手サイトへログインするため） */
 const REREAD_COOLDOWN_MS = 2 * 60 * 1000;
 const CARD = 'bg-white border border-slate-200 shadow-[0_1px_2px_rgba(31,35,51,0.05)]';
@@ -84,7 +86,8 @@ export function SiteCompareBoard({ salonId, onToast }: { salonId: number | null;
     //   ★ 第1867便（カッキーさん）: 全国エステランキングの列を足した（名簿の読み直し・連携・登録は第1865便までで揃っている）
     const cols: Site[] = [];
     for (const s of all) {
-      if (!['ekichika', 'esutama', 'zenkoku'].includes(s.provider)) continue;
+      // ★ 第2179便: 公式HP（すぐるくん）の列も（名簿の読み直し・連携まで。新しい登録はまだ送れない＝NO_CREATE）
+      if (!['ekichika', 'esutama', 'zenkoku', 'suguru'].includes(s.provider)) continue;
       if (cols.some((c) => c.provider === s.provider && c.slot === s.slot)) continue;
       cols.push(s);
     }
@@ -376,7 +379,7 @@ export function SiteCompareBoard({ salonId, onToast }: { salonId: number | null;
                             onClick={() => { setOpen({ tid: t.id, key: key(s) }); setPick(''); setPreview(null); }}
                             className={`inline-flex items-center gap-1 px-2 py-1 rounded border ${m.btn} ${m.cls} text-[12px] font-bold whitespace-nowrap`}>
                             <span className="text-[18px] leading-none">{m.text}</span>
-                            <span>{m.label}</span>
+                            <span>{c === 'unlinked' && NO_CREATE.includes(s.provider) ? '連携する' : m.label}</span>
                             <span aria-hidden="true">›</span>
                           </button>
                         ) : (
@@ -437,7 +440,7 @@ export function SiteCompareBoard({ salonId, onToast }: { salonId: number | null;
                 </>
               ) : c === 'unlinked' && (
                 <>
-                  <p className="text-[13px] text-slate-500 leading-relaxed">{s.label}の名簿に、この方と結びついた登録が見つかりません。すでに{s.label}にいるなら連携を、いないなら新しく登録してください。</p>
+                  <p className="text-[13px] text-slate-500 leading-relaxed">{s.label}の名簿に、この方と結びついた登録が見つかりません。{NO_CREATE.includes(s.provider) ? `すでに${s.label}にいるなら、下から選んで連携してください。` : `すでに${s.label}にいるなら連携を、いないなら新しく登録してください。`}</p>
                   {unl && unl.candidates.length > 0 && (
                     <div className="space-y-1">
                       <p className="text-[12px] font-bold text-slate-500">{s.label}にいる似た名前の方:</p>
@@ -459,7 +462,9 @@ export function SiteCompareBoard({ salonId, onToast }: { salonId: number | null;
                         className="px-3 py-1.5 border border-indigo-600 bg-indigo-600 text-white text-[13.5px] font-bold disabled:opacity-40">連携</button>
                     </div>
                   )}
-                  {off ? (
+                  {NO_CREATE.includes(s.provider) ? (
+                    <p className="text-[12.5px] text-slate-500 leading-relaxed">{s.label}にまだいない方は、{s.label}の管理画面で登録してから「再読込」を押してください（コネックエフからの新しい登録は準備中です）。</p>
+                  ) : off ? (
                     <p className="text-[12.5px] text-slate-400">送り先サイトで{s.label}へ「送らない」にしているため、新しく登録はできません。</p>
                   ) : (
                     <button type="button" disabled={busy !== ''} onClick={() => void onCreateCheck(t, s)}
