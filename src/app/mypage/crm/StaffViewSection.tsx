@@ -58,14 +58,13 @@ export function StaffViewSection({ salonId }: { salonId: number }) {
     <section className="border border-slate-200 bg-white p-5">
       <h2 className="text-[17px] font-black text-slate-800">スタッフ用ページ（部屋の空き状況）</h2>
       <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-        タオルや備品の補充をするスタッフさん向けの、見るだけのページです。部屋ごとに、今「使用中」か「空き」か、何時まで・次の予約は何時からかが分かります。
-        ボタンは無く、予約や設定を変えることはできません。ログインも要りません。
+        補充をするスタッフさん向けの、見るだけのページです。部屋ごとの今日の予約の時間が、タイムラインで分かります。
       </p>
       <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-slate-600">
-        <li>出るもの：部屋の名前・今日の予約の時間・「部屋メモ」の内容</li>
-        <li>出ないもの：お客様の名前と電話番号・料金・女子の報酬・女子の名前</li>
-        <li>女子の「出勤情報」で、その日の待機場所（部屋）を選んでおいてください（部屋から予約を探すため）。</li>
-        <li>このアドレスを知っている人はだれでも開けます。スタッフさんが辞めたときは「作り直す」を押してください。</li>
+        <li>出るのは、部屋・予約の時間・部屋メモだけです（お客様・料金・女子の名前は出ません）。</li>
+        <li>ボタンは無く、ログインも要りません。</li>
+        <li>女子の「出勤情報」で、その日の部屋を選んでおいてください。</li>
+        <li>スタッフさんが辞めたときは「作り直す」を押してください（前のアドレスは開けなくなります）。</li>
       </ul>
 
       {err && <p className="mt-3 text-[13px] font-bold text-rose-600">{err}</p>}
