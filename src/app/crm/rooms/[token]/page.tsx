@@ -57,7 +57,8 @@ function Row({ r, axis, baseMs, nowMs, dateISO, width }: { r: StaffViewRoom; axi
           return (
             <div key={i} className={`absolute top-1.5 bottom-1.5 overflow-hidden whitespace-nowrap border border-white px-1 text-[11px] font-bold leading-[29px] ${cls}`}
               style={{ left: b.leftPct + '%', width: b.widthPct + '%' }}>
-              {staffClock(x.startMs, dateISO)}〜{staffClock(x.endMs, dateISO)}
+              {/* ★ 第2186便: 帯の中は「翌」を付けない（上の時刻の目盛りで分かる。付けると帯からはみ出して切れる） */}
+              {staffClock(x.startMs, dateISO).replace('翌', '')}〜{staffClock(x.endMs, dateISO).replace('翌', '')}
             </div>
           );
         })}
