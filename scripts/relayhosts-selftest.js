@@ -61,7 +61,7 @@ if (fukues && vps) {
 
   // ★ いま許しているのはこの3つだけ。★ 増やすときはここも直す（気づかず増えないように）
   eq('★ いま許しているのは駅ちか・エステラブ・エステ魂・全国エステランキング・バニラ・ココア・はじ風と、公式HP すぐるくんのお店（第2173便）だけ',
-    sortU(fukues), ['cocoa-job.jp', 'eslove.jp', 'estama.jp', 'qzin.jp', 'ranking-deli.jp', 'relaxation-spa-aillis.com', 'www.esthe-ranking.jp', 'www.fuzoku-job109.com']);
+    sortU(fukues), ['cocoa-job.jp', 'eslove.jp', 'estama.jp', 'h-weather.com', 'qzin.jp', 'ranking-deli.jp', 'relaxation-spa-aillis.com', 'www.esthe-ranking.jp', 'www.fuzoku-job109.com']);
 
   // ── 第2173便: 公式HP（すぐるくん）のドメインは3か所でそろえる（lib/suguruHosts.ts・両方の allowlist・relay.sh の ADMIN_ONLY_HOSTS）──
   const sg = fs.readFileSync(path.join(root, 'src/lib/suguruHosts.ts'), 'utf8');

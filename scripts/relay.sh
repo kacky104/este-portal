@@ -80,10 +80,10 @@ BASE, SECRET, SPAN, BACKOFF_FILE = sys.argv[1], sys.argv[2], int(sys.argv[3]), s
 # ★ 2026-09-02（第109便）で estama.jp（エステ魂）を追加。
 # ★ 2026-11-07（第1769便）で www.esthe-ranking.jp（全国エステランキング）を追加。
 # ★ 2026-11-10（第1903便）で qzin.jp（バニラ）を追加。
-ALLOWED_HOSTS = {"ranking-deli.jp", "eslove.jp", "estama.jp", "www.esthe-ranking.jp", "qzin.jp", "cocoa-job.jp", "www.fuzoku-job109.com", "relaxation-spa-aillis.com"}  # 第2173便: 公式HP すぐるくん（アイリス様）／ 第1917便: ココアの動画の記事／第2073便: はじめての風俗アルバイト
+ALLOWED_HOSTS = {"ranking-deli.jp", "eslove.jp", "estama.jp", "www.esthe-ranking.jp", "qzin.jp", "cocoa-job.jp", "www.fuzoku-job109.com", "relaxation-spa-aillis.com", "h-weather.com"}  # 第2173便: 公式HP すぐるくん（アイリス様）／ 第1917便: ココアの動画の記事／第2073便: はじめての風俗アルバイト
 # ★★ 第2173便: 公式HP（すぐるくん）はお店ごとにドメインが違う。対応するお店のドメインを1つずつ足す。
 #   ★ この宛先へ投げてよいのは /admin/ で始まる場所だけ。フクエス側（src/lib/suguruHosts.ts の SUGURU_HOSTS）と同じ組にすること。
-ADMIN_ONLY_HOSTS = {"relaxation-spa-aillis.com"}
+ADMIN_ONLY_HOSTS = {"relaxation-spa-aillis.com", "h-weather.com"}   # 第2181便: ジラフ様
 ADMIN_ONLY_PATH = "/admin/"
 # ★★★ 第106便: ファイル付き POST のとき、画像を【取りに行ってよい先】。★ 宛先の表とは別（混ぜない）。
 #   ★ フクエス側（src/lib/relayMultipart.ts RELAY_FILE_HOSTS）と同じ組にすること。relayhosts の点検で突き合わせる。

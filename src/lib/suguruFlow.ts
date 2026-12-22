@@ -165,12 +165,14 @@ function planSummary(ctx: RelayFlowContext, diffs: ReadonlyArray<{ castId: strin
   };
 }
 
-function extraAudit(ctx: RelayFlowContext, skippedDates: string[], missing: string[]): FlowAudit[] {
+function extraAudit(ctx: RelayFlowContext, skippedDates: string[], missing: string[], unselectable: string[] = []): FlowAudit[] {
   const extra: string[] = [];
   if ((ctx.suguruBlocked ?? []).length > 0) extra.push('結べなかった方 ' + (ctx.suguruBlocked ?? []).length + '名（' + (ctx.suguruBlocked ?? []).slice(0, 5).join('、') + ((ctx.suguruBlocked ?? []).length > 5 ? ' ほか' : '') + '）');
   if ((ctx.suguruNotes ?? []).length > 0) extra.push('時刻を合わせられなかった日 ' + (ctx.suguruNotes ?? []).length + '件（' + (ctx.suguruNotes ?? []).slice(0, 3).join('、') + ((ctx.suguruNotes ?? []).length > 3 ? ' ほか' : '') + '）');
   if (skippedDates.length > 0) extra.push('公式HPの画面に無かった日 ' + skippedDates.map(md).join('・'));
   if (missing.length > 0) extra.push('出勤の画面に行が無かった方 ' + missing.length + '名');
+  // ★ 第2181便: お店の設定で選べない時刻（営業時間の外など）の日は送らない
+  if (unselectable.length > 0) extra.push('公式HPで選べない時刻のため送らない日 ' + unselectable.length + '件（' + unselectable.slice(0, 3).join('、') + (unselectable.length > 3 ? ' ほか' : '') + '）');
   return extra.length > 0 ? [{ event: 'plan_work', outcome: 'ok', summary: SUGURU_NAME + 'の出勤の読み取りで気になったこと：' + extra.join(' ／ '), detail: { flowId: ctx.flowId } }] : [];
 }
 
@@ -231,7 +233,7 @@ export function afterSuguruSchRead(input: Input, ctx: RelayFlowContext, opts?: {
       const sample = diffs.slice(0, 8).map((d) => d.name + ' ' + md(d.date) + '（' + d.before + ' → ' + d.after + '）').join('、');
       audits.push({ event: 'plan_work', outcome: 'ok', summary: '違いの例（公式HP → コネックエフ）：' + sample + (diffs.length > 8 ? ' ほか' + (diffs.length - 8) + '件' : ''), detail: { flowId: ctx.flowId } });
     }
-    audits.push(...extraAudit(ctx, all.skippedDates, all.missing));
+    audits.push(...extraAudit(ctx, all.skippedDates, all.missing, all.unselectable));
     const done: FlowOutcome = { kind: 'done', audits, note: summary };
     // ★ 出勤の用事（試し打ち・送信・自動）のときは、計画を残す（「出勤をサイトへ」の画面が読む）。接続テストでは残さない
     return ctx.intent === 'connect_test' ? done : { ...done, esutamaPlan: planSummary({ ...ctx, cookie }, diffs, writeEnabled) };
@@ -244,7 +246,7 @@ export function afterSuguruSchRead(input: Input, ctx: RelayFlowContext, opts?: {
     return { castId: d.castId, date: d.date, attend, start: parts[0] ?? '', end: parts[1] ?? '', name: d.name, dayIndex: d.dayIndex, before: d.before, after: d.after };
   });
   const nextCtx: RelayFlowContext = { ...ctx, cookie, suguruQueue: queue, suguruChanged: queue.length, suguruSaved: 0, suguruSaveFailed: [], suguruHeld: held };
-  return saveStep(nextCtx, extraAudit(ctx, all.skippedDates, all.missing), '出勤を読んだ（違い ' + diffs.length + '件' + (diffs.length > queue.length ? '・今回送るのは ' + queue.length + '件' : '') + '）→ 送る');
+  return saveStep(nextCtx, extraAudit(ctx, all.skippedDates, all.missing, all.unselectable), '出勤を読んだ（違い ' + diffs.length + '件' + (diffs.length > queue.length ? '・今回送るのは ' + queue.length + '件' : '') + '）→ 送る');
 }
 
 /** 1マス送った応答。★ 応答が 200 で、いつもの返事（ln）なら送れたと数える。だめでも止めずに次のマスへ（最後に読み直して確かめる） */

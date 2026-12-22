@@ -6,7 +6,8 @@
 //     そのあとカッキーさんが VPS の relay.sh を置き直す。そろっているかは check:relayhosts が見る。
 //   ★ ここに無いドメインは、ID・パスワードの保存の時点で断る（保存の口を開ける便で入れる）。
 // ★ このドメインへ投げてよいのは /admin/ で始まる場所だけ（公開ページや、ほかの場所へは投げない）。
-export const SUGURU_HOSTS: readonly string[] = ['relaxation-spa-aillis.com'];   // アイリス様（salon 3）
+// ★ 第2181便（2026-12-22）: h-weather.com（ジラフ様）を足した
+export const SUGURU_HOSTS: readonly string[] = ['relaxation-spa-aillis.com', 'h-weather.com'];   // アイリス様（salon 3）・ジラフ様
 
 /** すぐるくんのドメインへ投げてよい場所の頭 */
 export const SUGURU_ADMIN_PATH_PREFIX = '/admin/';

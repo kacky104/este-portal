@@ -101,6 +101,9 @@ export type SuguruSchedule = {
   dates: string[];
   /** セラピスト番号 → 日付 → マス */
   cells: Record<string, Record<string, SuguruCell>>;
+  /** ★ 第2181便: この店の画面で選べる時刻（開始・終了）。お店の設定（営業時間）で違う。読めなければ空（＝選べるかを見ない） */
+  startOptions: string[];
+  endOptions: string[];
 };
 
 /**
@@ -125,6 +128,8 @@ export function parseSuguruSchedule(html: string): { page: SuguruSchedule } | { 
     count++;
   }
   if (count === 0) return { error: '出勤のマスが1つも無い' };
+  const startOptions: string[] = [];
+  const endOptions: string[] = [];
   const selRe = /<select\b([^>]*)>([\s\S]*?)<\/select>/gi;
   while ((m = selRe.exec(src)) !== null) {
     const a = tagAttrs('<select' + m[1] + '>');
@@ -133,9 +138,15 @@ export function parseSuguruSchedule(html: string): { page: SuguruSchedule } | { 
     const cell = cells[nm[2]]?.[nm[1]];
     if (!cell) continue;
     let val = '';
-    for (const o of m[2].match(/<option\b[^>]*>/gi) ?? []) {
+    const optTags = m[2].match(/<option\b[^>]*>/gi) ?? [];
+    for (const o of optTags) {
       const oa = tagAttrs(o);
       if ('selected' in oa) { val = oa.value ?? ''; break; }
+    }
+    // ★ 選べる時刻は、最初に出てきた開始・終了の欄から1回だけ読む（どのマスも同じ並び）。空の選択肢（00:00）と、時刻でないもの（要確認・LAST など）は入れない
+    const bucket = nm[3] === 'start' ? startOptions : endOptions;
+    if (bucket.length === 0) {
+      for (const o of optTags) { const v = tagAttrs(o).value ?? ''; if (/^\d{2}:\d{2}$/.test(v) && v !== '00:00') bucket.push(v); }
     }
     // ★ いちばん上の空の選択肢は value="00:00"（文字は空）。選ばれていないのと同じに読む
     if (val === '00:00') val = '';
@@ -144,14 +155,17 @@ export function parseSuguruSchedule(html: string): { page: SuguruSchedule } | { 
   const ins = (src.match(/<input\b[^>]*>/gi) ?? []).map(tagAttrs).filter((x) => (x.type ?? '').toLowerCase() === 'hidden');
   const token = ins.find((x) => x.name === 'token' && (x.value ?? '').length >= 20)?.value ?? '';
   const start = ins.find((x) => x.name === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(x.value ?? ''))?.value ?? dates[0];
-  return { page: { token, start, dates, cells } };
+  return { page: { token, start, dates, cells, startOptions, endOptions } };
 }
 
 /** 出勤なしの印（ほかのサイトの計画と同じ） */
 export const SUGURU_OFF = '─';
-/** 選べる時刻の範囲（実測 12/22・アイリス様の設定 10:00〜29:00・30分きざみ）。★ お店の設定で変わる。範囲の外の日は送らない（比べない） */
-const SUGURU_AXIS_START = 10 * 60;
-const SUGURU_AXIS_END = 29 * 60;
+/**
+ * 時刻の大わく（朝6時〜翌朝6時）。★ 第2181便: 実際に選べる時刻はお店の設定で違う（アイリス様 10:00〜29:00・ジラフ様は 11時開店）ので、
+ *   ここでは決めつけず、出勤の画面から読んだ選択肢（startOptions・endOptions）と照らして、選べない時刻の日を外す（diffSuguruSchedule）
+ */
+const SUGURU_AXIS_START = 6 * 60;
+const SUGURU_AXIS_END = 30 * 60;
 
 function hm(min: number): string {
   return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
@@ -170,7 +184,7 @@ export function toSuguruRange(start: string, end: string): { ok: true; label: st
   const sn = snapInward(conv.startMin, conv.endMin);
   if (!sn.ok) return { ok: false, reason: sn.reason };
   if (sn.startMin < SUGURU_AXIS_START || sn.endMin > SUGURU_AXIS_END) {
-    return { ok: false, reason: '公式HPで選べる時間（10:00〜翌5:00）の外です（' + start + '〜' + end + '）' };
+    return { ok: false, reason: '公式HPに入れられる時間（6:00〜翌6:00）の外です（' + start + '〜' + end + '）' };
   }
   return { ok: true, label: hm(sn.startMin) + '-' + hm(sn.endMin), note: snapNote(conv.startMin, conv.endMin, sn) };
 }
@@ -181,13 +195,15 @@ export type SuguruDiff = { castId: string; name: string; dayIndex: number; date:
  * 画面（いま）と、あるべき姿（want：日付 → 番号 → 'HH:MM-HH:MM' か '─'）を比べる。★ 読むだけ。
  *   ・見るのは want にある番号だけ（コネックエフと結びついている方）。公式HPにだけ居る方は見ない
  *   ・画面に無い日付は skipped、画面に行の無い番号は missing に入れる（違いには数えない）
+ *   ・★ 第2181便: あるべき時刻が、この店の画面で選べない時刻のときは unselectable に入れる（違いに数えない＝送らない）
  */
 export function diffSuguruSchedule(
   page: SuguruSchedule,
   window: ReadonlyArray<string>,
   want: Readonly<Record<string, Readonly<Record<string, string>>>>,
   names: Readonly<Record<string, string>>,
-): { diffs: SuguruDiff[]; skippedDates: string[]; missing: string[] } {
+): { diffs: SuguruDiff[]; skippedDates: string[]; missing: string[]; unselectable: string[] } {
+  const unselectable: string[] = [];
   const diffs: SuguruDiff[] = [];
   const skippedDates: string[] = [];
   const missing = new Set<string>();
@@ -197,10 +213,16 @@ export function diffSuguruSchedule(
       const cell = page.cells[castId]?.[date];
       if (!cell) { missing.add(castId); continue; }
       const before = suguruCellLabel(cell);
+      if (after !== SUGURU_OFF && before !== after) {
+        const [st, en] = after.split('-');
+        const ngStart = page.startOptions.length > 0 && !page.startOptions.includes(st ?? '');
+        const ngEnd = page.endOptions.length > 0 && !page.endOptions.includes(en ?? '');
+        if (ngStart || ngEnd) { unselectable.push((names[castId] ?? castId) + ' ' + date + '（' + after + '）'); continue; }
+      }
       if (before !== after) diffs.push({ castId, name: names[castId] ?? castId, dayIndex, date, before, after });
     }
   });
-  return { diffs, skippedDates, missing: [...missing] };
+  return { diffs, skippedDates, missing: [...missing], unselectable };
 }
 
 // ────────────────────────── 保存の試し（第2177便）──────────────────────────

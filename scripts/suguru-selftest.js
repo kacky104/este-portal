@@ -54,8 +54,8 @@ eq('★ 名前を読めない行は入れず、書き残す', p.parseSuguruCastL
 console.log('── 2b. 出勤（読むだけ）──');
 const opt = (v, t, sel) => '<option value="' + v + '"' + (sel ? ' selected' : '') + '>' + t + '</option>';
 const cell = (date, id, on, st, en) => '<td><div class="sch_input_box">出勤 <input type="checkbox" name="' + date + '_' + id + '_attend" value="1"' + (on ? ' checked' : '') + '>' +
-  '<select name="' + date + '_' + id + '_start" class="start">' + opt('00:00', '', false) + opt('10:00', '10:00', st === '10:00') + opt('要確認', '要確認', st === '要確認') + '</select>▼' +
-  '<select name="' + date + '_' + id + '_end" class="end">' + opt('00:00', '', en === '00:00') + opt('18:00', '18:00', en === '18:00') + opt('LAST', 'LAST', en === 'LAST') + '</select></div></td>';
+  '<select name="' + date + '_' + id + '_start" class="start">' + opt('00:00', '', false) + ['10:00', '11:00', '12:00'].map((t) => opt(t, t, st === t)).join('') + opt('要確認', '要確認', st === '要確認') + '</select>▼' +
+  '<select name="' + date + '_' + id + '_end" class="end">' + opt('00:00', '', en === '00:00') + ['15:00', '18:00', '20:00'].map((t) => opt(t, t, en === t)).join('') + opt('LAST', 'LAST', en === 'LAST') + '</select></div></td>';
 const schHtml = '<form method="get"><input type="hidden" name="start" value="2026-12-22"><input type="button" name="prev"></form>' +
   '<form><input type="hidden" name="token" value="0123456789abcdef0123456789abcdef01234567"><input type="hidden" name="start" value="2026-12-22"><table>' +
   '<tr><td><img src="/a.jpg">あい</td>' + cell('2026-12-22', 65, true, '10:00', '18:00') + cell('2026-12-23', 65, false, '', '') + '</tr>' +
@@ -73,7 +73,10 @@ eq('★ マスが無ければ読めない（ログイン画面など）', 'error
 console.log('── 2c. 時刻の寄せと、違い（読むだけ）──');
 eq('そのままの時刻', p.toSuguruRange('10:00', '18:00'), { ok: true, label: '10:00-18:00', note: null });
 eq('★ 日をまたぐ終わりは 24時より先の書き方', p.toSuguruRange('21:00', '05:00').label, '21:00-29:00');
-eq('★ 選べる時間の外（朝9時から）は合わせない', p.toSuguruRange('09:00', '15:00').ok, false);
+eq('朝9時からも、ここでは通す（選べるかは、お店の画面の選択肢で見る）', p.toSuguruRange('09:00', '15:00').label, '09:00-15:00');
+eq('★ この店で選べる時刻を画面から読む（空・要確認・LAST は入れない）', [sch.page.startOptions, sch.page.endOptions], [['10:00', '11:00', '12:00'], ['15:00', '18:00', '20:00']]);
+const un = p.diffSuguruSchedule(sch.page, ['2026-12-22', '2026-12-23'], { '2026-12-22': { '65': '09:00-18:00' }, '2026-12-23': { '65': '10:00-22:00', '342': '─' } }, { '65': 'あい', '342': 'ゆい' });
+eq('★★ この店で選べない時刻（開始・終了）の日は、違いに数えない＝送らない', [un.diffs.map((d) => d.name + d.date), un.unselectable], [['ゆい2026-12-23'], ['あい 2026-12-22（09:00-18:00）', 'あい 2026-12-23（10:00-22:00）']]);
 eq('マスの書き方（出勤・出勤なし・終了が空）', [p.suguruCellLabel({ attend: true, start: '10:00', end: '18:00' }), p.suguruCellLabel({ attend: false, start: '', end: '' }), p.suguruCellLabel({ attend: true, start: '10:00', end: '' })], ['10:00-18:00', '─', '10:00-?']);
 const df = p.diffSuguruSchedule(sch.page, ['2026-12-22', '2026-12-23', '2026-12-24'],
   { '2026-12-22': { '65': '10:00-18:00', '342': '12:00-20:00', '999': '─' }, '2026-12-23': { '65': '11:00-15:00', '342': '─' }, '2026-12-24': { '65': '─' } },
@@ -82,6 +85,7 @@ eq('★ 同じマスは違いに数えない・違うマスだけ', df.diffs.map
   [['ゆい', '2026-12-22', 0, '要確認-LAST', '12:00-20:00'], ['あい', '2026-12-23', 1, '─', '11:00-15:00'], ['ゆい', '2026-12-23', 1, '10:00-?', '─']]);
 eq('★ 画面に無い日は比べない', df.skippedDates, ['2026-12-24']);
 eq('★ 画面に行の無い方は書き残す（違いに数えない）', df.missing, ['999']);
+eq('選べない時刻は無い', df.unselectable, []);
 
 console.log('── 2d. 保存の試しに使うマス ──');
 eq('★ いちばん先の日の、空のマス（番号の小さい方から）', p.pickSuguruTestCell(sch.page), { castId: '65', date: '2026-12-23' });
