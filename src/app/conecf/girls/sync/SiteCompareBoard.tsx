@@ -295,10 +295,12 @@ export function SiteCompareBoard({ salonId, onToast }: { salonId: number | null;
                     <th key={key(s)} className={`px-1 sm:px-2 py-3 text-center w-[100px] sm:w-[120px] ${s.hasCredential ? '' : 'bg-slate-50'}`}>
                       {/* ★ 第1680便: 「駅ちか（中洲・天神）」はサイト名とエリアを2行に（1行だと隣の列と重なる） */}
                       {(() => {
-                        const m = /^(.+?)（(.+)）$/.exec(s.label);
+                        // ★ 第2180便（カッキーさん）: 見出しの「全国エステランキング」は長くて隣の列と重なるので「全国エスラン」と書く（この表の見出しだけ）
+                        const hl = s.label.replace('全国エステランキング', '全国エスラン');
+                        const m = /^(.+?)（(.+)）$/.exec(hl);
                         return m
                           ? <div className="font-bold text-slate-800 text-[15.5px] leading-tight">{m[1]}<span className="block text-[12px] font-bold text-slate-600">（{m[2]}）</span></div>
-                          : <div className="font-bold text-slate-800 text-[15.5px]">{s.label}</div>;
+                          : <div className="font-bold text-slate-800 text-[15.5px]">{hl}</div>;
                       })()}
                       {s.hasCredential ? (
                         <>
