@@ -87,6 +87,20 @@ eq('★ 画面に無い日は比べない', df.skippedDates, ['2026-12-24']);
 eq('★ 画面に行の無い方は書き残す（違いに数えない）', df.missing, ['999']);
 eq('選べない時刻は無い', df.unselectable, []);
 
+console.log('── 2c-2. 24時より先の書き方が違う店（第2182便・ジラフ様の形）──');
+const wrapOpts = ['10:00', '21:00', '24:00', '24:30', '01:00', '04:30', '05:00'];
+eq('そのままある時刻はそのまま', [p.toSuguruOption('21:00', wrapOpts), p.toSuguruOption('24:30', wrapOpts)], ['21:00', '24:30']);
+eq('★★ 29:00 は 05:00、25:00 は 01:00 に直す', [p.toSuguruOption('29:00', wrapOpts), p.toSuguruOption('25:00', wrapOpts)], ['05:00', '01:00']);
+eq('★ 25:00 のままの店（アイリス様の形）は直さない', p.toSuguruOption('29:00', ['10:00', '25:00', '29:00']), '29:00');
+eq('★ どちらにも無ければ選べない', [p.toSuguruOption('26:00', wrapOpts), p.toSuguruOption('09:00', wrapOpts)], [null, null]);
+eq('選択肢を読めていないときは、そのまま', p.toSuguruOption('29:00', []), '29:00');
+const wrapPage = { token: '', start: '2026-12-22', dates: ['2026-12-22'], startOptions: wrapOpts, endOptions: wrapOpts,
+  cells: { '1': { '2026-12-22': { attend: true, start: '21:00', end: '05:00' } }, '2': { '2026-12-22': { attend: true, start: '21:00', end: '04:30' } }, '3': { '2026-12-22': { attend: false, start: '', end: '' } } } };
+const wd = p.diffSuguruSchedule(wrapPage, ['2026-12-22'], { '2026-12-22': { '1': '21:00-29:00', '2': '21:00-29:00', '3': '25:00-29:00' } }, { '1': 'あ', '2': 'い', '3': 'う' });
+eq('★★ 05:00 で入っている方は、29:00 と同じ＝違いに数えない', wd.diffs.map((d) => d.castId), ['2', '3']);
+eq('★★ 送る値は、その店の書き方（21:00-05:00・01:00-05:00）', wd.diffs.map((d) => [d.before, d.after]), [['21:00-04:30', '21:00-05:00'], ['─', '01:00-05:00']]);
+eq('選べない時刻は無い', wd.unselectable, []);
+
 console.log('── 2d. 保存の試しに使うマス ──');
 eq('★ いちばん先の日の、空のマス（番号の小さい方から）', p.pickSuguruTestCell(sch.page), { castId: '65', date: '2026-12-23' });
 const full = JSON.parse(JSON.stringify(sch.page)); full.cells['65']['2026-12-23'] = { attend: false, start: '10:00', end: '' };

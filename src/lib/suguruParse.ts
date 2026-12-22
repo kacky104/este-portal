@@ -189,6 +189,25 @@ export function toSuguruRange(start: string, end: string): { ok: true; label: st
   return { ok: true, label: hm(sn.startMin) + '-' + hm(sn.endMin), note: snapNote(conv.startMin, conv.endMin, sn) };
 }
 
+/**
+ * ★★ 第2182便: コネックエフの時刻（25:00 のような、24時より先の書き方）を、この店の画面の選択肢の書き方に直す。
+ *   実測（2026-12-22）: アイリス様は 25:00・29:00 のまま。ジラフ様は「25時以降を 01時〜 表記にする」の設定で、24:30 の次が 01:00 … 05:00（29:00 は 05:00）。
+ *   ・選択肢にそのままあれば、そのまま
+ *   ・無くて、25時より先なら、24時間引いた書き方（29:00 → 05:00）が選択肢にあればそれ
+ *   ・どちらも無ければ null（この店では選べない時刻）。選択肢を読めていない（空）ときは、そのまま返す
+ */
+export function toSuguruOption(time: string, options: ReadonlyArray<string>): string | null {
+  if (options.length === 0 || options.includes(time)) return time;
+  const m = /^(\d{2}):(\d{2})$/.exec(time);
+  if (!m) return null;
+  const h = Number(m[1]);
+  if (h >= 25) {
+    const wrapped = String(h - 24).padStart(2, '0') + ':' + m[2];
+    if (options.includes(wrapped)) return wrapped;
+  }
+  return null;
+}
+
 export type SuguruDiff = { castId: string; name: string; dayIndex: number; date: string; before: string; after: string };
 
 /**
@@ -196,6 +215,7 @@ export type SuguruDiff = { castId: string; name: string; dayIndex: number; date:
  *   ・見るのは want にある番号だけ（コネックエフと結びついている方）。公式HPにだけ居る方は見ない
  *   ・画面に無い日付は skipped、画面に行の無い番号は missing に入れる（違いには数えない）
  *   ・★ 第2181便: あるべき時刻が、この店の画面で選べない時刻のときは unselectable に入れる（違いに数えない＝送らない）
+ *   ・★ 第2182便: あるべき時刻は、この店の選択肢の書き方に直してから比べる（29:00 → 05:00 の店がある）。違いの after も、その書き方（＝そのまま送る値）
  */
 export function diffSuguruSchedule(
   page: SuguruSchedule,
@@ -209,15 +229,21 @@ export function diffSuguruSchedule(
   const missing = new Set<string>();
   window.forEach((date, dayIndex) => {
     if (!page.dates.includes(date)) { skippedDates.push(date); return; }
-    for (const [castId, after] of Object.entries(want[date] ?? {})) {
+    for (const [castId, wanted] of Object.entries(want[date] ?? {})) {
       const cell = page.cells[castId]?.[date];
       if (!cell) { missing.add(castId); continue; }
       const before = suguruCellLabel(cell);
-      if (after !== SUGURU_OFF && before !== after) {
-        const [st, en] = after.split('-');
-        const ngStart = page.startOptions.length > 0 && !page.startOptions.includes(st ?? '');
-        const ngEnd = page.endOptions.length > 0 && !page.endOptions.includes(en ?? '');
-        if (ngStart || ngEnd) { unselectable.push((names[castId] ?? castId) + ' ' + date + '（' + after + '）'); continue; }
+      let after = wanted;
+      if (wanted !== SUGURU_OFF) {
+        const [st, en] = wanted.split('-');
+        const st2 = toSuguruOption(st ?? '', page.startOptions);
+        const en2 = toSuguruOption(en ?? '', page.endOptions);
+        if (st2 === null || en2 === null) {
+          // ★ すでに同じ見た目で入っているなら、気にしない（書き残さない）
+          if (before !== wanted) unselectable.push((names[castId] ?? castId) + ' ' + date + '（' + wanted + '）');
+          continue;
+        }
+        after = st2 + '-' + en2;
       }
       if (before !== after) diffs.push({ castId, name: names[castId] ?? castId, dayIndex, date, before, after });
     }
