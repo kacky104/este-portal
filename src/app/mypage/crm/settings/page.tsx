@@ -12,6 +12,7 @@ import { addCrmGroupConsentClause, CRM_GROUP_ALERT_SOURCE_LABEL, CRM_GROUP_CONSE
 import { ImportDialog } from '../ImportDialog';
 import { CtiSettingsSection } from '../CtiSettingsSection';
 import { MessageTemplatesSection } from '../MessageTemplatesSection';
+import { StaffViewSection } from '../StaffViewSection';
 
 // フクエスCRM「設定」（第548便・2026-09-19）。
 // ★ スケジュールの時間軸の始まりと終わり・終わりの時刻の既定のバッジ（受まで／上がり）。
@@ -35,6 +36,7 @@ const ALL_SETTING_TABS = [
   { key: 'display', label: '表示時間' },
   { key: 'endbadge', label: '終わりのバッジ' },
   { key: 'rooms', label: '待機場所（部屋）' },
+  { key: 'staffview', label: 'スタッフ用ページ' }, // ★ 第2183便: 部屋の空き状況だけを見るページ（アロマメイ様）
   { key: 'toggles', label: '出勤情報の項目（追加）' },
   { key: 'alarms', label: '予約アラーム' },
   { key: 'cti', label: '着信ポップ' }, // ★ 第1688便: 端末の導入が始まるまで「準備中」。外すときは CtiSettingsSection の見出しも
@@ -492,11 +494,12 @@ function SettingsBody({ salonId, inGroup, ctiOn }: { salonId: number; inGroup: b
 
       {tab === 'cti' && ctiOn && <CtiSettingsSection salonId={salonId} />}
       {tab === 'messages' && <MessageTemplatesSection salonId={salonId} />}
+      {tab === 'staffview' && <StaffViewSection salonId={salonId} />}
       {tab === 'import' && <ImportSection salonId={salonId} />}
 
       {/* ★ 保存ボタンは画面の下についてくる（第564便） */}
       {/* ★ 第1228便: 「データの取り込み」でも、未保存の変更があるときは保存バーを出す（前は隠れていて、そのまま移ると編集が消えた） */}
-      <div className={`sticky bottom-0 z-20 -mx-3 mt-4 border-t border-slate-200 bg-white/95 px-3 pb-3 pt-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur ${(tab === 'import' || tab === 'cti' || tab === 'messages') && !dirty ? 'hidden' : ''}`}>
+      <div className={`sticky bottom-0 z-20 -mx-3 mt-4 border-t border-slate-200 bg-white/95 px-3 pb-3 pt-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur ${(tab === 'import' || tab === 'cti' || tab === 'messages' || tab === 'staffview') && !dirty ? 'hidden' : ''}`}>
         {err && <p className="mb-2 text-[13px] font-bold text-rose-600">{err}</p>}
         {msg && !dirty && <p className="mb-2 text-[13px] font-bold text-emerald-700">{msg}</p>}
         {dirty && <p className="mb-2 text-[13px] font-bold text-amber-700">まだ保存していない変更があります</p>}

@@ -1,0 +1,93 @@
+import { createServiceClient } from '@/app/lib/supabase/service';
+import { businessDateJSTFrom } from '@/lib/dutyStatus';
+import { isCrmActive } from '@/app/lib/crm/auth';
+import { sharedRoomBands } from '@/app/lib/crm/roomShare';
+import { STAFF_VIEW_TOKEN_RE, staffDayWindow, staffRoomStateAt, type StaffRoomState, type StaffSlot } from '@/lib/crmStaffView';
+
+// フクエスCRM「スタッフ用ページ（部屋の空き状況）」の読み込み（第2183便・2026-12-23・アロマメイ様のご要望）。
+// ★★ ログインなしで開くページなので、読む列をここで絞る。
+//   読むのは: 部屋の名前と色・部屋メモ／その日の出勤の部屋（だれがどの部屋か）／予約の時間帯と状態。
+//   読まないのは: お客様の名前・電話番号・備考／料金・報酬・支払い／女子の名前・写真。
+//   ★ 列を足すときは「スタッフさんに見せてよいか」をカッキーさんに確かめてから。
+// ★ 鍵（token）は crm_staff_views（追加SQL_第2183便）。お店が「作り直す」「止める」と前のアドレスは開けない。
+// ★ フクエスCRM の契約が切れている店は開けない。
+
+export type StaffViewRoom = StaffRoomState & { room: string; colorKey: string; note: string };
+
+export type StaffView =
+  | { ok: false }
+  | { ok: true; salonName: string; dateISO: string; nowMs: number; rooms: StaffViewRoom[]; unplaced: number };
+
+export async function loadStaffView(token: string): Promise<StaffView> {
+  if (!STAFF_VIEW_TOKEN_RE.test(token)) return { ok: false };
+  const svc = createServiceClient();
+  const link = await svc.from('crm_staff_views').select('salon_id').eq('token', token).maybeSingle();
+  if (link.error || !link.data) return { ok: false };
+  const salonId = Number(link.data.salon_id);
+
+  const nowMs = Date.now();
+  const dateISO = businessDateJSTFrom(nowMs);
+  const { fromMs, toMs } = staffDayWindow(dateISO);
+
+  const [salonRes, setRes, dayRes, bookRes] = await Promise.all([
+    svc.from('salons').select('name, crm_until').eq('id', salonId).maybeSingle(),
+    svc.from('crm_settings').select('rooms, room_colors, room_notes').eq('salon_id', salonId).maybeSingle(),
+    svc.from('crm_work_days').select('therapist_id, room, room_salon_id').eq('salon_id', salonId).eq('business_date', dateISO),
+    svc.from('salon_bookings').select('therapist_id, slot_start, slot_end, status')
+      .eq('salon_id', salonId).lt('slot_start', new Date(toMs).toISOString()).gt('slot_end', new Date(fromMs).toISOString()),
+  ]);
+  if (salonRes.error || !salonRes.data || setRes.error || dayRes.error || bookRes.error) {
+    console.error('[crm] スタッフ用ページを読めなかった', salonId, salonRes.error?.message ?? setRes.error?.message ?? dayRes.error?.message ?? bookRes.error?.message ?? '店が無い');
+    return { ok: false };
+  }
+  if (!isCrmActive((salonRes.data.crm_until as string | null) ?? null)) return { ok: false };
+
+  const st = setRes.data;
+  const rooms = Array.isArray(st?.rooms) ? (st.rooms as unknown[]).map(String).filter(Boolean) : [];
+  const colors = st?.room_colors && typeof st.room_colors === 'object' && !Array.isArray(st.room_colors) ? (st.room_colors as Record<string, unknown>) : {};
+  const notes = st?.room_notes && typeof st.room_notes === 'object' && !Array.isArray(st.room_notes) ? (st.room_notes as Record<string, unknown>) : {};
+
+  // その日、だれがどの部屋か（自店の部屋だけ。提携店の部屋を借りている方は、この店の部屋には数えない）
+  const roomOf = new Map<number, string>();
+  for (const r of dayRes.data ?? []) {
+    const room = String(r.room ?? '').trim();
+    if (!room) continue;
+    if (r.room_salon_id != null && Number(r.room_salon_id) !== salonId) continue;
+    roomOf.set(Number(r.therapist_id), room);
+  }
+
+  const slotsOf = new Map<string, StaffSlot[]>();
+  const put = (room: string, s: StaffSlot) => { const xs = slotsOf.get(room) ?? []; xs.push(s); slotsOf.set(room, xs); };
+  let unplaced = 0;
+  for (const b of bookRes.data ?? []) {
+    if (String(b.status ?? '') === 'cancelled') continue;
+    const s = { startMs: Date.parse(String(b.slot_start)), endMs: Date.parse(String(b.slot_end)) };
+    if (!(s.endMs > nowMs)) continue; // もう終わった予約は要らない
+    const room = b.therapist_id == null ? '' : roomOf.get(Number(b.therapist_id)) ?? '';
+    if (!room || !rooms.includes(room)) { unplaced++; continue; }
+    put(room, s);
+  }
+
+  // 提携店の部屋共有（第1669便）: 同じ部屋を使う相手の店の予約も「使用中」に数える。使っていない店では {} が返る
+  const bands = await sharedRoomBands(svc, salonId, dateISO);
+  for (const [tid, list] of Object.entries(bands)) {
+    if (!roomOf.has(Number(tid))) continue;
+    for (const band of list) {
+      if (!rooms.includes(band.room)) continue;
+      put(band.room, { startMs: Date.parse(band.startISO), endMs: Date.parse(band.endISO) });
+    }
+  }
+
+  return {
+    ok: true,
+    salonName: String(salonRes.data.name ?? ''),
+    dateISO,
+    nowMs,
+    unplaced,
+    rooms: rooms.map((room) => {
+      const n = notes[room];
+      const note = n && typeof n === 'object' ? String((n as Record<string, unknown>).text ?? '').trim() : '';
+      return { room, colorKey: String(colors[room] ?? ''), note, ...staffRoomStateAt(slotsOf.get(room) ?? [], nowMs) };
+    }),
+  };
+}
