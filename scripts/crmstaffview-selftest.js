@@ -39,6 +39,18 @@ eq('ふつうの時刻', [m.staffClock(at('09:05'), '2026-12-23'), m.staffClock(
 eq('★ 次の日にかかる分は「翌」', m.staffClock(at('01:30', 1), '2026-12-23'), '翌1:30');
 eq('窓は朝6時から次の日の朝7時', (() => { const w = m.staffDayWindow('2026-12-23'); return [w.fromMs === at('06:00'), w.toMs === at('07:00', 1)]; })(), [true, true]);
 
+console.log('── 3b. タイムラインの軸と帯（第2184便）──');
+const base = m.staffDayBaseMs('2026-12-23');
+eq('0:00 が基準', base === at('00:00'), true);
+eq('予約が無ければ、お店の表示時間のまま', m.staffAxis(600, 1740, [], base), { startMin: 600, endMin: 1740 });
+eq('★ 予約がはみ出していれば広げる（1時間きざみ）', m.staffAxis(720, 1440, [slot('09:30', '10:40'), slot('00:30', '01:40', 1)], base), { startMin: 540, endMin: 1560 });
+eq('広げる限りは 6時〜翌7時', m.staffAxis(600, 1740, [{ startMs: at('03:00'), endMs: at('09:00', 1) }], base), { startMin: 360, endMin: 1860 });
+const ax = { startMin: 600, endMin: 1800 };
+eq('帯の位置（10時始まりの軸で 13:00〜14:30）', m.staffBar(slot('13:00', '14:30'), ax, base), { leftPct: 15, widthPct: 7.5 });
+eq('★ 翌1:00〜2:00 は 25時の所', m.staffBar(slot('01:00', '02:00', 1), ax, base), { leftPct: 75, widthPct: 5 });
+eq('軸の外にはみ出す分は切る', m.staffBar(slot('09:00', '11:00'), ax, base), { leftPct: 0, widthPct: 5 });
+eq('軸に入らない帯は null', m.staffBar(slot('07:00', '09:00'), ax, base), null);
+
 console.log('── 4. 鍵の形 ──');
 eq('24文字の鍵は通る', m.STAFF_VIEW_TOKEN_RE.test('AbCdEfGhIjKlMnOpQrStUv-_'), true);
 eq('★ 短い・記号入り・空は通さない', ['short', 'AbCdEfGhIjKlMnOpQrSt/v==', '', "AbCdEfGhIjKlMnOpQrStUv' or 1=1"].map((x) => m.STAFF_VIEW_TOKEN_RE.test(x)), [false, false, false, false]);

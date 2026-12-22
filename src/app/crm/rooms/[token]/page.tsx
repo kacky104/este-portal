@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import { loadStaffView, type StaffViewRoom } from '@/app/lib/crm/staffView';
-import { staffClock } from '@/lib/crmStaffView';
+import { staffBar, staffClock } from '@/lib/crmStaffView';
 import { roomColor } from '@/app/lib/crm/types';
 import { AutoRefresh } from './AutoRefresh';
+import { ScrollToNow } from './ScrollToNow';
 
 // フクエスCRM「スタッフ用ページ（部屋の空き状況）」（第2183便・2026-12-23・アロマメイ様のご要望）。
 // ★ 見るだけのページ。ボタンは1つも置かない（スタッフさんが予約や設定を扱えないように）。
 // ★ ログインなし。お店が設定で出した専用アドレス（鍵つき）からだけ開ける。
 // ★ 出すのは部屋の名前・予約の時間帯・部屋メモだけ（お客様・料金・報酬・女子の名前は出さない＝読み込みもしない）。
 // ★ 毎回その場のデータで作る（キャッシュしない）。検索にも出さない。題名に店名や業種を出さない。
+// ★★ 第2184便（カッキーさん）: 部屋ごとのカードをやめて、タイムライン（縦＝部屋・横＝時刻）に。CRM のスケジュールと同じ見方。
 
 export const dynamic = 'force-dynamic';
 
@@ -20,39 +22,47 @@ export const metadata: Metadata = {
   twitter: null,
 };
 
+const HOUR_PX = 64;   // 1時間の幅
+const LABEL_PX = 92;  // 左の部屋の名前の幅
+const ROW_PX = 44;    // 1行の高さ
+
 const STATE = {
-  busy: { label: '使用中', box: 'border-rose-300 bg-rose-50', text: 'text-rose-700' },
-  soon: { label: 'まもなく予約', box: 'border-amber-300 bg-amber-50', text: 'text-amber-700' },
-  free: { label: '空き', box: 'border-emerald-300 bg-emerald-50', text: 'text-emerald-700' },
+  busy: { label: '使用中', text: 'text-rose-600' },
+  soon: { label: 'まもなく', text: 'text-amber-600' },
+  free: { label: '空き', text: 'text-emerald-600' },
 } as const;
 
 function dayLabel(dateISO: string): string {
   return new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', weekday: 'short' }).format(new Date(dateISO + 'T12:00:00+09:00'));
 }
 
-function RoomCard({ r, dateISO }: { r: StaffViewRoom; dateISO: string }) {
-  const s = STATE[r.state];
+type Axis = { startMin: number; endMin: number };
+
+function Row({ r, axis, baseMs, nowMs, dateISO, width }: { r: StaffViewRoom; axis: Axis; baseMs: number; nowMs: number; dateISO: string; width: number }) {
   const c = roomColor(r.colorKey || undefined);
-  const t = (ms: number) => staffClock(ms, dateISO);
-  const line = r.state === 'busy'
-    ? `${t(r.untilMs ?? 0)} まで` + (r.nextMs != null ? `（次は ${t(r.nextMs)} から）` : '')
-    : r.state === 'soon'
-      ? `${t(r.nextMs ?? 0)} から`
-      : r.nextMs != null ? `次の予約は ${t(r.nextMs)} から` : 'このあと予約はありません';
+  const s = STATE[r.state];
   return (
-    <li className={`border-2 ${s.box} p-3`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="px-2 py-0.5 text-[15px] font-black" style={{ backgroundColor: c.bg, color: c.fg }}>{r.room}</span>
-        <span className={`text-[20px] font-black ${s.text}`}>{s.label}</span>
+    <div className="flex border-b border-slate-200" style={{ height: ROW_PX }}>
+      <div className="sticky left-0 z-20 flex shrink-0 flex-col justify-center border-r border-slate-300 bg-white px-1.5" style={{ width: LABEL_PX }}>
+        <span className="truncate px-1 text-[13px] font-black leading-[18px]" style={{ backgroundColor: c.bg, color: c.fg }}>{r.room}</span>
+        <span className={`mt-0.5 text-[12px] font-black leading-none ${s.text}`}>{s.label}</span>
       </div>
-      <p className="mt-1 text-right text-[15px] font-bold text-slate-800">{line}</p>
-      {r.rest.length > 0 && (
-        <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-          このあとの予約：{r.rest.map((x) => `${t(x.startMs)}〜${t(x.endMs)}`).join('／')}
-        </p>
-      )}
-      {r.note && <p className="mt-2 whitespace-pre-wrap border-t border-slate-200 pt-2 text-[14px] leading-relaxed text-slate-800">メモ：{r.note}</p>}
-    </li>
+      <div className="relative shrink-0" style={{ width, backgroundImage: 'repeating-linear-gradient(to right, #e2e8f0 0, #e2e8f0 1px, transparent 1px, transparent ' + HOUR_PX + 'px)' }}>
+        {r.slots.map((x, i) => {
+          const b = staffBar(x, axis, baseMs);
+          if (!b) return null;
+          const past = x.endMs <= nowMs;
+          const cur = !past && x.startMs <= nowMs;
+          const cls = past ? 'bg-slate-300 text-slate-600' : cur ? 'bg-rose-500 text-white' : 'bg-indigo-500 text-white';
+          return (
+            <div key={i} className={`absolute top-1.5 bottom-1.5 overflow-hidden whitespace-nowrap border border-white px-1 text-[11px] font-bold leading-[29px] ${cls}`}
+              style={{ left: b.leftPct + '%', width: b.widthPct + '%' }}>
+              {staffClock(x.startMs, dateISO)}〜{staffClock(x.endMs, dateISO)}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -66,25 +76,67 @@ export default async function StaffRoomsPage({ params }: { params: Promise<{ tok
       </main>
     );
   }
+  const { axis, baseMs, nowMs, dateISO } = v;
+  const hours: number[] = [];
+  for (let m = axis.startMin; m < axis.endMin; m += 60) hours.push(m / 60);
+  const width = hours.length * HOUR_PX;
+  const nowMin = (nowMs - baseMs) / 60_000;
+  const nowIn = nowMin >= axis.startMin && nowMin <= axis.endMin;
+  const nowLeft = LABEL_PX + ((nowMin - axis.startMin) / 60) * HOUR_PX;
+  const notes = v.rooms.filter((r) => r.note);
   return (
-    <main className="mx-auto min-h-screen w-full max-w-md bg-white px-4 py-5">
+    <main className="mx-auto min-h-screen w-full max-w-6xl bg-white px-3 py-4">
       <AutoRefresh everyMs={60_000} />
       <h1 className="text-[20px] font-black text-slate-900">部屋の空き状況</h1>
-      <p className="mt-0.5 text-[13px] font-bold text-slate-600">{v.salonName}　{dayLabel(v.dateISO)}　{staffClock(v.nowMs, v.dateISO)} 現在</p>
+      <p className="mt-0.5 text-[13px] font-bold text-slate-600">{v.salonName}　{dayLabel(dateISO)}　{staffClock(nowMs, dateISO)} 現在</p>
       <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-        1分ごとに自動で新しくなります。時刻は予約の予定です。延長などで前後することがあります。
+        色の帯が予約の時間（お客様が居る時間）です。赤い線が今の時刻。1分ごとに自動で新しくなります。時刻は予約の予定で、延長などで前後することがあります。
       </p>
+      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] font-bold text-slate-600">
+        <span><span className="mr-1 inline-block h-3 w-5 bg-rose-500 align-middle" />今 使用中</span>
+        <span><span className="mr-1 inline-block h-3 w-5 bg-indigo-500 align-middle" />このあとの予約</span>
+        <span><span className="mr-1 inline-block h-3 w-5 bg-slate-300 align-middle" />終わった予約</span>
+      </p>
+
       {v.rooms.length === 0 ? (
         <p className="mt-6 border border-slate-200 p-4 text-[14px] text-slate-600">部屋がまだ登録されていません。</p>
       ) : (
-        <ul className="mt-3 space-y-3">
-          {v.rooms.map((r) => <RoomCard key={r.room} r={r} dateISO={v.dateISO} />)}
-        </ul>
+        <div id="staff-timeline" className="mt-3 overflow-x-auto border border-slate-300">
+          <div className="relative" style={{ width: LABEL_PX + width }}>
+            <div className="flex border-b border-slate-300 bg-slate-50" style={{ height: 26 }}>
+              <div className="sticky left-0 z-20 shrink-0 border-r border-slate-300 bg-slate-50 px-1.5 text-[11px] font-bold leading-[26px] text-slate-500" style={{ width: LABEL_PX }}>部屋</div>
+              {hours.map((h) => (
+                <div key={h} className="shrink-0 border-l border-slate-200 pl-1 text-[12px] font-bold leading-[26px] text-slate-600" style={{ width: HOUR_PX }}>{h % 24}時</div>
+              ))}
+            </div>
+            {v.rooms.map((r) => <Row key={r.room} r={r} axis={axis} baseMs={baseMs} nowMs={nowMs} dateISO={dateISO} width={width} />)}
+            {nowIn && <div className="pointer-events-none absolute bottom-0 top-0 z-10 w-0.5 bg-red-600" style={{ left: nowLeft }} />}
+          </div>
+        </div>
       )}
+      {nowIn && <ScrollToNow targetId="staff-timeline" left={Math.max(0, Math.round(nowLeft - LABEL_PX - HOUR_PX))} />}
+
       {v.unplaced > 0 && (
-        <p className="mt-4 border border-amber-300 bg-amber-50 p-3 text-[13px] font-bold leading-relaxed text-amber-800">
-          部屋が決まっていない予約が {v.unplaced}件あります。上の「空き」の部屋を使うかもしれません。入る前に、お店の方に確かめてください。
+        <p className="mt-3 border border-amber-300 bg-amber-50 p-3 text-[13px] font-bold leading-relaxed text-amber-800">
+          部屋が決まっていない予約が {v.unplaced}件あります。帯の無い部屋を使うかもしれません。入る前に、お店の方に確かめてください。
         </p>
+      )}
+
+      {notes.length > 0 && (
+        <section className="mt-4">
+          <h2 className="text-[14px] font-black text-slate-800">部屋メモ</h2>
+          <ul className="mt-1 divide-y divide-slate-200 border border-slate-200">
+            {notes.map((r) => {
+              const c = roomColor(r.colorKey || undefined);
+              return (
+                <li key={r.room} className="flex items-start gap-2 p-2">
+                  <span className="shrink-0 px-1.5 text-[13px] font-black leading-[20px]" style={{ backgroundColor: c.bg, color: c.fg }}>{r.room}</span>
+                  <span className="whitespace-pre-wrap text-[14px] leading-relaxed text-slate-800">{r.note}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
     </main>
   );

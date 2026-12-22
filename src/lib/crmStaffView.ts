@@ -57,6 +57,39 @@ export function staffClock(ms: number, bizDateISO: string): string {
   return day > bizDateISO ? '翌' + hm : hm;
 }
 
+/** その営業日の 0:00（日本時間）。タイムラインの「分」はここから数える（25:00 は 1500 分） */
+export function staffDayBaseMs(bizDateISO: string): number {
+  return Date.parse(bizDateISO + 'T00:00:00+09:00');
+}
+
+/**
+ * ★ 第2184便: タイムラインの時間軸（その日 0:00 からの分・1時間きざみ）。
+ *   ・もとはお店の設定の「スケジュールの表示時間」。予約がはみ出していれば、その分だけ広げる（見落とさないため）
+ *   ・広げる限りは 朝6時〜翌朝7時（読み込みの窓と同じ）
+ */
+export function staffAxis(dayStartMin: number, dayEndMin: number, slots: ReadonlyArray<StaffSlot>, baseMs: number): { startMin: number; endMin: number } {
+  let a = Number.isFinite(dayStartMin) ? dayStartMin : 600;
+  let b = Number.isFinite(dayEndMin) ? dayEndMin : 1740;
+  for (const s of slots) {
+    a = Math.min(a, (s.startMs - baseMs) / 60_000);
+    b = Math.max(b, (s.endMs - baseMs) / 60_000);
+  }
+  a = Math.max(360, Math.floor(a / 60) * 60);
+  b = Math.min(1860, Math.ceil(b / 60) * 60);
+  if (b <= a) b = a + 60;
+  return { startMin: a, endMin: b };
+}
+
+/** 時間帯の、軸の上での位置（左からの％と幅の％）。軸の外にはみ出す分は切る。軸に入らなければ null */
+export function staffBar(slot: StaffSlot, axis: { startMin: number; endMin: number }, baseMs: number): { leftPct: number; widthPct: number } | null {
+  const total = axis.endMin - axis.startMin;
+  const s = Math.max(axis.startMin, (slot.startMs - baseMs) / 60_000);
+  const e = Math.min(axis.endMin, (slot.endMs - baseMs) / 60_000);
+  if (!(e > s) || total <= 0) return null;
+  const r = (x: number) => Math.round(x * 1000) / 1000;
+  return { leftPct: r(((s - axis.startMin) / total) * 100), widthPct: r(((e - s) / total) * 100) };
+}
+
 /** 営業日の読み込みの窓（その日の朝6時〜次の日の朝7時・日本時間）。CRM のスケジュールと同じ切り方 */
 export function staffDayWindow(bizDateISO: string): { fromMs: number; toMs: number } {
   const fromMs = Date.parse(bizDateISO + 'T06:00:00+09:00');

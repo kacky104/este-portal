@@ -2,7 +2,7 @@ import { createServiceClient } from '@/app/lib/supabase/service';
 import { businessDateJSTFrom } from '@/lib/dutyStatus';
 import { isCrmActive } from '@/app/lib/crm/auth';
 import { sharedRoomBands } from '@/app/lib/crm/roomShare';
-import { STAFF_VIEW_TOKEN_RE, staffDayWindow, staffRoomStateAt, type StaffRoomState, type StaffSlot } from '@/lib/crmStaffView';
+import { STAFF_VIEW_TOKEN_RE, staffAxis, staffDayBaseMs, staffDayWindow, staffRoomStateAt, type StaffRoomState, type StaffSlot } from '@/lib/crmStaffView';
 
 // フクエスCRM「スタッフ用ページ（部屋の空き状況）」の読み込み（第2183便・2026-12-23・アロマメイ様のご要望）。
 // ★★ ログインなしで開くページなので、読む列をここで絞る。
@@ -12,11 +12,12 @@ import { STAFF_VIEW_TOKEN_RE, staffDayWindow, staffRoomStateAt, type StaffRoomSt
 // ★ 鍵（token）は crm_staff_views（追加SQL_第2183便）。お店が「作り直す」「止める」と前のアドレスは開けない。
 // ★ フクエスCRM の契約が切れている店は開けない。
 
-export type StaffViewRoom = StaffRoomState & { room: string; colorKey: string; note: string };
+/** slots＝その日の予約の時間帯ぜんぶ（終わった分も・早い順・1件ずつ）。タイムラインの帯に使う（第2184便） */
+export type StaffViewRoom = StaffRoomState & { room: string; colorKey: string; note: string; slots: StaffSlot[] };
 
 export type StaffView =
   | { ok: false }
-  | { ok: true; salonName: string; dateISO: string; nowMs: number; rooms: StaffViewRoom[]; unplaced: number };
+  | { ok: true; salonName: string; dateISO: string; nowMs: number; baseMs: number; axis: { startMin: number; endMin: number }; rooms: StaffViewRoom[]; unplaced: number };
 
 export async function loadStaffView(token: string): Promise<StaffView> {
   if (!STAFF_VIEW_TOKEN_RE.test(token)) return { ok: false };
@@ -31,7 +32,7 @@ export async function loadStaffView(token: string): Promise<StaffView> {
 
   const [salonRes, setRes, dayRes, bookRes] = await Promise.all([
     svc.from('salons').select('name, crm_until').eq('id', salonId).maybeSingle(),
-    svc.from('crm_settings').select('rooms, room_colors, room_notes').eq('salon_id', salonId).maybeSingle(),
+    svc.from('crm_settings').select('rooms, room_colors, room_notes, day_start_min, day_end_min').eq('salon_id', salonId).maybeSingle(),
     svc.from('crm_work_days').select('therapist_id, room, room_salon_id').eq('salon_id', salonId).eq('business_date', dateISO),
     svc.from('salon_bookings').select('therapist_id, slot_start, slot_end, status')
       .eq('salon_id', salonId).lt('slot_start', new Date(toMs).toISOString()).gt('slot_end', new Date(fromMs).toISOString()),
@@ -62,9 +63,10 @@ export async function loadStaffView(token: string): Promise<StaffView> {
   for (const b of bookRes.data ?? []) {
     if (String(b.status ?? '') === 'cancelled') continue;
     const s = { startMs: Date.parse(String(b.slot_start)), endMs: Date.parse(String(b.slot_end)) };
-    if (!(s.endMs > nowMs)) continue; // もう終わった予約は要らない
+    if (!(s.endMs > s.startMs)) continue;
     const room = b.therapist_id == null ? '' : roomOf.get(Number(b.therapist_id)) ?? '';
-    if (!room || !rooms.includes(room)) { unplaced++; continue; }
+    // ★ 部屋が分からない予約は、これからの分だけ数えて知らせる（終わった分は知らせない）
+    if (!room || !rooms.includes(room)) { if (s.endMs > nowMs) unplaced++; continue; }
     put(room, s);
   }
 
@@ -78,16 +80,21 @@ export async function loadStaffView(token: string): Promise<StaffView> {
     }
   }
 
+  const baseMs = staffDayBaseMs(dateISO);
+  const all = [...slotsOf.values()].flat();
   return {
     ok: true,
     salonName: String(salonRes.data.name ?? ''),
     dateISO,
     nowMs,
+    baseMs,
+    axis: staffAxis(Number(st?.day_start_min) || 600, Number(st?.day_end_min) || 1740, all, baseMs),
     unplaced,
     rooms: rooms.map((room) => {
       const n = notes[room];
       const note = n && typeof n === 'object' ? String((n as Record<string, unknown>).text ?? '').trim() : '';
-      return { room, colorKey: String(colors[room] ?? ''), note, ...staffRoomStateAt(slotsOf.get(room) ?? [], nowMs) };
+      const slots = [...(slotsOf.get(room) ?? [])].sort((a, b) => a.startMs - b.startMs);
+      return { room, colorKey: String(colors[room] ?? ''), note, slots, ...staffRoomStateAt(slots, nowMs) };
     }),
   };
 }
