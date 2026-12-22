@@ -46,6 +46,8 @@ export const RETRY_SAFE_PURPOSES: readonly string[] = [
   'esutama_note_list', 'esutama_note_edit', 'esutama_note_verify',  // ★ 第2036便: 写メNote の一覧・編集画面を読むだけ
   'esutama_sokusera_token', 'esutama_sokusera_proxy', 'esutama_sokusera_page', 'esutama_sokusera_verify', 'esutama_sokusera_end',
   // ── 全国エステランキング: 読むだけ（第1769便）──
+  // ★ 第2177便: 保存の試しの読む段。suguru_test_clear は「出勤なしに戻す」だけ（何度送っても同じ結果）なので、返事が無ければもう一度戻しに行く
+  'suguru_test_read', 'suguru_test_verify', 'suguru_test_final', 'suguru_test_clear',
   'suguru_login_page', 'suguru_roster', 'suguru_sch_read',   // ★ 第2174便: 公式HP（すぐるくん）の読むだけの段（ログインの POST は入れない）
   'zenkoku_login_page', 'zenkoku_roster', 'zenkoku_day_read', 'zenkoku_day_verify', 'zenkoku_wait_read', 'zenkoku_del_list', 'zenkoku_create_list', 'zenkoku_create_form', 'zenkoku_create_find', 'zenkoku_create_detail', 'zenkoku_photo_read', 'zenkoku_photo_verify',
   'zenkoku_news_read', 'zenkoku_news_verify', 'zenkoku_rec_read', 'zenkoku_rec_verify',  // ★ 第1831便
@@ -91,6 +93,7 @@ export const NO_RETRY_PURPOSES: readonly string[] = [
   'esutama_note_delete',  // ★ 第2036便: 写メNote が1件消える（戻せない・送り直さない）
   'esutama_sokusera_start',
   // ── 全国エステランキング（第1769便）──
+  'suguru_test_set',   // ★ 第2177便: 1マスに出勤を入れる（送り直さない。返事が無ければ、流れは止まる → 下の注意）
   'suguru_login',   // ★ 第2174便: 公式HP（すぐるくん）のログイン POST（もう一度は送らない）
   'zenkoku_login', 'zenkoku_day_save', 'zenkoku_wait_set',
   'ekimovie_delete', 'ekimovie_post',  // ★ 第1840便: 記事が消える・1件増える（送り直さない）

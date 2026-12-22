@@ -13,7 +13,7 @@ import { adminGetEkichikaMagazines, adminSetEkichikaMagazines } from '@/app/acti
 import { adminGetEkichikaRankImages, adminSetEkichikaRankImages } from '@/app/actions/conecfEkichikaRankImages';
 import { adminGetVanillaBlog, adminSetVanillaBlog } from '@/app/actions/conecfVanillaBlog';
 import { adminGetJob109Bump, adminSetJob109Bump } from '@/app/actions/conecfJob109Bump';
-import { adminGetSuguru, adminSetSuguru } from '@/app/actions/conecfSuguru';
+import { adminGetSuguru, adminSetSuguru, adminStartSuguruCellTest } from '@/app/actions/conecfSuguru';
 
 type SalonOption = { id: number; name: string };
 const KEYS: Array<[string, string]> = [['shop_boost', '集客ブースト'], ['cast_appeal', 'セラピストアピール'], ['job_appeal', '求人ワンクリックアピール'], ['job_now', '本日体験入店']];
@@ -35,6 +35,7 @@ export default function EsutamaOptionsAdmin({ allSalons, onToast }: { allSalons:
   const [vanillaEnabled, setVanillaEnabled] = useState(false);
   const [job109Enabled, setJob109Enabled] = useState(false);
   const [suguruEnabled, setSuguruEnabled] = useState(false);
+  const [suguruAsk, setSuguruAsk] = useState(false);
   const [noteEnabled, setNoteEnabled] = useState(false);
   const [noteReady, setNoteReady] = useState(true);
 
@@ -161,6 +162,22 @@ export default function EsutamaOptionsAdmin({ allSalons, onToast }: { allSalons:
             <input type="checkbox" disabled={busy} checked={suguruEnabled} onChange={async (e) => { const on = e.target.checked; setBusy(true); const r = await adminSetSuguru({ salonId, enabled: on }); setBusy(false); if (!r.ok) { onToast(r.error); return; } setSuguruEnabled(on); onToast(on ? 'ON にしました（ID・パスワード登録に出ます）' : 'OFF にしました（ID・パスワード登録から消えます）'); }} />
             <span className="font-bold">公式HP（すぐるくん）：ID・パスワード登録に出す</span>
           </label>
+          {/* ★ 第2177便: 保存の試し（1マス送って戻す）。運営だけ・開店前に */}
+          {suguruEnabled && (
+            <div className="px-3 py-2 text-[13px] leading-relaxed text-slate-600">
+              {!suguruAsk ? (
+                <button type="button" disabled={busy} onClick={() => setSuguruAsk(true)} className="border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40">公式HP（すぐるくん）：保存の試し（1マス送って戻す）</button>
+              ) : (
+                <div className="border border-amber-300 bg-amber-50 p-3">
+                  <p>いちばん先の日の空のマスを1つ選び、12:00〜18:00 の出勤を入れて、すぐ「出勤なし」に戻します。<b>公式サイトにその出勤が1〜2分出ます。開店前に押してください。</b>結果は、その店のコネックエフの「更新結果」に出ます（数分かかります）。5分たっても「成功です」か「元どおり」の行が出ないときは、公式HPの管理画面で、いちばん先の日に 12:00〜18:00 が残っていないか見てください。</p>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" disabled={busy} onClick={async () => { setBusy(true); const r = await adminStartSuguruCellTest({ salonId }); setBusy(false); setSuguruAsk(false); onToast(r.ok ? '保存の試しを受け付けました。数分後に「更新結果」でご確認ください' : r.error); }} className="bg-amber-600 px-3 py-1.5 font-bold text-white hover:bg-amber-700 disabled:opacity-40">試しを実行する</button>
+                    <button type="button" disabled={busy} onClick={() => setSuguruAsk(false)} className="border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-600">やめる</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           <label className="flex items-center gap-3 px-3 py-2">
             <input type="checkbox" disabled={busy || !noteReady} checked={noteEnabled} onChange={async (e) => { const on = e.target.checked; setBusy(true); const r = await adminSetEsutamaNote({ salonId, enabled: on }); setBusy(false); if (!r.ok) { onToast(r.error); return; } setNoteEnabled(on); onToast(on ? 'ON にしました' : 'OFF にしました（その店の自動も止めました）'); }} />
             <span className="font-bold">エステ魂：写メNote</span>

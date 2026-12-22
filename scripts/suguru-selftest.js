@@ -83,6 +83,11 @@ eq('★ 同じマスは違いに数えない・違うマスだけ', df.diffs.map
 eq('★ 画面に無い日は比べない', df.skippedDates, ['2026-12-24']);
 eq('★ 画面に行の無い方は書き残す（違いに数えない）', df.missing, ['999']);
 
+console.log('── 2d. 保存の試しに使うマス ──');
+eq('★ いちばん先の日の、空のマス（番号の小さい方から）', p.pickSuguruTestCell(sch.page), { castId: '65', date: '2026-12-23' });
+const full = JSON.parse(JSON.stringify(sch.page)); full.cells['65']['2026-12-23'] = { attend: false, start: '10:00', end: '' };
+eq('★ 時刻が残っているマス・出勤のマスは選ばない（空のマスが無ければ試さない）', p.pickSuguruTestCell(full), null);
+
 console.log('── 3. お店のドメイン ──');
 eq('https:// と /admin 以下を落とす', h.normalizeSuguruHost(' https://Relaxation-Spa-Aillis.com/admin/proto/signin '), 'relaxation-spa-aillis.com');
 eq('ドメインだけはそのまま', h.normalizeSuguruHost('relaxation-spa-aillis.com'), 'relaxation-spa-aillis.com');
@@ -101,6 +106,16 @@ eq('ログインの中身（4項目・値は符号化）', lr.body, 'token=01234
 throws('★★ 表に無いドメインへは組めない', () => q.buildSuguruLoginPageRequest('evil.example'));
 throws('★★ /admin/ の外へは組めない', () => q.suguruUrl(host, '/schedule/'));
 throws('★ .. の入った場所は組めない', () => q.suguruUrl(host, '/admin/../x'));
+const sv = q.buildSuguruCellSaveRequest(host, 'a=b', { castId: '122', date: '2026-12-28', attend: true, start: '12:00', end: '18:00' });
+eq('★★ 保存の送り先（実測 12/22）', [sv.method, sv.url], ['POST', 'https://' + host + '/admin/proto/cast_set_indiv']);
+eq('★★ 出勤を入れる中身（5つ・holiday=0）', sv.body, 'gal_id=122&date=2026-12-28&start=12%3A00&end=18%3A00&holiday=0');
+eq('★★ 出勤を消す中身（時刻は 00:00・holiday=1）', q.buildSuguruCellSaveRequest(host, 'a=b', { castId: '122', date: '2026-12-28', attend: false, start: '12:00', end: '18:00' }).body, 'gal_id=122&date=2026-12-28&start=00%3A00&end=00%3A00&holiday=1');
+eq('24時より先の時刻も送れる', q.buildSuguruCellSaveRequest(host, 'a=b', { castId: '1', date: '2026-12-28', attend: true, start: '25:00', end: '29:00' }).body.includes('start=25%3A00&end=29%3A00'), true);
+eq('jQuery の ajax と同じ印を付ける', sv.headers['x-requested-with'], 'XMLHttpRequest');
+throws('★ 出勤を入れるのに時刻が無ければ組まない', () => q.buildSuguruCellSaveRequest(host, 'a=b', { castId: '122', date: '2026-12-28', attend: true, start: '', end: '18:00' }));
+throws('★ 時刻以外（要確認・LAST）は送らない', () => q.buildSuguruCellSaveRequest(host, 'a=b', { castId: '122', date: '2026-12-28', attend: true, start: '要確認', end: 'LAST' }));
+throws('★ 番号・日付の形が違えば組まない', () => q.buildSuguruCellSaveRequest(host, 'a=b', { castId: '12x', date: '2026-12-28', attend: false }));
+throws('★ Cookie が無いまま保存しない', () => q.buildSuguruCellSaveRequest(host, '', { castId: '122', date: '2026-12-28', attend: false }));
 throws('★ Cookie が無いまま一覧を読みに行かない', () => q.buildSuguruCastListRequest(host, ''));
 throws('★ パスワードが空ならログインを組まない', () => q.buildSuguruLoginRequest(host, { loginId: 'u', password: '' }, p.readSuguruLoginForm(loginHtml), ''));
 

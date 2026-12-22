@@ -124,7 +124,7 @@ import { buildJob109LoginRequest } from '@/lib/job109Bump';
 import { zenkokuFirstDayRequest, ZENKOKU_WINDOW_DAYS, ZENKOKU_WRITE_ENABLED } from '@/lib/zenkokuFlow';
 // ★ 第2174便: 公式HP（すぐるくん）。ログイン → セラピスト一覧（読むだけ）
 import { buildSuguruLoginPageRequest, buildSuguruLoginRequest } from '@/lib/suguruRequests';
-import { SUGURU_NAME, suguruScheduleRequest } from '@/lib/suguruFlow';
+import { SUGURU_NAME, suguruScheduleRequest, suguruTestFirstRequest } from '@/lib/suguruFlow';
 import { toSuguruRange, SUGURU_OFF, type SuguruLoginForm, type SuguruCast } from '@/lib/suguruParse';
 import { normalizeSuguruHost, isSuguruHost } from '@/lib/suguruHosts';
 import { toZenkokuRange, type ZenkokuLoginForm, type ZenkokuGirl } from '@/lib/zenkokuParse';
@@ -465,6 +465,8 @@ export async function startRelayFlow(params: {
   esutamaNote?: { index: number; nextIndex: number; therapistId: number; title: string; body: string; categoryId: string; images: string[] };
   /** ★ 第1810便: 全国エステランキングの待機中の周（intent は bump_auto / bump_push）。その営業日の出勤時間に入った方を全員待機中にする */
   zenkokuWait?: { dateISO: string };
+  /** ★ 第2177便: 公式HP（すぐるくん）の保存の試し（1マス送って戻す）。★ 運営の操作（actions/conecfSuguru.ts）だけが渡す。provider='suguru'・intent='connect_test' のときだけ */
+  suguruCellTest?: boolean;
   /** ★ 第1831便: 全国エステランキングのニュース・おすすめセラピスト（intent は bump_auto / bump_push）。★ 結果は conecf_zenkoku_options に書く */
   /** ★ 第1840便: 駅ちかの動画投稿（intent は bump_auto / bump_push・provider='ekichika'）。videoPath は conecf-videos の置き場（署名付き URL はここで作る） */
   ekichikaMovie?: { index: number; girlName: string; title: string; body: string; deleteSame: boolean; videoPath: string; videoType: string };
@@ -684,6 +686,7 @@ export async function startRelayFlow(params: {
 
   const context: RelayFlowContext = {
     ...(suguruHost ? { suguruHost } : {}),
+    ...(suguruHost && params.suguruCellTest === true ? { suguruTest: {} } : {}),
     ...newFlowContext({
       flowId: crypto.randomUUID(),
       intent: params.intent,
@@ -890,6 +893,9 @@ export async function startRelayFlow(params: {
   }
   if (params.zenkokuWait && params.provider !== 'zenkoku') {
     throw new Error('zenkokuWait は全国エステランキングだけ');
+  }
+  if (params.suguruCellTest && (params.provider !== 'suguru' || params.intent !== 'connect_test')) {
+    throw new Error('suguruCellTest は公式HP（すぐるくん）の connect_test だけ');
   }
   if (params.intent === 'bump_auto' && !params.bump?.setting && !params.esutamaAppeal && !params.esutamaOpt && !params.esutamaPost && !params.zenkokuWait && !params.zenkokuOpt && !params.vanillaBlog && !params.job109Bump && !params.ekichikaMovie && !params.ekichikaMagazine && !params.ekichikaRankImage && !params.cocoaMovie) {
     throw new Error('bump_auto には bump.setting（時間帯・間隔）が要る');
@@ -1241,7 +1247,15 @@ export async function advanceRelayFlow(params: {
     const snap = await saveEsutamaRoster(params, outcome.rows.map((r) => ({ castId: r.castId, name: r.name, hidden: r.hidden })) as EsutamaRosterRow[], outcome.context);
     note = outcome.note + ' → ' + snap.note;
     // ★ 第2176便: 接続テストでも7日分の出勤を読んで、コネックエフの出勤と比べる（読むだけ。全国エステランキングの第1773便と同じ）
-    if (context.intent === 'connect_test') {
+    if (outcome.context.suguruTest) {
+      // ★ 第2177便: 保存の試し（運営だけ）。出勤の画面を読んで、空のマスを1つ選ぶところから
+      const names: Record<string, string> = {};
+      for (const r of outcome.rows) names[r.castId] = r.name;
+      const tctx: RelayFlowContext = { ...outcome.context, suguruNames: names };
+      const first = suguruTestFirstRequest(tctx);
+      next = first ?? null;
+      note = note + (first ? ' → 保存の試しのために出勤を読む' : ' → 保存の試しを始められない（ドメインか Cookie が無い）');
+    } else if (context.intent === 'connect_test') {
       const r = await planSuguru(params, outcome.rows, outcome.context);
       audits.push(...r.audits);
       note = note + ' → ' + r.note;

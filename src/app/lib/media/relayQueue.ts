@@ -146,6 +146,7 @@ export type RelayPurpose =
   | 'zenkoku_login_page' | 'zenkoku_login' | 'zenkoku_roster' | 'zenkoku_day_read' | 'zenkoku_day_save' | 'zenkoku_day_verify'
   // ★ 第2174便: 公式HP（すぐるくん）。読むだけ（ログインと、セラピスト一覧）
   | 'suguru_login_page' | 'suguru_login' | 'suguru_roster' | 'suguru_sch_read'
+  | 'suguru_test_read' | 'suguru_test_set' | 'suguru_test_verify' | 'suguru_test_clear' | 'suguru_test_final'
   | 'zenkoku_wait_read' | 'zenkoku_wait_set'
   | 'zenkoku_news_read' | 'zenkoku_news_set' | 'zenkoku_news_verify' | 'zenkoku_rec_read' | 'zenkoku_rec_set' | 'zenkoku_rec_verify'
   | 'ekimovie_form' | 'ekimovie_list' | 'ekimovie_delete' | 'ekimovie_post' | 'ekimovie_verify'

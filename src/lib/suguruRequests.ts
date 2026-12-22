@@ -70,3 +70,48 @@ export function buildSuguruScheduleRequest(host: string, cookie: string): RelayR
   if (!cookie) throw new Error('Cookie が無いまま出勤を読みに行かない');
   return { method: 'GET', url: suguruUrl(host, SUGURU_SCHEDULE_PATH), headers: { ...baseHeaders(), referer: suguruUrl(host, SUGURU_CAST_LIST_PATH), cookie }, body: '' };
 }
+
+/** 1マスの保存先（実測 2026-12-22・アイリス様・F12 のネットワーク） */
+export const SUGURU_CELL_SAVE_PATH = '/admin/proto/cast_set_indiv';
+
+/**
+ * ★★★ 1マスの保存。★ このファイルで唯一、相手を書き換える要求（第2177便）。
+ *   実測: POST /admin/proto/cast_set_indiv に gal_id・date・start・end・holiday の5つ（token は無い）。
+ *   ・1マスの状態を丸ごと送る。出勤を入れる … start・end に時刻、holiday=0／出勤を消す … start・end とも 00:00、holiday=1
+ *   ・空の時刻は 00:00。返事は JSON（ln＝その日の出勤の人数）
+ *   ・画面は jQuery の ajax から送っている（X-Requested-With を付ける）
+ */
+export function buildSuguruCellSaveRequest(
+  host: string, cookie: string,
+  cell: { castId: string; date: string; attend: boolean; start?: string; end?: string },
+): RelayRequest {
+  if (!cookie) throw new Error('Cookie が無いまま保存しない');
+  if (!/^\d+$/.test(cell.castId)) throw new Error('セラピスト番号の形が違う: ' + String(cell.castId).slice(0, 20));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cell.date)) throw new Error('日付の形が違う: ' + String(cell.date).slice(0, 20));
+  const time = (v: string | undefined): string => {
+    if (!cell.attend) return '00:00';
+    if (!v || !/^([01]\d|2\d):[0-5]\d$/.test(v)) throw new Error('時刻の形が違う: ' + String(v).slice(0, 20));
+    return v;
+  };
+  const parts: Array<[string, string]> = [
+    ['gal_id', cell.castId],
+    ['date', cell.date],
+    ['start', time(cell.start)],
+    ['end', time(cell.end)],
+    ['holiday', cell.attend ? '0' : '1'],
+  ];
+  return {
+    method: 'POST',
+    url: suguruUrl(host, SUGURU_CELL_SAVE_PATH),
+    headers: {
+      ...baseHeaders(),
+      accept: 'application/json, text/javascript, */*; q=0.01',
+      'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      'x-requested-with': 'XMLHttpRequest',
+      origin: 'https://' + host,
+      referer: suguruUrl(host, SUGURU_SCHEDULE_PATH),
+      cookie,
+    },
+    body: parts.map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'),
+  };
+}

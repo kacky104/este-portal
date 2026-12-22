@@ -202,3 +202,22 @@ export function diffSuguruSchedule(
   });
   return { diffs, skippedDates, missing: [...missing] };
 }
+
+// ────────────────────────── 保存の試し（第2177便）──────────────────────────
+
+/**
+ * 「1マス送って戻す」試しに使うマスを選ぶ。
+ *   ★ 画面のいちばん先の日（お客様が見て予約を決める今日・明日を避ける）
+ *   ★ その日に出勤が入っていなくて、開始・終了も空の方（戻すときに「出勤なし・空」にすれば元どおり）
+ *   ★ 番号の小さい方から。居なければ null（その日は全員に何か入っている＝試さない）
+ */
+export function pickSuguruTestCell(page: SuguruSchedule): { castId: string; date: string } | null {
+  const date = page.dates[page.dates.length - 1];
+  if (!date) return null;
+  const ids = Object.keys(page.cells).sort((a, b) => Number(a) - Number(b));
+  for (const castId of ids) {
+    const c = page.cells[castId]?.[date];
+    if (c && !c.attend && c.start === '' && c.end === '') return { castId, date };
+  }
+  return null;
+}
