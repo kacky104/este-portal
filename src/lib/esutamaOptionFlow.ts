@@ -137,6 +137,10 @@ export function afterEsutamaOptRead(input: Input, ctx: RelayFlowContext, nowArg?
     return v.length ? Math.max(...v) : null;
   };
   const todo = rows.filter((x) => (x.r?.remaining ?? 0) > 0);
+  // ★★ 第2189便（2026-12-23・オイルクエスト様「求人ワンクリックの残りが速く減る」）: 読んだ時点の行ごとの残りと最終アピールの時刻を記録に残す。
+  //   コネックエフが押した回数より速く減っていた（12/23: 9→7→5→2→0）。だれがいつ押したかを、次からは記録で追えるようにする（動きは変えない）。
+  const jobRowsNote = (xs: typeof rows) => xs.map((x) => x.k + '=' + (x.r ? String(x.r.remaining ?? '?') + '@' + (x.r.lastAt ?? '-') : 'なし')).join(' / ');
+  readAudit.detail = { ...readAudit.detail, rowsBefore: jobRowsNote(rows) };
   if (todo.length === 0) {
     return finish(ctx, { remaining: 0, readAt, pressed: false, outcome: 'no_remaining' },
       [readAudit, ...(manual ? [{ event: 'push_bump', outcome: 'stopped', detail: { opt: key, reason: 'no_quota', manual, flowId } } as FlowAudit] : [])], '求人ワンクリックアピールの残りが0回なので押さなかった');
@@ -194,7 +198,9 @@ function afterJobVerify(input: Input, ctx: RelayFlowContext, now: Date): FlowOut
   const remaining = rems.length ? Math.max(...rems) : (a?.remaining ?? null);
   if (done.length > 0) {
     return finish(ctx, { remaining, readAt, pressed: true, outcome: 'ok: ' + done.join('・'), lastAt: readAt },
-      [{ event: 'push_bump', outcome: 'ok', detail: { opt: key, done: done.join('・'), remaining, manual, flowId } }], done.join('・') + 'をアピールできた');
+      [{ event: 'push_bump', outcome: 'ok', detail: { opt: key, done: done.join('・'), remaining, manual, flowId,
+        // ★ 第2189便: 押したあとの行ごとの残り（次に読んだときの rowsBefore と比べると、あいだに減った分が分かる）
+        rowsAfter: ESUTAMA_JOB_APPEAL_ROWS.map((k) => { const x = parseEsutamaAppealRow(input.body, k, now); return k + '=' + (x ? String(x.remaining ?? '?') + '@' + (x.lastAt ?? '-') : 'なし'); }).join(' / ') } }], done.join('・') + 'をアピールできた');
   }
   return finish(ctx, { remaining, readAt, pressed: false, outcome: 'error: not_accepted' },
     [{ event: 'push_bump', outcome: 'failed', detail: { opt: key, reason: 'not_accepted', remaining, manual, flowId } }], 'アピールを送ったが、残り回数も最終アピールも変わらなかった');
