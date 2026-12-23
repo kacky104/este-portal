@@ -1834,7 +1834,13 @@ export async function advanceRelayFlow(params: {
     console.error('[relay] 次の段を積めなかった', params.jobId, next.purpose, r.detail);
     // ★★ 第2107便: 時刻指定の上位表示・集客アピールの流れなら、「済み」の印を戻して次の見回りでやり直す（静かに1回ぶん消えていた）
     //   ★ 戻すのは【まだ1回も押していない段】（ログイン・残り回数を読む段）で止まったときだけ（押したあとに戻すと二重に押す）
-    const beforePress = ['login_page', 'login', 'read_bump', 'esutama_login', 'esutama_appeal_read'].includes(next.purpose)
+    // ★★ 第2188便（2026-12-23・オイルクエスト様 12/22 0:12 の回が抜けた）: 【最初の1回を押す段】が積めなかったときも戻す。
+    //   残り回数を読んだ直後（0:14:52）、押す段を積む前に5分ごとの見回り（0:15:00）のほかの流れが枠を取り、押す段が busy で積めなかった。
+    //   押す段は【積めていない＝相手サイトへは送っていない】ので、戻してやり直しても二重に押さない。
+    //   ★ 戻すのは、いま終わった段が「残り回数を読む段」で、次が「最初に押す段」のときだけ（押したあとの読み直し・2行目以降は戻さない）。
+    const firstPress = (params.purpose === 'esutama_appeal_read' && next.purpose === 'esutama_appeal_set')
+      || (params.purpose === 'read_bump' && next.purpose === 'bump_set');
+    const beforePress = (['login_page', 'login', 'read_bump', 'esutama_login', 'esutama_appeal_read'].includes(next.purpose) || firstPress)
       && Object.keys(context.esutamaAppealResults ?? {}).length === 0;
     const undone = context.intent === 'bump_auto' && context.waitUndo && beforePress
       ? await undoTimedBumpMarks(params, context.waitUndo, params.jobId)
