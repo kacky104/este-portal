@@ -223,9 +223,13 @@ export function Grid({
             <div className={`flex flex-none flex-col justify-center ${narrow ? 'px-1' : 'px-2'}`} style={{ width: nameW }}>
               {r.therapist ? (
                 <>
-                  <p className="flex items-center gap-1 leading-[20px]">
+                  {/* ★★ 第2191便（2026-12-26・オイルクエスト様「スマホで女の子の名前が見えない」・カッキーさんの決定＝案A）:
+                      スマホでは【名前と出勤時間は必ず全部出す】。幅が足りないときは、部屋の札のほうを短くする（「エンクレ506」→「エンク…」）。
+                      それまでは名前のほうが切れていた（「み..」・部屋の名前が長い方は1文字も出なかった）。LINE のボタンはスマホだけ「L」。
+                      ★ 行の高さ・左の列の幅は変えない。PC は今までどおり。 */}
+                  <p className="flex items-center gap-1 overflow-hidden leading-[20px]">
                     {/* ★ 名前を押すと「出勤情報」（第550便） */}
-                    <button type="button" onClick={() => onWork(r.therapist!)} className="truncate text-left text-[15px] font-black text-[#3f51b5] underline decoration-dotted underline-offset-2 hover:text-indigo-800">
+                    <button type="button" onClick={() => onWork(r.therapist!)} className={`${narrow ? 'flex-none whitespace-nowrap' : 'truncate'} text-left text-[15px] font-black text-[#3f51b5] underline decoration-dotted underline-offset-2 hover:text-indigo-800`}>
                       {r.therapist.name}
                     </button>
                     {/* ★★ 第1209便（カッキーさん）: 予約や待機部屋などを更新したことを、その子へ LINE で知らせるボタン。
@@ -239,14 +243,14 @@ export function Grid({
                         title="予定を更新したことを LINE で知らせる（送り先は LINE の画面で選びます）"
                         className="flex-none bg-[#06c755] px-1 text-[10px] font-black leading-[16px] text-white hover:opacity-85"
                       >
-                        LINE
+                        {narrow ? 'L' : 'LINE'}
                       </LineShareLink>
                     ) : (
                       <span
                         title="設定の「女子への公開」を ON にすると、LINE で知らせるボタンが使えます"
                         className="flex-none cursor-not-allowed bg-slate-300 px-1 text-[10px] font-black leading-[16px] text-white"
                       >
-                        LINE
+                        {narrow ? 'L' : 'LINE'}
                       </span>
                     )}
                     {/* ★ 第1365便（カッキーさん）: 待機部屋のバッジは名前の行（LINE の右）に。出勤の行は 時刻・出欠・自由項目だけ */}
@@ -258,17 +262,18 @@ export function Grid({
                       if (wdr?.roomSalonId != null) {
                         const pn = partnerRooms.find((p) => p.salonId === wdr.roomSalonId)?.salonName ?? '提携店';
                         // ★ 第1671便（カッキーさん）: 店名を入れると長すぎて名前が消えた → バッジは「借 部屋名」だけ。店名は title（マウスを乗せる）で
-                        return <span className="max-w-[96px] flex-none truncate border border-slate-400 bg-slate-100 px-1 text-[10px] font-bold leading-[16px] text-slate-700" title={`${pn} の部屋を借りています`}>借 {room}</span>;
+                        return <span className={`max-w-[96px] ${narrow ? 'min-w-0 shrink' : 'flex-none'} truncate border border-slate-400 bg-slate-100 px-1 text-[10px] font-bold leading-[16px] text-slate-700`} title={`${pn} の部屋を借りています（${room}）`}>借 {room}</span>;
                       }
                       const c = roomColor(roomColorOf(room));
-                      return <span className="flex-none truncate px-1 text-[10px] font-bold leading-[16px]" style={{ background: c.bg, color: c.fg, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.25)' }}>{room}</span>;
+                      return <span className={`${narrow ? 'min-w-0 shrink' : 'flex-none'} truncate px-1 text-[10px] font-bold leading-[16px]`} title={room} style={{ background: c.bg, color: c.fg, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.25)' }}>{room}</span>;
                     })()}
                   </p>
                   {/* ★ 第1369便: 出勤時刻と本数は必ず全部出す（flex-none・折り返さない）。幅が足りないときはバッジの側が切れる（前は時刻が「11:00…」と切れた） */}
                   <p className="flex items-center gap-1 overflow-hidden text-[12px] font-bold leading-[16px] text-slate-600">
                     <span className="flex-none whitespace-nowrap">
                       {r.therapist.schedules.length > 0
-                        ? r.therapist.schedules.map((w) => shiftRangeText(w.start, w.end, '-')).join(' / ')
+                        // ★ 第2191便: スマホは「翌」を外して、時刻と本数が最後まで入るようにする（20:00-翌05:00 → 20:00-05:00）
+                        ? r.therapist.schedules.map((w) => { const t = shiftRangeText(w.start, w.end, '-'); return narrow ? t.replace(/翌/g, '') : t; }).join(' / ')
                         : '出勤なし'}
                       {/* ★ 第1367便: 本数はここ（3行目は「報酬 ¥100,000 確定」だけにして、6桁でも折れないように） */}
                       <span className="ml-1 font-normal text-slate-500">{r.bookings.filter((b) => b.status !== 'cancelled' && inBusinessDay(Math.round((new Date(b.slotStartISO).getTime() - baseMs) / 60000))).length}本</span>
