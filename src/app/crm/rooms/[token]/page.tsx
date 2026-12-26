@@ -8,7 +8,8 @@ import { ScrollToNow } from './ScrollToNow';
 // フクエスCRM「スタッフ用ページ（部屋の空き状況）」（第2183便・2026-12-23・アロマメイ様のご要望）。
 // ★ 見るだけのページ。ボタンは1つも置かない（スタッフさんが予約や設定を扱えないように）。
 // ★ ログインなし。お店が設定で出した専用アドレス（鍵つき）からだけ開ける。
-// ★ 出すのは部屋の名前・予約の時間帯・部屋メモだけ（お客様・料金・報酬・女子の名前は出さない＝読み込みもしない）。
+// ★ 出すのは部屋の名前・予約の時間帯・部屋メモだけ（お客様・料金・報酬は出さない＝読み込みもしない）。
+// ★★ 第2190便（アロマメイ様）: お店が設定で「女子の名前を出す」にしたときだけ、部屋の名前の下と帯の中に女子の名前を出す（既定は出さない）。
 // ★ 毎回その場のデータで作る（キャッシュしない）。検索にも出さない。題名に店名や業種を出さない。
 // ★★ 第2184便（カッキーさん）: 部屋ごとのカードをやめて、タイムライン（縦＝部屋・横＝時刻）に。CRM のスケジュールと同じ見方。
 
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
 const HOUR_PX = 64;   // 1時間の幅
 const LABEL_PX = 92;  // 左の部屋の名前の幅
 const ROW_PX = 44;    // 1行の高さ
+const ROW_PX_NAMES = 56; // 女子の名前を出すときの1行の高さ（名前の行のぶん）
 
 const STATE = {
   busy: { label: '使用中', text: 'text-rose-600' },
@@ -38,13 +40,14 @@ function dayLabel(dateISO: string): string {
 
 type Axis = { startMin: number; endMin: number };
 
-function Row({ r, axis, baseMs, nowMs, dateISO, width }: { r: StaffViewRoom; axis: Axis; baseMs: number; nowMs: number; dateISO: string; width: number }) {
+function Row({ r, axis, baseMs, nowMs, dateISO, width, showNames }: { r: StaffViewRoom; axis: Axis; baseMs: number; nowMs: number; dateISO: string; width: number; showNames: boolean }) {
   const c = roomColor(r.colorKey || undefined);
   const s = STATE[r.state];
   return (
-    <div className="flex border-b border-slate-200" style={{ height: ROW_PX }}>
+    <div className="flex border-b border-slate-200" style={{ height: showNames ? ROW_PX_NAMES : ROW_PX }}>
       <div className="sticky left-0 z-20 flex shrink-0 flex-col justify-center border-r border-slate-300 bg-white px-1.5" style={{ width: LABEL_PX }}>
         <span className="truncate px-1 text-[13px] font-black leading-[18px]" style={{ backgroundColor: c.bg, color: c.fg }}>{r.room}</span>
+        {showNames && <span className="mt-0.5 truncate text-[11px] font-bold leading-[13px] text-slate-700" title={r.names.join('・')}>{r.names.length > 0 ? r.names.join('・') : '—'}</span>}
         <span className={`mt-0.5 text-[12px] font-black leading-none ${s.text}`}>{s.label}</span>
       </div>
       <div className="relative shrink-0" style={{ width, backgroundImage: 'repeating-linear-gradient(to right, #e2e8f0 0, #e2e8f0 1px, transparent 1px, transparent ' + HOUR_PX + 'px)' }}>
@@ -55,10 +58,11 @@ function Row({ r, axis, baseMs, nowMs, dateISO, width }: { r: StaffViewRoom; axi
           const cur = !past && x.startMs <= nowMs;
           const cls = past ? 'bg-slate-300 text-slate-600' : cur ? 'bg-rose-500 text-white' : 'bg-indigo-500 text-white';
           return (
-            <div key={i} className={`absolute top-1.5 bottom-1.5 overflow-hidden whitespace-nowrap border border-white px-1 text-[11px] font-bold leading-[29px] ${cls}`}
-              style={{ left: b.leftPct + '%', width: b.widthPct + '%' }}>
+            <div key={i} className={`absolute top-1.5 bottom-1.5 flex flex-col justify-center overflow-hidden whitespace-nowrap border border-white px-1 text-[11px] font-bold leading-[14px] ${cls}`}
+              style={{ left: b.leftPct + '%', width: b.widthPct + '%' }} title={x.name}>
+              {showNames && x.name && <span className="overflow-hidden text-ellipsis">{x.name}</span>}
               {/* ★ 第2186便: 帯の中は「翌」を付けない（上の時刻の目盛りで分かる。付けると帯からはみ出して切れる） */}
-              {staffClock(x.startMs, dateISO).replace('翌', '')}〜{staffClock(x.endMs, dateISO).replace('翌', '')}
+              <span>{staffClock(x.startMs, dateISO).replace('翌', '')}〜{staffClock(x.endMs, dateISO).replace('翌', '')}</span>
             </div>
           );
         })}
@@ -110,7 +114,7 @@ export default async function StaffRoomsPage({ params }: { params: Promise<{ tok
                 <div key={h} className="shrink-0 border-l border-slate-200 pl-1 text-[12px] font-bold leading-[26px] text-slate-600" style={{ width: HOUR_PX }}>{h % 24}時</div>
               ))}
             </div>
-            {v.rooms.map((r) => <Row key={r.room} r={r} axis={axis} baseMs={baseMs} nowMs={nowMs} dateISO={dateISO} width={width} />)}
+            {v.rooms.map((r) => <Row key={r.room} r={r} axis={axis} baseMs={baseMs} nowMs={nowMs} dateISO={dateISO} width={width} showNames={v.showNames} />)}
             {nowIn && <div className="pointer-events-none absolute bottom-0 top-0 z-10 w-0.5 bg-red-600" style={{ left: nowLeft }} />}
           </div>
         </div>

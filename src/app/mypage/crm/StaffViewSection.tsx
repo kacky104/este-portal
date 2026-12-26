@@ -9,7 +9,7 @@ import { safeAction } from './CrmBase';
 // ★ 部屋の空き状況だけを見られる、見るだけのページの専用アドレスを出す・作り直す・止める。
 // ★ 使えるアドレスはいつも1つ。作り直すと前のアドレスは開けない（スタッフさんが辞めたときに使う）。
 export function StaffViewSection({ salonId }: { salonId: number }) {
-  const [state, setState] = useState<{ ready: boolean; url: string | null; createdAt: string | null } | null>(null);
+  const [state, setState] = useState<{ ready: boolean; url: string | null; createdAt: string | null; showNames: boolean } | null>(null);
   const [img, setImg] = useState('');
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
@@ -17,14 +17,16 @@ export function StaffViewSection({ salonId }: { salonId: number }) {
   const [busy, setBusy] = useState(false);
   const day = (iso: string) => new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(iso));
 
-  const run = async (action: 'issue' | 'stop') => {
+  const run = async (action: 'issue' | 'stop' | 'names_on' | 'names_off') => {
     setBusy(true); setErr(''); setMsg('');
     const r = await safeAction(crmStaffViewLink(salonId, action));
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    setState({ ready: r.ready, url: r.url, createdAt: r.createdAt });
+    setState({ ready: r.ready, url: r.url, createdAt: r.createdAt, showNames: r.showNames });
     setImg(r.url ? await QRCode.toDataURL(r.url, { width: 480, margin: 2, errorCorrectionLevel: 'M' }) : '');
     setSure('');
+    if (action === 'names_on') setMsg('女子の名前を出すようにしました。');
+    if (action === 'names_off') setMsg('女子の名前を出さないようにしました。');
     if (action === 'issue' && r.url) setMsg('新しいアドレスにしました。前のアドレスは開けません。');
     if (action === 'stop' && r.ready) setMsg('止めました。今までのアドレスは開けません。');
   };
@@ -36,7 +38,7 @@ export function StaffViewSection({ salonId }: { salonId: number }) {
       if (!r.ok) { setErr(r.error); return; }
       const qr = r.url ? await QRCode.toDataURL(r.url, { width: 480, margin: 2, errorCorrectionLevel: 'M' }) : '';
       if (!alive) return;
-      setState({ ready: r.ready, url: r.url, createdAt: r.createdAt });
+      setState({ ready: r.ready, url: r.url, createdAt: r.createdAt, showNames: r.showNames });
       setImg(qr);
     });
     return () => { alive = false; };
@@ -61,7 +63,8 @@ export function StaffViewSection({ salonId }: { salonId: number }) {
         補充をするスタッフさん向けの、見るだけのページです。部屋ごとの今日の予約の時間が、タイムラインで分かります。
       </p>
       <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-slate-600">
-        <li>出るのは、部屋・予約の時間・部屋メモだけです（お客様・料金・女子の名前は出ません）。</li>
+        <li>出るのは、部屋・予約の時間・部屋メモだけです（お客様の名前・料金は出ません）。</li>
+        <li>女子の名前は、下の「女子の名前を出す」に☑を入れたときだけ出ます。</li>
         <li>ボタンは無く、ログインも要りません。</li>
         <li>女子の「出勤情報」で、その日の部屋を選んでおいてください。</li>
         <li>スタッフさんが辞めたときは「作り直す」を押してください（前のアドレスは開けなくなります）。</li>
@@ -91,6 +94,12 @@ export function StaffViewSection({ salonId }: { salonId: number }) {
             <button type="button" onClick={() => setSure(sure === 'issue' ? '' : 'issue')} className="border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-500">作り直す</button>
             <button type="button" onClick={() => setSure(sure === 'stop' ? '' : 'stop')} className="border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-500">止める</button>
           </div>
+          {/* ★ 第2190便（アロマメイ様）: 女子の名前を出す・出さない。押すとすぐ変わる（「保存する」は要らない）。アドレスは変わらない */}
+          <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 border-t border-slate-200 pt-3 text-[13px] font-bold text-slate-700">
+            <input type="checkbox" className="h-5 w-5 accent-indigo-600" checked={state.showNames} disabled={busy}
+              onChange={(e) => run(e.target.checked ? 'names_on' : 'names_off')} />
+            女子の名前を出す（部屋の名前の下と、予約の帯の中に出ます）
+          </label>
           {sure !== '' && (
             <div className="mt-2 border border-amber-300 bg-amber-50 p-2 text-[12px] leading-relaxed text-amber-900">
               <p className="font-bold">
