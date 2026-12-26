@@ -169,7 +169,10 @@ export function Grid({
 
   return (
     <div ref={scrollRef} style={fitH !== null ? { maxHeight: fitH } : undefined} className="max-h-[calc(100dvh-130px)] overflow-auto border border-slate-300 bg-white md:max-h-[calc(100dvh-170px)]">
-      <div className="relative" style={{ width: leftW + width, zoom }}>
+      {/* ★★ 第2193便（2026-12-26・オイルクエスト様のスマホ）: 表は zoom（0.72）で小さくしているが、iPhone の Safari では【枠だけ縮んで文字が縮まない】機種がある
+          （同じ幅の列なのに文字が約1.3倍＝名前や時刻が入りきらなかった。カッキーさんの iPhone では縮んでいて全部出ていた）。
+          文字の大きさの自動調整を止めて、文字も枠と同じ割合で縮むようにする（もともと縮んでいる機種では何も変わらない）。 */}
+      <div className="relative" style={{ width: leftW + width, zoom, WebkitTextSizeAdjust: '100%', textSizeAdjust: '100%' }}>
         {/* 時間の見出し（上に固定） */}
         <div className="sticky top-0 z-30 flex border-b border-slate-300 bg-slate-50" style={{ height: 30 }}>
           <div className="sticky left-0 z-10 flex flex-none border-r border-slate-300 bg-slate-100 text-[12px] font-bold leading-[30px] text-slate-500" style={{ width: leftW }}>
