@@ -603,16 +603,28 @@ export async function completeRelayJob(params: {
   const res = params.response;
   if (!res) return { ok: false, note: '結果も失敗理由も無い報告' };
 
+  // ★★★ 第2194便（2026-12-28・Supabase のディスクが 8GB → 12GB に広がった件）: 終わった行に、大きな中身を残さない。
+  //   それまで: 返事（response_enc・出勤ページは 2MB 超）を必ず保存し、中身を消すのは VPS の crontab（6時間おきの relay-purge）まかせだった。
+  //   その crontab が 11/15 0:40 を最後に止まり、31万件ぶん・約5.4GB（7割が response_enc）がたまった。1日 約135MB ずつ増えていた。
+  //   ・返事は、この場で（下の advanceRelayFlow で）処理する。保存したものを読むのは疎通確認（/api/admin/relay-selftest）だけ
+  //     → 疎通確認の行だけ今までどおり保存する。ほかの行は【最初から保存しない】。
+  //   ・送る中身（request_enc）と持ち回り（context_enc）は、終わったあとは使わない → ここで空にする（context は上で読んだ row の分を使う）。
+  //   ・時刻・状態・http_status・bytes・error は今までどおり残る（調査に使うのはこちら）。
+  //   ★ 消し忘れの見張りは DB の中の定期の仕事（追加SQL_第2194便・pg_cron）。VPS の crontab には頼らない。
+  const keepResponse = row.purpose === 'selftest';
+  const doneAt = new Date().toISOString();
   await supabase
     .from('media_relay_jobs')
     .update({
       status: 'done',
-      response_enc: sealResponse(res, params.jobId),
+      ...(keepResponse
+        ? { response_enc: sealResponse(res, params.jobId) }
+        : { response_enc: null, request_enc: '(purged)', context_enc: null, purged_at: doneAt }),
       http_status: res.status,
       bytes: res.bodyPacked.length,
       error: null,
       leased_until: null,
-      updated_at: new Date().toISOString(),
+      updated_at: doneAt,
     })
     .eq('id', params.jobId);
 
