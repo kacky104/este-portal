@@ -110,6 +110,10 @@ export function ConfirmDialog({
     .sort((a, b) => a.slotStartISO.localeCompare(b.slotStartISO));
   const pay = mine.reduce((a, b) => a + (b.payTotal ?? 0), 0);
   const al = Math.round(Number(allowance) || 0);
+  // ★ 第2197便（オイルクエスト様）: 店落ち＝この人のこの日の料金の合計 − お渡しする報酬（手当・交通費も引く）。
+  //   料金は割引のあとの額。フクエスポイントはフクエス負担なので引かない（上の「売上」と同じ数え方）。経費は締め作業で引く
+  const sales = mine.reduce((a, b) => a + (b.priceTotal ?? 0), 0);
+  const shopNet = sales - pay - al;
   const noPrice = mine.filter((b) => b.payTotal == null).length;
   // ★ 2026-10-09 点検#15: 料金はあるのに報酬が 0円の予約（かんたん受付で報酬を空にしたなど）
   const zeroPay = mine.filter((b) => b.payTotal === 0 && (b.priceTotal ?? 0) > 0).length;
@@ -183,6 +187,12 @@ export function ConfirmDialog({
               お渡しする報酬 {yen(pay + al)}
               <span className="ml-2 text-[12px] font-bold text-slate-500">（予約の報酬 {yen(pay)}{al ? ` ＋ 手当 ${yen(al)}` : ''}）</span>
             </p>
+            {mine.length > 0 && (
+              <p className={`!mt-1 text-[17px] font-black ${shopNet < 0 ? 'text-rose-600' : 'text-[#3f51b5]'}`}>
+                お店の手残り（店落ち） {yen(shopNet)}
+                <span className="ml-2 text-[12px] font-bold text-slate-500">（料金 {yen(sales)} − 報酬 {yen(pay + al)}）</span>
+              </p>
+            )}
             {err && <p className="text-[13px] font-bold text-rose-600">{err}</p>}
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy} onClick={doConfirm} className="flex-1 bg-emerald-600 py-2.5 text-[15px] font-bold text-white disabled:opacity-50">
