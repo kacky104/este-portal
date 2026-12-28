@@ -189,7 +189,7 @@ export function ConfirmDialog({
             </p>
             {mine.length > 0 && (
               <p className={`!mt-1 text-[17px] font-black ${shopNet < 0 ? 'text-rose-600' : 'text-[#3f51b5]'}`}>
-                お店の手残り（店落ち） {yen(shopNet)}
+                店落ち {yen(shopNet)}
                 <span className="ml-2 text-[12px] font-bold text-slate-500">（料金 {yen(sales)} − 報酬 {yen(pay + al)}）</span>
               </p>
             )}
