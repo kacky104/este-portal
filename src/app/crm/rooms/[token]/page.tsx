@@ -97,7 +97,29 @@ export default async function StaffRoomsPage({ params }: { params: Promise<{ tok
       <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
         色の帯が予約の時間（お客様が居る時間）です。赤い線が今の時刻。1分ごとに自動で新しくなります。時刻は予約の予定で、延長などで前後することがあります。
       </p>
-      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] font-bold text-slate-600">
+      {/* ★ 第2199便（オイルクエスト様）: 部屋メモは表の上に（部屋が多いと、スマホでは表の下まで送らないと見えなかった）。1つも無いときも、出る場所が分かるように一言だけ出す */}
+      {v.rooms.length > 0 && (
+        <section className="mt-3">
+          <h2 className="text-[14px] font-black text-slate-800">部屋メモ</h2>
+          {notes.length === 0 ? (
+            <p className="mt-0.5 text-[13px] text-slate-500">部屋メモはまだありません。</p>
+          ) : (
+            <ul className="mt-1 divide-y divide-slate-200 border border-slate-200">
+              {notes.map((r) => {
+                const c = roomColor(r.colorKey || undefined);
+                return (
+                  <li key={r.room} className="flex items-start gap-2 p-2">
+                    <span className="shrink-0 px-1.5 text-[13px] font-black leading-[20px]" style={{ backgroundColor: c.bg, color: c.fg }}>{r.room}</span>
+                    <span className="min-w-0 whitespace-pre-wrap break-words text-[14px] leading-[20px] text-slate-800">{r.note}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <p className="mt-3 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] font-bold text-slate-600">
         <span><span className="mr-1 inline-block h-3 w-5 bg-rose-500 align-middle" />今 使用中</span>
         <span><span className="mr-1 inline-block h-3 w-5 bg-indigo-500 align-middle" />このあとの予約</span>
         <span><span className="mr-1 inline-block h-3 w-5 bg-slate-300 align-middle" />終わった予約</span>
@@ -125,23 +147,6 @@ export default async function StaffRoomsPage({ params }: { params: Promise<{ tok
         <p className="mt-3 border border-amber-300 bg-amber-50 p-3 text-[13px] font-bold leading-relaxed text-amber-800">
           部屋が決まっていない予約が {v.unplaced}件あります。帯の無い部屋を使うかもしれません。入る前に、お店の方に確かめてください。
         </p>
-      )}
-
-      {notes.length > 0 && (
-        <section className="mt-4">
-          <h2 className="text-[14px] font-black text-slate-800">部屋メモ</h2>
-          <ul className="mt-1 divide-y divide-slate-200 border border-slate-200">
-            {notes.map((r) => {
-              const c = roomColor(r.colorKey || undefined);
-              return (
-                <li key={r.room} className="flex items-start gap-2 p-2">
-                  <span className="shrink-0 px-1.5 text-[13px] font-black leading-[20px]" style={{ backgroundColor: c.bg, color: c.fg }}>{r.room}</span>
-                  <span className="whitespace-pre-wrap text-[14px] leading-relaxed text-slate-800">{r.note}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
       )}
     </main>
   );
