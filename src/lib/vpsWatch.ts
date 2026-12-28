@@ -31,7 +31,7 @@ export type VpsHeartbeatRow = {
 };
 
 export type VpsWatchMail = {
-  kind: 'down' | 'down_reminder' | 'recovered' | 'disk';
+  kind: 'down' | 'down_reminder' | 'recovered' | 'disk' | 'relay_backlog';
   subject: string;
   lines: string[];
 };
@@ -169,4 +169,59 @@ export function planVpsWatch(row: VpsHeartbeatRow | null, nowIso: string): VpsWa
   }
 
   return { state: 'alive', silentMinutes, mails, patch, note: '来ている（' + silentMinutes + '分前・' + resources(row) + '）' };
+}
+
+// ────────────────────────────────────────────────────────────
+// 中継ジョブの「中身の消し忘れ」の見張り（第2196便・2026-12-28・カッキーさん OK）
+// ────────────────────────────────────────────────────────────
+//
+// ★★★ なぜ要るか（12/27〜12/28）
+//   終わった中継ジョブの中身を消す掃除（VPS の crontab → /api/admin/relay-purge）が、11/15 から毎回
+//   「statement timeout」で失敗していた（ログに残っていた分だけで110回つづけて）。
+//   エラーは VPS のログに書かれるだけで、だれにも届かず、31万件・約5.4GB たまって、Supabase のディスクが 8GB → 12GB に広がった。
+//   今は、終わった行に中身を残さず、取りこぼしは DB の中（pg_cron relay-contents-purge）で消している（第2194便）。
+//   → その仕組みが止まったときに、ディスクが広がる前に気づけるようにする。
+//
+// ★ 見るのは「結果」（消し方がどう変わっても同じ見張りで足りる）:
+//   終わって RELAY_BACKLOG_GRACE_HOURS 時間たったのに、まだ中身が残っている行の数。ふだんは 0 件（DB の掃除が1時間後に消す）。
+// ★ 1日2回（日本時間の 9時台・21時台の最初の回）だけ数える。印を DB に置かない（＝表を足さない）。
+//   たまったままなら、1日2回 同じメールが届く。直れば届かなくなる。
+// ★ 数えられなかったとき（count が null）は、知らせない（読めないせいで「たまっている」と決めつけない）。
+
+/** 終わって何時間たっても中身が残っていたら「消し忘れ」と数えるか */
+export const RELAY_BACKLOG_GRACE_HOURS = 6;
+/** 何件から知らせるか（1日 約8,500件できるので、掃除が半日止まると届く数） */
+export const RELAY_BACKLOG_ALERT_ROWS = 1000;
+/** 数える時刻（日本時間の時）。その時の最初の10分の回だけ */
+export const RELAY_BACKLOG_CHECK_HOURS_JST: ReadonlyArray<number> = [9, 21];
+
+/** いまが、消し忘れを数える回か（vps-watch は10分ごと。その時の 0〜9分の回だけ） */
+export function isRelayBacklogCheckTime(nowIso: string): boolean {
+  const t = ms(nowIso);
+  if (t === null) return false;
+  const d = new Date(t + 9 * 3600 * 1000);
+  return RELAY_BACKLOG_CHECK_HOURS_JST.includes(d.getUTCHours()) && d.getUTCMinutes() < 10;
+}
+
+/** 消し忘れの数から、出すメールを決める（無ければ null） */
+export function planRelayBacklog(count: number | null, nowIso: string): VpsWatchMail | null {
+  if (count === null || !Number.isFinite(count) || count < RELAY_BACKLOG_ALERT_ROWS) return null;
+  return {
+    kind: 'relay_backlog',
+    subject: '【フクエス】中継ジョブの中身が消えずに残っています（' + count + '件）',
+    lines: [
+      '終わって ' + RELAY_BACKLOG_GRACE_HOURS + '時間以上たったのに、中身が残っている中継ジョブが ' + count + ' 件あります（' + jstStamp(nowIso) + ' 時点・' + RELAY_BACKLOG_ALERT_ROWS + '件以上で知らせています）。',
+      'ふだんは 0 件です。このままだと、Supabase のディスクが広がります（12月に 8GB → 12GB に広がったのと同じ形）。',
+      '',
+      '見るところ（Supabase の SQL Editor・kacky104\'s Project）:',
+      '1) DB の掃除が動いているか:',
+      "   select to_char(d.start_time at time zone 'Asia/Tokyo','MM/DD HH24:MI') as started, d.status, d.return_message",
+      '     from cron.job_run_details d join cron.job j on j.jobid = d.jobid',
+      "    where j.jobname = 'relay-contents-purge' order by d.start_time desc limit 5;",
+      '2) 手で1回流す（消した件数が返る）:',
+      '   select public.media_relay_jobs_purge_contents(5000);',
+      '',
+      'たまったままのあいだ、1日2回（9時・21時ごろ）知らせます。',
+    ],
+  };
 }

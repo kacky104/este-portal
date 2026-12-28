@@ -119,5 +119,31 @@ console.log('\n── 7. つなぎ（作り） ──');
   eq('★★ crontab の見本の行に % が無い', sample.includes('%'), false);
 }
 
+console.log('\n── 中継ジョブの中身の消し忘れ（第2196便） ──');
+{
+  const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  eq('6時間たっても残っていたら数える', m.RELAY_BACKLOG_GRACE_HOURS, 6);
+  eq('1,000件から知らせる', m.RELAY_BACKLOG_ALERT_ROWS, 1000);
+  // 日本時間 9:00 = UTC 0:00／21:05 = UTC 12:05
+  eq('9時ちょうどの回は数える', m.isRelayBacklogCheckTime('2026-12-28T00:00:30.000Z'), true);
+  eq('21時5分の回は数える', m.isRelayBacklogCheckTime('2026-12-28T12:05:00.000Z'), true);
+  eq('★ 9時10分の回は数えない（1日2回だけ）', m.isRelayBacklogCheckTime('2026-12-28T00:10:00.000Z'), false);
+  eq('★ ほかの時刻は数えない', m.isRelayBacklogCheckTime('2026-12-28T05:00:00.000Z'), false);
+  eq('読めない時刻は数えない', m.isRelayBacklogCheckTime('x'), false);
+  const T = '2026-12-28T00:00:30.000Z';
+  eq('★ ふだん（0件）は知らせない', m.planRelayBacklog(0, T), null);
+  eq('★ 999件は知らせない', m.planRelayBacklog(999, T), null);
+  eq('★★ 数えられなかった（null）は知らせない', m.planRelayBacklog(null, T), null);
+  const mail = m.planRelayBacklog(1000, T);
+  eq('1,000件で知らせる', mail && mail.kind, 'relay_backlog');
+  eq('件名に件数が入る', mail && mail.subject.includes('1000件'), true);
+  eq('見るところ（手で流す SQL）が入る', mail && mail.lines.some((l) => l.includes('media_relay_jobs_purge_contents')), true);
+  const rt = read('src/app/api/cron/vps-watch/route.ts');
+  eq('★ 見張りの口が、消し忘れを数える', /watchRelayBacklog\(/.test(rt) && /\.is\('purged_at', null\)/.test(rt), true);
+  eq('★ dry のときはメールを出さない', /if \(mail && !dry\) await notifyAdmin/.test(rt), true);
+  const pg = read('src/app/api/admin/relay-purge/route.ts');
+  eq('★★ 掃除の失敗を運営へ知らせる（本番の回だけ）', /if \(body\.apply === true\) \{\s*try \{\s*await notifyAdmin\(/.test(pg), true);
+}
+
 console.log(fail === 0 ? '\n★ すべて通った' : '\n★ NG ' + fail + ' 件');
 process.exit(fail === 0 ? 0 : 1);

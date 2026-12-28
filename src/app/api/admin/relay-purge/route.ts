@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { sweepRelayJobs } from '@/app/lib/media/relayQueue';
+import { notifyAdmin } from '@/app/lib/notifyAdmin';
 
 // ── 中継ジョブの掃除の周（第38便の残り物・第39便）─────────────────────
 //   POST /api/admin/relay-purge  (Authorization: Bearer <CRON_SECRET>)
@@ -50,6 +51,21 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
+    // ★ 第2196便: 失敗を運営へ知らせる（本番の回＝apply のときだけ）。
+    //   11/15 から「statement timeout」で110回以上つづけて失敗していたのに、VPS のログに書かれるだけで、だれにも届かなかった。
+    //   この周は6時間ごとなので、失敗が続いても1日4通まで。★ メールが出せなくても、返事は今までどおり返す。
+    if (body.apply === true) {
+      try {
+        await notifyAdmin('【フクエス】中継ジョブの掃除が失敗しました', [
+          '6時間ごとの掃除（/api/admin/relay-purge）が失敗しました。',
+          '理由: ' + (e as Error).message,
+          '',
+          'この掃除の役目: 居座った中継ジョブを片づける（片づかないと、その店・そのサイトへの送信が止まる）／終わったジョブの中身を消す。',
+          '見るところ: VPS で  grep -o \'"error":"[^"]*"\' /root/import.log | uniq -c | tail',
+          '失敗が続くあいだ、6時間ごとに知らせます。',
+        ]);
+      } catch { /* 何もしない */ }
+    }
     return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }
 }

@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { notifyAdmin } from '@/app/lib/notifyAdmin';
-import { planVpsWatch, VPS_HEARTBEAT_NAME, type VpsHeartbeatRow } from '@/lib/vpsWatch';
+import {
+  planVpsWatch, VPS_HEARTBEAT_NAME, type VpsHeartbeatRow,
+  isRelayBacklogCheckTime, planRelayBacklog, RELAY_BACKLOG_GRACE_HOURS,
+} from '@/lib/vpsWatch';
 
 // ── VPS の見張り（第1339便・2026-10-09）──────────────────────────
 //   GET /api/cron/vps-watch  (Authorization: Bearer <CRON_SECRET>)
@@ -18,14 +21,40 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
+// ★ 第2196便: 中継ジョブの「中身の消し忘れ」も、ここで1日2回 数える（決まりは lib/vpsWatch.ts の下のほう）。
+//   ★ VPS の連絡の見張りとは別もの。こちらが読めなくても、VPS の見張りは今までどおり進める。
+//   ★ ?relay=1 を付けると、時刻に関係なく数える（?dry=1 と一緒に使えば、メールを出さずに数だけ見られる）。
+async function watchRelayBacklog(
+  supabase: ReturnType<typeof createServiceClient>, nowIso: string, force: boolean, dry: boolean,
+): Promise<{ checked: boolean; count: number | null; mailed: boolean; error?: string }> {
+  if (!force && !isRelayBacklogCheckTime(nowIso)) return { checked: false, count: null, mailed: false };
+  const cutoff = new Date(Date.parse(nowIso) - RELAY_BACKLOG_GRACE_HOURS * 3600 * 1000).toISOString();
+  const { count, error } = await supabase
+    .from('media_relay_jobs')
+    .select('id', { count: 'exact', head: true })
+    .is('purged_at', null)
+    .in('status', ['done', 'failed', 'expired'])
+    .lt('updated_at', cutoff);
+  if (error) {
+    // ★ 数えられなかったときは知らせない（読めないせいで「たまっている」と決めつけない）
+    console.error('[vps-watch] 中継ジョブの消し忘れを数えられなかった', error.message);
+    return { checked: true, count: null, mailed: false, error: error.message };
+  }
+  const mail = planRelayBacklog(count ?? 0, nowIso);
+  if (mail && !dry) await notifyAdmin(mail.subject, mail.lines);
+  return { checked: true, count: count ?? 0, mailed: !!mail && !dry };
+}
+
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ ok: false, error: 'CRON_SECRET is not set' }, { status: 500 });
   if (req.headers.get('authorization') !== `Bearer ${secret}`)
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
 
-  const dry = new URL(req.url).searchParams.get('dry') === '1';
+  const params = new URL(req.url).searchParams;
+  const dry = params.get('dry') === '1';
   const supabase = createServiceClient();
+  const relayBacklog = await watchRelayBacklog(supabase, new Date().toISOString(), params.get('relay') === '1', dry);
   const { data, error } = await supabase
     .from('vps_heartbeat')
     .select('last_seen_at, disk_pct, mem_avail_mb, down_alerted_at, disk_alerted_at')
@@ -47,7 +76,7 @@ export async function GET(req: Request) {
   const nowIso = new Date().toISOString();
   const plan = planVpsWatch(row, nowIso);
   const summary = { state: plan.state, silentMinutes: plan.silentMinutes, note: plan.note, mails: plan.mails.map((m) => m.kind) };
-  if (dry) return NextResponse.json({ ok: true, dry: true, ...summary, patch: plan.patch });
+  if (dry) return NextResponse.json({ ok: true, dry: true, ...summary, patch: plan.patch, relayBacklog });
 
   for (const m of plan.mails) await notifyAdmin(m.subject, m.lines);
 
@@ -59,5 +88,5 @@ export async function GET(req: Request) {
       console.error('[vps-watch] 知らせた印を書けなかった（次の周でもう一度メールが出る）', upErr.message);
     }
   }
-  return NextResponse.json({ ok: patchError === null, ...summary, ...(patchError ? { error: '知らせた印を書けなかった: ' + patchError } : {}) });
+  return NextResponse.json({ ok: patchError === null, ...summary, relayBacklog, ...(patchError ? { error: '知らせた印を書けなかった: ' + patchError } : {}) });
 }
