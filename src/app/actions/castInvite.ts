@@ -3,7 +3,8 @@
 import { headers } from 'next/headers';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
-import { ADMIN_UUID } from '@/app/lib/admin';
+import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
+import { sendCastPasswordChangedMail } from '@/app/lib/castPasswordMail';
 import { staffMayOperate } from '@/app/lib/opsStaff';
 import { createHash, randomBytes } from 'crypto';
 import { isConecfHost } from '@/lib/conecfHost';
@@ -580,10 +581,13 @@ export async function setCastPassword(password: string): Promise<SetCastPassword
 // ★ 第2086便（カッキーさん）: 「IDで登録」（第2079便）はやめた。登録はメールアドレスだけ（acceptCastInviteLink）。
 //   ★ 下の「パスワードを決め直す」と表示は、IDで作られたアカウントが残っていたとき用に残す。
 
-// ★ 第2079便: お店が「パスワードを決め直す」（★ IDで登録したセラピストだけ。メールの方はご本人が「パスワードを忘れた方」から）。
-// ★ 新しいパスワードはここで作って1回だけ返す（★ どこにも保存しない）。オーナー（または管理者）だけ。
+// ★ 第2079便: お店が新しいパスワードを作る。★ 第2200便（アロマメイ様・オイルクエスト様）で、メールで登録した方にも広げた。
+// ★ 今のパスワードは誰にも読めない（元に戻せない形で保存されている）。新しいパスワードはここで作って1回だけ返す（★ どこにも保存しない）。
+// ★★ お店のオーナー・運営・運営スタッフのアカウントには使えない（パスワードを知った人が、その管理画面にまで入れてしまうため）。
+//   ★ 確かめられなかったとき（読み込みの失敗）も作らない。
+// ★ メールの方には、変わったことをご本人へ知らせる（パスワードは書かない）。mailed=null は知らせる先が無い（IDの方）。
 export async function resetCastIdPassword(input: { therapistId: string; salonId: number }): Promise<
-  { ok: true; loginId: string; password: string } | { ok: false; error: string }
+  { ok: true; loginId: string; password: string; mailed: boolean | null } | { ok: false; error: string }
 > {
   const auth = await assertOwner(input.salonId);
   if ('error' in auth) return { ok: false, error: auth.error };
@@ -592,16 +596,33 @@ export async function resetCastIdPassword(input: { therapistId: string; salonId:
   if (!t) return { ok: false, error: 'セラピストが見つかりません' };
   if (!t.user_id) return { ok: false, error: 'このセラピストはまだ連携していません' };
 
+  const blocked = 'このアカウントは、お店や運営の管理にも使われているため、ここでは作れません。ご本人がログイン画面の「パスワードを忘れた方」から決め直してください。';
+  if (t.user_id === ADMIN_UUID || MODERATOR_UUIDS.includes(t.user_id)) return { ok: false, error: blocked };
+  const [own, ops] = await Promise.all([
+    svc.from('salons').select('id').eq('owner_id', t.user_id).limit(1),
+    // ★ 止めているスタッフも含める（また動かすことがあるため）
+    svc.from('ops_staff').select('user_id').eq('user_id', t.user_id).limit(1),
+  ]);
+  if (own.error || ops.error) {
+    console.error('[cast] アカウントを確かめられなかった', own.error?.message, ops.error?.message);
+    return { ok: false, error: 'アカウントを確かめられませんでした。少し待って、もう一度お試しください。' };
+  }
+  if ((own.data ?? []).length > 0 || (ops.data ?? []).length > 0) return { ok: false, error: blocked };
+
   const { data: u, error: gErr } = await svc.auth.admin.getUserById(t.user_id);
   if (gErr || !u?.user) return { ok: false, error: 'アカウントが見つかりません' };
   const email = u.user.email ?? '';
-  if (!isCastIdEmail(email)) {
-    return { ok: false, error: 'メールアドレスで登録した方は、ご本人がログイン画面の「パスワードを忘れた方」から決め直せます。' };
-  }
+  if (!email) return { ok: false, error: 'ログインIDが見つかりません' };
   const password = makeCastTempPassword((n) => randomBytes(4).readUInt32BE(0) % n);
   const { error } = await svc.auth.admin.updateUserById(t.user_id, { password });
-  if (error) return { ok: false, error: `パスワードを決め直せませんでした: ${error.message}` };
-  return { ok: true, loginId: email.slice(0, email.lastIndexOf('@')), password };
+  if (error) return { ok: false, error: `新しいパスワードを作れませんでした: ${error.message}` };
+  // ★ だれがいつ作ったか（パスワードは書かない）
+  console.info('[cast] お店が新しいパスワードを作った', { salonId: input.salonId, therapistId: t.id, by: auth.userId });
+  if (isCastIdEmail(email)) return { ok: true, loginId: email.slice(0, email.lastIndexOf('@')), password, mailed: null };
+
+  const { data: salon } = await svc.from('salons').select('name').eq('id', input.salonId).maybeSingle();
+  const mailed = await sendCastPasswordChangedMail({ to: email, salonName: String(salon?.name ?? '').trim() || 'お店' });
+  return { ok: true, loginId: email, password, mailed };
 }
 
 /**

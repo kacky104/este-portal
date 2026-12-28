@@ -99,19 +99,21 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
     onToast('本人ログインの連携を解除しました');
   };
 
+  // ★ 第2200便（アロマメイ様・オイルクエスト様）: メールで登録した方も、お店が新しいパスワードを作って教えられる
   // ★ 第2079便（カッキーさん・コネクト様）: IDで登録した方は、お店がパスワードを決め直す（新しいパスワードはこの場で1回だけ見える）
-  const [newPw, setNewPw] = useState<{ loginId: string; password: string } | null>(null);
+  const loginIdOf = castIdFromEmail(st?.email);
+  const [newPw, setNewPw] = useState<{ loginId: string; password: string; mailed: boolean | null } | null>(null);
   const onResetPw = async () => {
-    if (!(await conecfConfirm('パスワードを決め直します。\n今のパスワードは使えなくなります。新しいパスワードはこの画面で1回だけ表示されます。', { ok: '決め直す' }))) return;
+    if (!(await conecfConfirm(`${therapistName ? therapistName + 'さんの' : ''}新しいパスワードを作ります。\n今のパスワードは使えなくなります。新しいパスワードはこの画面で1回だけ表示されます。${loginIdOf ? '' : '\nご本人にも、変わったことをメールでお知らせします。'}`, { ok: '作る' }))) return;
     setBusy(true);
     const res = await resetCastIdPassword({ therapistId: tid, salonId });
     setBusy(false);
     if (!res.ok) { onToast(res.error); return; }
-    setNewPw({ loginId: res.loginId, password: res.password });
+    setNewPw({ loginId: res.loginId, password: res.password, mailed: res.mailed });
   };
   const copyPw = async () => {
     if (!newPw) return;
-    try { await navigator.clipboard.writeText(`ID：${newPw.loginId}\nパスワード：${newPw.password}`); onToast('コピーしました'); }
+    try { await navigator.clipboard.writeText(`ログインID：${newPw.loginId}\nパスワード：${newPw.password}\nログイン：https://fukues.com/cast/login`); onToast('コピーしました'); }
     catch { onToast('コピーできませんでした。手で写してください'); }
   };
 
@@ -147,7 +149,6 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
   const ROW = 'flex border-t border-slate-200 first:border-t-0';
   const TD = 'min-w-0 flex-1 px-3 py-2.5 text-[14px] text-slate-800';
   const NONE = <span className="text-slate-400">-----</span>;
-  const loginIdOf = castIdFromEmail(st.email);
 
   return (
     <div className="space-y-1.5">
@@ -186,16 +187,18 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
           </div>
         </div>
 
-        {/* パスワード（★ 保存していないので見せられない。IDの方はお店が決め直す） */}
+        {/* パスワード（★ 今のパスワードは読めないので見せられない。忘れたときはお店が新しく作る・第2200便） */}
         <div className={ROW}>
           <div className={TH}>パスワード</div>
           <div className={`${TD} space-y-2`}>
-            {st.status !== 'linked' ? NONE : loginIdOf ? (
+            {st.status !== 'linked' ? NONE : (
               newPw ? (
                 <div className="border border-emerald-300 bg-emerald-50 px-3 py-2 space-y-1.5">
                   <p className="text-[12.5px] font-bold text-emerald-800">新しいパスワード（この表示は1回だけです）</p>
                   <p className="font-mono text-[16px] font-bold tracking-wider text-slate-900">{newPw.password}</p>
-                  <p className="text-[12px] text-slate-500">セラピストさんに伝えてください。また忘れたときは、ここで何度でも決め直せます。</p>
+                  <p className="text-[12px] text-slate-500">セラピストさんに伝えてください。また忘れたときは、ここで何度でも作れます。</p>
+                  {newPw.mailed === true && <p className="text-[12px] text-slate-500">ご本人にも、変わったことをメールでお知らせしました。</p>}
+                  {newPw.mailed === false && <p className="text-[12px] font-bold text-amber-700">ご本人へのお知らせメールは送れませんでした。パスワードが変わったことを伝えてください。</p>}
                   <div className="flex gap-2">
                     <button type="button" onClick={() => void copyPw()} className={`${BTN} ${T.primary}`}>IDとパスワードをコピー</button>
                     <button type="button" onClick={() => setNewPw(null)} className={`${BTN} ${T.secondary}`}>閉じる</button>
@@ -204,17 +207,12 @@ export function CastLinkField({ therapistId, salonId, onToast, note, tone = 'ind
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono tracking-widest text-slate-500">●●●●●●●●</span>
-                  <span className="text-[12px] text-slate-400">（忘れたときは決め直します）</span>
+                  <span className="text-[12px] text-slate-400">（今のパスワードは見られません。忘れたときは新しく作れます）</span>
                   <button type="button" disabled={busy} onClick={() => void onResetPw()} className={`${BTN} ml-auto ${T.secondary}`}>
-                    パスワードを決め直す
+                    {busy ? '処理中…' : '新しいパスワードを作る'}
                   </button>
                 </div>
               )
-            ) : (
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="font-mono tracking-widest text-slate-500">●●●●●●●●</span>
-                <span className="text-[12px] text-slate-400">（忘れたときは、ご本人がログイン画面の「パスワードを忘れた方」から決め直せます）</span>
-              </span>
             )}
           </div>
         </div>
