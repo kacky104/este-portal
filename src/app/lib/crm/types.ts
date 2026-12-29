@@ -327,7 +327,9 @@ export function inBusinessDay(startMinOfDay: number): boolean {
 }
 
 // ── レポート（第540便）────────────────────────────────
-export type CrmStatRow = { key: string; label: string; count: number; cancels: number; sales: number; pay: number };
+/** ★ 第2204便: 指名の内訳の本数（キャンセルは入れない）。other＝その他の指名と、指名を選んでいない予約。4つを足すと count と同じ */
+export type CrmStatNoms = { hon: number; net: number; free: number; other: number };
+export type CrmStatRow = { key: string; label: string; count: number; cancels: number; sales: number; pay: number; noms?: CrmStatNoms };
 export type CrmMonthStats = {
   ym: string;
   total: { count: number; cancels: number; badCancels: number; sales: number; pay: number; allowance: number; unpriced: number };

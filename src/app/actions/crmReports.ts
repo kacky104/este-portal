@@ -124,6 +124,12 @@ export async function getCrmMonthStats(
     const nb = nomItem ? nominationBadge([nomItem]) : null;
     const nk = !nomItem ? 'none' : nb === '本' ? 'hon' : nb === 'ﾈｯﾄ' ? 'net' : nb === 'ﾌﾘｰ' ? 'free' : 'other';
     bump(maps.nom, nk, { hon: '本指名', net: 'ネット指名', free: 'フリー', other: 'その他の指名', none: '指名なし（料金表で選んでいない）' }[nk], v);
+    // ★ 第2204便（アロマメイ様）: 女子別の表に、指名の内訳の本数も出す（本数と同じくキャンセルは数えない）
+    const thRow = maps.th.get(tk);
+    if (thRow) {
+      const n = (thRow.noms ??= { hon: 0, net: 0, free: 0, other: 0 });
+      if (!cancelled) n[nk === 'hon' || nk === 'net' || nk === 'free' ? nk : 'other'] += 1;
+    }
   }
 
   // 新規／リピート（人数）：その月より前に利用（キャンセル以外）があればリピート

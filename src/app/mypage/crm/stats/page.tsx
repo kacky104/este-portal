@@ -42,6 +42,9 @@ function Table({ title, rows, color, note }: { title: string; rows: CrmStatRow[]
   const max = Math.max(0, ...rows.map((r) => r.sales));
   const maxCount = Math.max(0, ...rows.map((r) => r.count));
   const useCount = max === 0;
+  // ★ 第2204便: 指名の内訳（女子別だけ）。「その他」は、ある月だけ列を出す（足すと本数に合うように）
+  const hasNoms = rows.some((r) => r.noms);
+  const hasOther = rows.some((r) => (r.noms?.other ?? 0) > 0);
   return (
     <section className="border border-slate-200 bg-white">
       <div className="border-b border-slate-200 bg-slate-50 px-4 py-2">
@@ -61,28 +64,33 @@ function Table({ title, rows, color, note }: { title: string; rows: CrmStatRow[]
                 <span className="ml-auto text-slate-600">{r.count}本</span>
                 <span className="font-bold">{yen(r.sales)}</span>
               </div>
+              {r.noms && <p className="text-[11px] text-slate-600">本指名 {r.noms.hon}・ネット {r.noms.net}・フリー {r.noms.free}{r.noms.other > 0 ? `・その他 ${r.noms.other}` : ''}</p>}
               <p className="text-[11px] text-slate-500">ｷｬﾝｾﾙ {r.cancels}・報酬 {yen(r.pay)}</p>
               <div className="mt-1"><Bar value={useCount ? r.count : r.sales} max={useCount ? maxCount : max} color={color} /></div>
             </div>
           ))}
         </div>
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[560px] text-[13px]">
+          <table className={`w-full text-[13px] ${hasNoms ? 'min-w-[760px]' : 'min-w-[560px]'}`}>
             <thead>
               <tr className="text-[11px] font-bold text-slate-400">
                 <th className="px-3 py-1.5 text-left">　</th>
                 <th className="px-2 text-right">本数</th>
+                {hasNoms && <><th className="whitespace-nowrap px-2 text-right">本指名</th><th className="whitespace-nowrap px-2 text-right">ネット指名</th><th className="whitespace-nowrap px-2 text-right">フリー</th></>}
+                {hasOther && <th className="whitespace-nowrap px-2 text-right">その他</th>}
                 <th className="px-2 text-right">ｷｬﾝｾﾙ</th>
                 <th className="px-2 text-right">売上</th>
                 <th className="px-2 text-right">報酬</th>
-                <th className="w-[28%] px-3" />
+                <th className={`px-3 ${hasNoms ? 'w-[18%]' : 'w-[28%]'}`} />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
                 <tr key={r.key}>
                   <td className="whitespace-nowrap px-3 py-1.5 font-bold text-slate-800">{r.label}</td>
-                  <td className="px-2 text-right">{r.count}</td>
+                  <td className={`px-2 text-right ${hasNoms ? 'font-bold' : ''}`}>{r.count}</td>
+                  {hasNoms && <><td className="px-2 text-right">{r.noms?.hon ?? 0}</td><td className="px-2 text-right">{r.noms?.net ?? 0}</td><td className="px-2 text-right">{r.noms?.free ?? 0}</td></>}
+                  {hasOther && <td className="px-2 text-right text-slate-500">{r.noms?.other ?? 0}</td>}
                   <td className="px-2 text-right text-slate-500">{r.cancels}</td>
                   <td className="px-2 text-right font-bold">{yen(r.sales)}</td>
                   <td className="px-2 text-right">{yen(r.pay)}</td>
@@ -234,7 +242,7 @@ function StatsBody({ salonId, adminSalonQuery }: { salonId: number; adminSalonQu
           )}
           {/* ★ 入り口別は今は出さない（2026-09-19・カッキーさんの指示）。集計（st.bySource）はサーバーに残してある。
               戻すときはここに <Table title="入り口別" rows={st.bySource} color="#DB2777" /> を置くだけ。 */}
-          <Table title="女子別" rows={st.byTherapist} color="#3f51b5" />
+          <Table title="女子別" rows={st.byTherapist} color="#3f51b5" note={st.byTherapist.some((r) => (r.noms?.other ?? 0) > 0) ? '「その他」は、受付で指名を選んでいない予約などです' : undefined} />
           <Table title="日別" rows={st.byDay} color="#0891b2" note="締めていない日も入ります（日報タブは締めた日だけ）" />
           <Table title="時間帯別（開始の時刻）" rows={st.byHour} color="#059669" />
           <Table title="支払い別" rows={st.byPayment} color="#D97706" note="受付・変更の「支払い」で入れた方法で分けています。カードと現金に分けた予約は金額ごとに振り分け（報酬は最初の方法に）。支払いを入れていない予約は「未設定」" />
