@@ -12,6 +12,7 @@
 // ★ 2026-11-05: お店ごとの「使う／使わない」（shift_settings.enabled・既定オフ）。オンの店だけセラピストが提出できる・タブ・バッジが出る。
 //   管理表そのものはオフでも開ける（お店がそこでオンにするため）。
 
+import { readAllRows } from '@/lib/readAllRows';
 import { createClient } from '@/app/lib/supabase/server';
 import { kickTodayWorkPushAfter, todayBusinessDate } from '@/app/lib/media/workKick';
 import { createServiceClient } from '@/app/lib/supabase/service';
@@ -60,8 +61,9 @@ function toView(r: ReqRow): ShiftRequestView {
 async function readSchedules(svc: Svc, therapistIds: number[], from: string, to: string): Promise<Map<string, { s: number; e: number }>> {
   const out = new Map<string, { s: number; e: number }>();
   if (therapistIds.length === 0) return out;
-  const { data } = await svc.from('therapist_schedules').select('therapist_id, schedule_date, is_active, start_time, end_time')
-    .in('therapist_id', therapistIds).gte('schedule_date', from).lte('schedule_date', to);
+  const { data } = await readAllRows((lo, hi) => svc.from('therapist_schedules').select('therapist_id, schedule_date, is_active, start_time, end_time')
+    .in('therapist_id', therapistIds).gte('schedule_date', from).lte('schedule_date', to)
+    .order('therapist_id').order('schedule_date').range(lo, hi));
   for (const x of data ?? []) {
     if (x.is_active !== true) continue;
     const m = scheduleToMin(x.start_time as string | null, x.end_time as string | null);
@@ -268,8 +270,9 @@ export async function getShiftBoard(input?: { which?: 'next' | 'current' }): Pro
   if (seen.ok) await markShiftBoardSeen(r.svc, r.salonId);
   const [{ data: reqs }, scheds, order] = await Promise.all([
     ids.length
-      ? r.svc.from('shift_requests').select('therapist_id, work_date, req_start_min, req_end_min, note, status, conf_start_min, conf_end_min, submitted_at')
+      ? readAllRows((lo, hi) => r.svc.from('shift_requests').select('therapist_id, work_date, req_start_min, req_end_min, note, status, conf_start_min, conf_end_min, submitted_at')
           .eq('salon_id', r.salonId).gte('work_date', p.from).lte('work_date', p.to)
+          .order('therapist_id').order('work_date').range(lo, hi))
       : Promise.resolve({ data: [] as ReqRow[] }),
     readSchedules(r.svc, ids, addDays(p.from, -1), addDays(p.to, 1)),
     readConecfGirlOrder(r.svc, r.salonId),
@@ -365,8 +368,9 @@ export async function getShiftWishes(input: { from: string; to: string }): Promi
     if (!(await readShiftEnabled(r.svc, r.salonId))) return {}; // ★ 2026-11-05: 使っていない店は出さない
     const from = String(input.from ?? ''), to = String(input.to ?? '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from || to > addDays(from, 40)) return {};
-    const { data: reqs } = await r.svc.from('shift_requests').select('therapist_id, work_date, req_start_min, req_end_min, note')
-      .eq('salon_id', r.salonId).eq('status', 'requested').gte('work_date', from).lte('work_date', to);
+    const { data: reqs } = await readAllRows((lo, hi) => r.svc.from('shift_requests').select('therapist_id, work_date, req_start_min, req_end_min, note')
+      .eq('salon_id', r.salonId).eq('status', 'requested').gte('work_date', from).lte('work_date', to)
+      .order('therapist_id').order('work_date').range(lo, hi));
     if (!reqs || reqs.length === 0) return {};
     const ids = [...new Set(reqs.map((x) => Number(x.therapist_id)))];
     const [{ data: ts }, scheds] = await Promise.all([

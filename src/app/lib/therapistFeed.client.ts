@@ -17,6 +17,7 @@
 // ★ ここで投げるクエリの中身（列・条件）は、まとめる前の TherapistScroller と同じ。
 //   列は THERAPIST_CARD_COLUMNS（今すぐ3枠の列を含む・tools-test-imasugu-columns.mjs が見張る）。
 
+import { readAllRows } from '@/lib/readAllRows';
 import { createClient } from '@/app/lib/supabase/client';
 import { THERAPIST_CARD_COLUMNS } from '@/lib/therapistColumns';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
@@ -30,24 +31,27 @@ export type FeedScheduleRow = {
 
 async function fetchFeed(salonIds: number[] | null) {
   const supabase = createClient();
-  let query = supabase
-    .from('therapists')
-    .select(THERAPIST_CARD_COLUMNS)
-    .eq('salons.is_hidden', false)
-    // ★ 非公開（is_active=false）は出さない（第216便の方針）。
-    .eq('is_active', true);
-  if (salonIds) query = query.in('salon_id', salonIds);
-  const { data: therapistData, error } = await query;
+  const { data: therapistData, error } = await readAllRows((lo, hi) => {
+    let query = supabase
+      .from('therapists')
+      .select(THERAPIST_CARD_COLUMNS)
+      .eq('salons.is_hidden', false)
+      // ★ 非公開（is_active=false）は出さない（第216便の方針）。
+      .eq('is_active', true);
+    if (salonIds) query = query.in('salon_id', salonIds);
+    return query.order('id').range(lo, hi);
+  });
   const therapists = therapistData ?? [];
 
   const ids = therapists.map((t) => t.id);
   let schedules: FeedScheduleRow[] = [];
   if (ids.length > 0) {
-    const { data } = await supabase
+    const { data } = await readAllRows((lo, hi) => supabase
       .from('therapist_schedules')
       .select('therapist_id, is_active, start_time, end_time')
       .in('therapist_id', ids)
-      .eq('schedule_date', getBusinessDateJST());
+      .eq('schedule_date', getBusinessDateJST())
+      .order('therapist_id').range(lo, hi));
     schedules = data ?? [];
   }
   return { therapists, schedules, error: error ?? null };

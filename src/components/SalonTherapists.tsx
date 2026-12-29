@@ -1,5 +1,6 @@
 'use client';
 
+import { readAllRows } from '@/lib/readAllRows';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -131,10 +132,11 @@ async function fetchScheduleMap(rawIds: unknown[]): Promise<Record<string, Today
 async function fetchDiarySet(rawIds: unknown[]): Promise<Set<string>> {
   if (rawIds.length === 0) return new Set();
   const supabase = createClient();
-  const { data } = await supabase
+  const { data } = await readAllRows((lo, hi) => supabase
     .from('diary_posts')
     .select('therapist_id')
-    .in('therapist_id', rawIds);
+    .in('therapist_id', rawIds)
+    .order('id').range(lo, hi));
   return new Set((data ?? []).map(r => String(r.therapist_id)));
 }
 
@@ -143,11 +145,12 @@ async function fetchDiarySet(rawIds: unknown[]): Promise<Set<string>> {
 async function fetchReviewCountMap(rawIds: unknown[]): Promise<Record<string, number>> {
   if (rawIds.length === 0) return {};
   const supabase = createClient();
-  const { data } = await supabase
+  const { data } = await readAllRows((lo, hi) => supabase
     .from('therapist_reviews')
     .select('therapist_id')
     .in('therapist_id', rawIds)
-    .eq('status', 'approved');
+    .eq('status', 'approved')
+    .order('id').range(lo, hi));
   const map: Record<string, number> = {};
   (data ?? []).forEach(r => {
     const key = String(r.therapist_id);

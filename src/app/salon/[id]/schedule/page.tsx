@@ -1,3 +1,4 @@
+import { readAllRows } from '@/lib/readAllRows';
 import Link from "next/link";
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -93,20 +94,23 @@ export default async function SalonSchedulePage({
       .select('image_url')
       .eq('theme_key', theme.key)
       .maybeSingle(),
-    supabase
+    readAllRows((lo, hi) => supabase
       .from('therapist_schedules')
       .select('therapist_id, schedule_date, is_active, start_time, end_time')
       .in('therapist_id', therapistIds)
-      .in('schedule_date', dates),
-    supabase
+      .in('schedule_date', dates)
+      .order('therapist_id').order('schedule_date').range(lo, hi)),
+    readAllRows((lo, hi) => supabase
       .from('diary_posts')
       .select('therapist_id')
-      .in('therapist_id', therapistIds),
-    supabase
+      .in('therapist_id', therapistIds)
+      .order('id').range(lo, hi)),
+    readAllRows((lo, hi) => supabase
       .from('therapist_reviews')
       .select('therapist_id')
       .in('therapist_id', therapistIds)
-      .eq('status', 'approved'),
+      .eq('status', 'approved')
+      .order('id').range(lo, hi)),
     supabase
       .from('x_profiles')
       .select('auth_user_id, handle')

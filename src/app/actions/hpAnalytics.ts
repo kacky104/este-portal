@@ -1,5 +1,6 @@
 'use server';
 
+import { readAllRows } from '@/lib/readAllRows';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
@@ -150,8 +151,8 @@ export async function getHpAnalytics(input: { salonId: number; from: string; to:
   if (tIds.length > 0) {
     const [{ data: ts }, { data: sch }, { data: di }] = await Promise.all([
       svc.from('therapists').select('id, name, profile_image_url, salon_id').in('id', tIds),
-      svc.from('therapist_schedules').select('therapist_id').in('therapist_id', tIds).eq('is_active', true).gte('schedule_date', input.from).lte('schedule_date', input.to).limit(10000),
-      svc.from('diary_posts').select('therapist_id').in('therapist_id', tIds).gte('created_at', `${input.from}T00:00:00+09:00`).lte('created_at', `${input.to}T23:59:59+09:00`).limit(10000),
+      readAllRows((lo, hi) => svc.from('therapist_schedules').select('therapist_id').in('therapist_id', tIds).eq('is_active', true).gte('schedule_date', input.from).lte('schedule_date', input.to).order('therapist_id').order('schedule_date').range(lo, hi)),
+      readAllRows((lo, hi) => svc.from('diary_posts').select('therapist_id').in('therapist_id', tIds).gte('created_at', `${input.from}T00:00:00+09:00`).lte('created_at', `${input.to}T23:59:59+09:00`).order('id').range(lo, hi)),
     ]);
     const count = (xs: Array<{ therapist_id: unknown }> | null) => {
       const m = new Map<number, number>();

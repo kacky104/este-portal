@@ -8,6 +8,7 @@
 //   TherapistSearch 系= is_active=true のみ／WorkingTherapists= 従来どおり絞らない）。
 // - 並び替え（今すぐ→出勤中→…）は従来どおり各コンポーネント側で行う（このモジュールは取得のみ）。
 
+import { readAllRows } from '@/lib/readAllRows';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
 import { sanitizeBadges } from '@/lib/therapistBadges';
@@ -25,13 +26,15 @@ export async function fetchTherapistPool(
 ): Promise<{ list: TherapistItem[]; salonAreaMap: Record<number, SalonAreaInfo> }> {
   const supabase = createPublicClient();
 
-  let query = supabase
-    .from('therapists')
-    .select(THERAPIST_SELECT)
-    .eq('salons.is_hidden', false);
-  if (opts.activeOnly) query = query.eq('is_active', true);
-  if (opts.filterSalonIds) query = query.in('salon_id', opts.filterSalonIds);
-  const { data: therapistData } = await query;
+  const { data: therapistData } = await readAllRows((lo, hi) => {
+    let query = supabase
+      .from('therapists')
+      .select(THERAPIST_SELECT)
+      .eq('salons.is_hidden', false);
+    if (opts.activeOnly) query = query.eq('is_active', true);
+    if (opts.filterSalonIds) query = query.in('salon_id', opts.filterSalonIds);
+    return query.order('id').range(lo, hi);
+  });
 
   const salonIds = [...new Set((therapistData ?? []).map((t) => t.salon_id as number).filter(Boolean))];
 
@@ -57,11 +60,12 @@ export async function fetchTherapistPool(
   const today = getBusinessDateJST();
   let schedRows: Array<{ therapist_id: unknown; is_active: unknown; start_time: unknown; end_time: unknown }> = [];
   if (rawIds.length > 0) {
-    const { data } = await supabase
+    const { data } = await readAllRows((lo, hi) => supabase
       .from('therapist_schedules')
       .select('therapist_id, is_active, start_time, end_time')
       .in('therapist_id', rawIds)
-      .eq('schedule_date', today);
+      .eq('schedule_date', today)
+      .order('therapist_id').range(lo, hi));
     schedRows = data ?? [];
   }
   const schedMap: Record<number, { is_active: boolean; start_time: string | null; end_time: string | null }> = {};

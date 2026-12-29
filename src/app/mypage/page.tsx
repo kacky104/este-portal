@@ -1,5 +1,6 @@
 'use client';
 
+import { readAllRows } from '@/lib/readAllRows';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CRM_ORIGIN, CRM_REDIRECT_FROM_FUKUES } from '@/lib/crmHost';
 import { isNewFaceActive } from '@/lib/newFace';
@@ -1410,12 +1411,13 @@ export default function MyPage() {
         const todayStr = sevenDays[0];
         const lastStr  = sevenDays[sevenDays.length - 1];
 
-        const { data: schedData } = await supabase
+        const { data: schedData } = await readAllRows((lo, hi) => supabase
           .from('therapist_schedules')
           .select('therapist_id, schedule_date, is_active, start_time, end_time')
           .in('therapist_id', list.map(t => t.id))
           .gte('schedule_date', todayStr)
-          .lte('schedule_date', lastStr);
+          .lte('schedule_date', lastStr)
+          .order('therapist_id').order('schedule_date').range(lo, hi));
 
         const schedMap: Record<string, Record<string, DaySchedule>> = {};
         list.forEach(t => { schedMap[t.id] = {}; });

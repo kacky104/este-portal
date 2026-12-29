@@ -1,3 +1,4 @@
+import { readAllRows } from '@/lib/readAllRows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { recordMediaAudit } from '@/app/lib/media/mediaAudit';
 import {
@@ -194,9 +195,10 @@ export async function countDiaryNotPosted(svc: Svc, salonId: number, sinceISO: s
   const ids = ((ths ?? []) as Array<{ id: number }>).map((t) => Number(t.id));
   if (ids.length === 0) return 0;
 
-  const { data: posts, error: pErr } = await svc
+  const { data: posts, error: pErr } = await readAllRows((lo, hi) => svc
     .from('diary_posts').select('id, therapist_id')
-    .in('therapist_id', ids).gte('created_at', sinceISO).limit(5000);
+    .in('therapist_id', ids).gte('created_at', sinceISO)
+    .order('id').range(lo, hi));
   if (pErr) { console.error('[conecf] 未投稿の数: 日記を読めなかった', salonId, pErr.message); return null; }
   const postRows = ((posts ?? []) as Array<{ id: string; therapist_id: number }>);
   let imported = new Set<string>();
@@ -209,9 +211,10 @@ export async function countDiaryNotPosted(svc: Svc, salonId: number, sinceISO: s
   const posted = new Set<number>();
   for (const r of postRows) if (!imported.has(String(r.id))) posted.add(Number(r.therapist_id));
 
-  const { data: fwd, error: fErr } = await svc
+  const { data: fwd, error: fErr } = await readAllRows((lo, hi) => svc
     .from('diary_forward_log').select('therapist_id')
-    .in('therapist_id', ids).eq('provider', 'ekichika').eq('status', 'sent').gte('created_at', sinceISO).limit(5000);
+    .in('therapist_id', ids).eq('provider', 'ekichika').eq('status', 'sent').gte('created_at', sinceISO)
+    .order('id').range(lo, hi));
   if (fErr) { console.error('[conecf] 未投稿の数: 送った記録を読めなかった', salonId, fErr.message); return null; }
   for (const r of ((fwd ?? []) as Array<{ therapist_id: number }>)) posted.add(Number(r.therapist_id));
 

@@ -4,6 +4,7 @@
 // 渡すと、初期HTMLに出勤中セラピストのカード（<a href="/therapist/N">）が焼き込まれる。
 // 並び替え（今すぐ→出勤中）は render 側の useMemo に移し、SSR・クライアント取得の両経路で共用する。
 
+import { readAllRows } from '@/lib/readAllRows';
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 import { fillTherapistImages } from '@/app/lib/therapistPlaceholder';
@@ -37,14 +38,16 @@ export function WorkingTherapists({
 
       // ── トップと同じデータ取得。filterSalonIds 指定時のみ そのエリアのサロン所属者に絞る（未指定=全サロン）。 ──
       // salons!inner＋is_hidden=false で、非表示サロン所属のセラピストは公開表示から除外する。
-      let query = supabase
-        .from('therapists')
-        .select(THERAPIST_CARD_COLUMNS)
-        .eq('salons.is_hidden', false)
-        // ★ 非公開（is_active=false）は出さない（第216便の方針）。★ 本人ページは404なので、出すとリンク切れになる。
-        .eq('is_active', true);
-      if (filterSalonIds) query = query.in('salon_id', filterSalonIds);
-      const { data: therapistData } = await query;
+      const { data: therapistData } = await readAllRows((lo, hi) => {
+        let query = supabase
+          .from('therapists')
+          .select(THERAPIST_CARD_COLUMNS)
+          .eq('salons.is_hidden', false)
+          // ★ 非公開（is_active=false）は出さない（第216便の方針）。★ 本人ページは404なので、出すとリンク切れになる。
+          .eq('is_active', true);
+        if (filterSalonIds) query = query.in('salon_id', filterSalonIds);
+        return query.order('id').range(lo, hi);
+      });
 
       const salonIds = [...new Set(
         (therapistData ?? []).map(t => t.salon_id as number).filter(Boolean)
@@ -66,11 +69,12 @@ export function WorkingTherapists({
 
       let schedRows: Array<{ therapist_id: unknown; is_active: unknown; start_time: unknown; end_time: unknown }> = [];
       if (rawIds.length > 0) {
-        const { data } = await supabase
+        const { data } = await readAllRows((lo, hi) => supabase
           .from('therapist_schedules')
           .select('therapist_id, is_active, start_time, end_time')
           .in('therapist_id', rawIds)
-          .eq('schedule_date', today);
+          .eq('schedule_date', today)
+          .order('therapist_id').range(lo, hi));
         schedRows = data ?? [];
       }
 

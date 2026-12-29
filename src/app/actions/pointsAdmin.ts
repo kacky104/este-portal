@@ -4,6 +4,7 @@
 //   ・ポイント加盟店の ON／OFF（salons.points_member）。★ 加盟店の一覧はサイトに公開されるので、お店の了承を取ってから ON。
 //   ・月ごと・店ごとの集計（付けた／使われた＝実際の負担額／期限切れ／取り消し）と、受け取り券の数（受け取り率を見る）。
 //   ・予約が取り消された・消された予約に付いた来店ポイントの一覧と、手での取り消し。
+import { readAllRows } from '@/lib/readAllRows';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
@@ -73,8 +74,8 @@ export async function getPointStats(month: string): Promise<{ ok: true; rows: Po
   const to = new Date(Date.UTC(y, m, 1) - 9 * 3600_000).toISOString();
   const svc = createServiceClient();
   const [pts, cls] = await Promise.all([
-    svc.from('member_points').select('delta, kind, salon_id').gte('created_at', from).lt('created_at', to).limit(50000),
-    svc.from('point_claims').select('salon_id, claimed_by').gte('created_at', from).lt('created_at', to).limit(50000),
+    readAllRows((lo, hi) => svc.from('member_points').select('delta, kind, salon_id').gte('created_at', from).lt('created_at', to).order('id').range(lo, hi)),
+    readAllRows((lo, hi) => svc.from('point_claims').select('salon_id, claimed_by').gte('created_at', from).lt('created_at', to).order('token').range(lo, hi)),
   ]);
   if (pts.error) return { ok: false, error: pts.error.message };
   if (cls.error) return { ok: false, error: cls.error.message };
@@ -123,8 +124,9 @@ export async function listFlaggedPoints(): Promise<{ ok: true; rows: PointFlagRo
   if (!a.ok) return a;
   const svc = createServiceClient();
   const since = new Date(Date.now() - 90 * 86400_000).toISOString();
-  const { data: pts, error } = await svc.from('member_points').select('id, kind, delta, salon_id, booking_id, created_at')
-    .in('kind', ['visit', 'use']).gte('created_at', since).not('booking_id', 'is', null).limit(5000);
+  const { data: pts, error } = await readAllRows((lo, hi) => svc.from('member_points').select('id, kind, delta, salon_id, booking_id, created_at')
+    .in('kind', ['visit', 'use']).gte('created_at', since).not('booking_id', 'is', null)
+    .order('id').range(lo, hi));
   if (error) return { ok: false, error: error.message };
   const list = pts ?? [];
   if (list.length === 0) return { ok: true, rows: [] };

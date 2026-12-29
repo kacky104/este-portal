@@ -1,6 +1,7 @@
 // フクエスポイント: サーバーの下請け（第1444便）。★ 'use server' は付けない（action・サーバーの画面からだけ呼ぶ）。
 // ★ 読み書きは service_role（member_points・point_claims）。会員の判定は呼ぶ側で getUser 済みの id を渡す。
 // ★ 表がまだ無い（SQL 前）・読めないときは、同意書や会員ページを壊さない（null・空を返す）。
+import { readAllRows } from '@/lib/readAllRows';
 import { randomBytes } from 'crypto';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { POINT_CAMPAIGN_START, POINT_CLAIM_HOURS, POINT_EARN_KINDS, POINT_FIRST_REVIEW, POINT_SIGNUP, POINT_VISIT, isPointToken, pointExpiresAt, pointsExpired, pointsYenOf, signupPointEligible } from '@/lib/points';
@@ -232,7 +233,7 @@ export async function pointsYenByBooking(svc: Svc, bookingIds: string[]): Promis
 export async function pointsYenBySalon(svc: Svc, salonId: number): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   try {
-    const { data, error } = await svc.from('member_points').select('booking_id, delta').eq('salon_id', salonId).in('kind', ['use', 'refund']).not('booking_id', 'is', null).limit(50000);
+    const { data, error } = await readAllRows((lo, hi) => svc.from('member_points').select('booking_id, delta').eq('salon_id', salonId).in('kind', ['use', 'refund']).not('booking_id', 'is', null).order('id').range(lo, hi));
     if (error) return out;
     const by = new Map<string, number[]>();
     for (const r of data ?? []) {
@@ -253,8 +254,9 @@ export async function pointUsesForMonth(svc: Svc, usageMonth: string): Promise<{
   const m = Number(usageMonth.slice(5, 7));
   const from = new Date(Date.UTC(y, m - 1, 1) - 9 * 3600_000).toISOString();
   const to = new Date(Date.UTC(y, m, 1) - 9 * 3600_000).toISOString();
-  const { data: uses, error } = await svc.from('member_points').select('salon_id, booking_id, delta')
-    .eq('kind', 'use').gte('created_at', from).lt('created_at', to).not('salon_id', 'is', null).limit(50000);
+  const { data: uses, error } = await readAllRows((lo, hi) => svc.from('member_points').select('salon_id, booking_id, delta')
+    .eq('kind', 'use').gte('created_at', from).lt('created_at', to).not('salon_id', 'is', null)
+    .order('id').range(lo, hi));
   if (error) return { ok: false, error: `フクエスポイントの利用を読めませんでした：${error.message}` };
   const list = uses ?? [];
   const refunded = new Set<string>();

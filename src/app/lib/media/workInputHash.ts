@@ -1,3 +1,4 @@
+import { readAllRows } from '@/lib/readAllRows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { businessDateJSTFrom } from '@/lib/dutyStatus';
 import { loadCastIds } from '@/lib/mediaCastIds';
@@ -35,12 +36,13 @@ export async function loadWorkInputHash(
   const ids = rows.map((t) => Number(t.id));
   let shifts: WorkInputShift[] = [];
   if (ids.length > 0) {
-    const { data: sched, error: schErr } = await svc
+    const { data: sched, error: schErr } = await readAllRows((lo, hi) => svc
       .from('therapist_schedules')
       .select('therapist_id, schedule_date, is_active, start_time, end_time')
       .in('therapist_id', ids)
       .gte('schedule_date', todayISO)
-      .lte('schedule_date', addDays(todayISO, WINDOW_DAYS - 1));
+      .lte('schedule_date', addDays(todayISO, WINDOW_DAYS - 1))
+      .order('therapist_id').order('schedule_date').range(lo, hi));
     if (schErr) { console.error('[auto-push] 指紋: 出勤を読めなかった', schErr.message); return null; }
     shifts = ((sched ?? []) as Array<Record<string, unknown>>).map((r) => ({
       therapistId: Number(r['therapist_id']),

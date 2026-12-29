@@ -2,6 +2,7 @@
 // 週の起点は「月曜（JST）」。DB側 increment_page_view と同じ月曜起点を JS でも算出して整合させる。
 // 順位付けには「実アクセス数 + ranking_bonus（管理者が設定する毎週の下駄）」を使う。
 // ★公開ページには数値は出さない（順位のみ表示）。views は内部の並べ替え用で、返り値には含めない。
+import { readAllRows } from '@/lib/readAllRows';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { sanitizeBadges } from '@/lib/therapistBadges';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
@@ -123,11 +124,12 @@ export async function fetchPreviousRankMaps(): Promise<PrevRankMaps> {
 export async function fetchSalonWeeklyRanking(limit = 30, week: string = currentWeekStartJST()): Promise<SalonRankItem[]> {
   const supabase = createPublicClient();
 
-  const { data: rows } = await supabase
+  const { data: rows } = await readAllRows((lo, hi) => supabase
     .from('page_view_weekly')
     .select('item_id, views')
     .eq('item_type', 'salon')
-    .eq('week_start', week);
+    .eq('week_start', week)
+    .order('item_id').range(lo, hi));
   const viewMap = new Map<number, number>();
   ((rows ?? []) as Array<{ item_id: number; views: number }>).forEach((r) =>
     viewMap.set(Number(r.item_id), Number(r.views)),
@@ -181,29 +183,31 @@ export async function fetchSalonWeeklyRanking(limit = 30, week: string = current
 export async function fetchTherapistWeeklyRanking(limit = 30, week: string = currentWeekStartJST()): Promise<TherapistRankItem[]> {
   const supabase = createPublicClient();
 
-  const { data: rows } = await supabase
+  const { data: rows } = await readAllRows((lo, hi) => supabase
     .from('page_view_weekly')
     .select('item_id, views')
     .eq('item_type', 'therapist')
-    .eq('week_start', week);
+    .eq('week_start', week)
+    .order('item_id').range(lo, hi));
   const viewMap = new Map<number, number>();
   ((rows ?? []) as Array<{ item_id: number; views: number }>).forEach((r) =>
     viewMap.set(Number(r.item_id), Number(r.views)),
   );
 
-  const { data: bonusIdRows } = await supabase
+  const { data: bonusIdRows } = await readAllRows((lo, hi) => supabase
     .from('therapists')
     .select('id')
     .eq('is_active', true)
-    .gt('ranking_bonus', 0);
+    .gt('ranking_bonus', 0)
+    .order('id').range(lo, hi));
   const bonusIds = ((bonusIdRows ?? []) as Array<{ id: number }>).map((r) => Number(r.id));
 
   // 第1026便：承認済み fukuX セラピストアカウント（x_profiles kind='therapist' status='approved'）を
   // therapists.user_id === x_profiles.auth_user_id で突き合わせ、該当セラピストに FUKUX_ACCOUNT_BONUS を加算。
   // アクセス0でもアカウントがあれば母集団に入る（＝毎週10点からスタート）。
   const [{ data: xRows }, { data: linkRows }] = await Promise.all([
-    supabase.from('x_profiles').select('auth_user_id, is_verified').eq('kind', 'therapist').eq('status', 'approved'),
-    supabase.from('therapists').select('id, user_id').eq('is_active', true).not('user_id', 'is', null),
+    readAllRows((lo, hi) => supabase.from('x_profiles').select('auth_user_id, is_verified').eq('kind', 'therapist').eq('status', 'approved').order('id').range(lo, hi)),
+    readAllRows((lo, hi) => supabase.from('therapists').select('id, user_id').eq('is_active', true).not('user_id', 'is', null).order('id').range(lo, hi)),
   ]);
   const xProfileRows = (xRows ?? []) as Array<{ auth_user_id: string | null; is_verified: boolean | null }>;
   const xUserIds = new Set<string>(xProfileRows.map((r) => String(r.auth_user_id ?? '')).filter(Boolean));
@@ -364,22 +368,24 @@ async function computeOverallScores(week: string): Promise<ScoredSalon[]> {
   const supabase = createPublicClient();
 
   // 店舗の週間アクセス
-  const { data: sViewRows } = await supabase
+  const { data: sViewRows } = await readAllRows((lo, hi) => supabase
     .from('page_view_weekly')
     .select('item_id, views')
     .eq('item_type', 'salon')
-    .eq('week_start', week);
+    .eq('week_start', week)
+    .order('item_id').range(lo, hi));
   const salonViews = new Map<number, number>();
   ((sViewRows ?? []) as Array<{ item_id: number; views: number }>).forEach((r) =>
     salonViews.set(Number(r.item_id), Number(r.views)),
   );
 
   // セラピストの週間アクセス
-  const { data: tViewRows } = await supabase
+  const { data: tViewRows } = await readAllRows((lo, hi) => supabase
     .from('page_view_weekly')
     .select('item_id, views')
     .eq('item_type', 'therapist')
-    .eq('week_start', week);
+    .eq('week_start', week)
+    .order('item_id').range(lo, hi));
   const therapistViews = new Map<number, number>();
   ((tViewRows ?? []) as Array<{ item_id: number; views: number }>).forEach((r) =>
     therapistViews.set(Number(r.item_id), Number(r.views)),
@@ -395,11 +401,12 @@ async function computeOverallScores(week: string): Promise<ScoredSalon[]> {
   const salons = (salonRows ?? []) as S[];
 
   // 在籍セラピスト（非表示店舗所属は除外）を店舗ごとに合算
-  const { data: tRows } = await supabase
+  const { data: tRows } = await readAllRows((lo, hi) => supabase
     .from('therapists')
     .select('id, salon_id, ranking_bonus, is_active, salons!therapists_salon_id_fkey!inner(is_hidden)')
     .eq('is_active', true)
-    .eq('salons.is_hidden', false);
+    .eq('salons.is_hidden', false)
+    .order('id').range(lo, hi));
   type T = { id: number; salon_id: number | null; ranking_bonus: number | null };
   const therapistContribBySalon = new Map<number, number>();
   ((tRows ?? []) as unknown as T[]).forEach((t) => {

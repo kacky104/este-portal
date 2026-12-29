@@ -1,3 +1,4 @@
+import { readAllRows } from '@/lib/readAllRows';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
 import { sanitizeBadges } from '@/lib/therapistBadges';
@@ -56,12 +57,13 @@ export async function fetchSalonTherapists(
       .select('therapist_id, is_active, start_time, end_time')
       .in('therapist_id', rawIds)
       .eq('schedule_date', today),
-    supabase.from('diary_posts').select('therapist_id').in('therapist_id', rawIds),
-    supabase
+    readAllRows((lo, hi) => supabase.from('diary_posts').select('therapist_id').in('therapist_id', rawIds).order('id').range(lo, hi)),
+    readAllRows((lo, hi) => supabase
       .from('therapist_reviews')
       .select('therapist_id')
       .in('therapist_id', rawIds)
-      .eq('status', 'approved'),
+      .eq('status', 'approved')
+      .order('id').range(lo, hi)),
     // userIds が空でも .in('auth_user_id', []) は0件を返すため分岐不要
     // （salon/[id]/page.tsx の .in('therapist_id', therapistIds) と同じ扱い）。
     supabase

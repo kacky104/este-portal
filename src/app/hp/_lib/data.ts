@@ -10,6 +10,7 @@
 // - 写メ日記・口コミは iframe 埋め込み（/embed/salon/[id]/*）を使うためここでは取得しない
 //   （重複コンテンツ回避。設計メモ4章）。
 
+import { readAllRows } from '@/lib/readAllRows';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { isSalonBookable } from '@/app/salon/[id]/salonBookable';
 import { FUKUES_ORIGIN } from '@/lib/crmHost';
@@ -224,12 +225,13 @@ export async function fetchHpPageData(
 
   const [schedRes, couponRes, newsRes, freeRes, jobRes, diaryCountRes, reviewCountRes] = await Promise.all([
     therapistIds.length > 0
-      ? supabase
+      ? readAllRows((lo, hi) => supabase
           .from('therapist_schedules')
           .select('therapist_id, schedule_date, is_active, start_time, end_time')
           .in('therapist_id', therapistIds)
           .gte('schedule_date', today)
           .lte('schedule_date', lastDay)
+          .order('therapist_id').order('schedule_date').range(lo, hi))
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
     supabase
       .from('coupons')

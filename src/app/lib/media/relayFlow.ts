@@ -11,6 +11,7 @@
 //   ログイン失敗を投げ直すと相手のアカウントが凍る（設計メモ §17-1）。
 //   'stop' が返ったらそこで終わり。人が直すまで再開しない。
 
+import { readAllRows } from '@/lib/readAllRows';
 import { isRelayVideoUrl } from '@/lib/relayMultipart';
 import type { EsutamaCastEditValues } from '@/lib/esutamaCastEdit';
 import { createServiceClient } from '@/app/lib/supabase/service';
@@ -2282,12 +2283,13 @@ async function planSuguru(
 
   const ids = [...idOf.keys()];
   const { data: sched, error: schErr } = ids.length
-    ? await supabase
+    ? await readAllRows((lo, hi) => supabase
         .from('therapist_schedules')
         .select('therapist_id, schedule_date, is_active, start_time, end_time')
         .in('therapist_id', ids)
         .gte('schedule_date', windowDates[0])
         .lte('schedule_date', windowDates[windowDates.length - 1])
+        .order('therapist_id').order('schedule_date').range(lo, hi))
     : { data: [] as unknown[], error: null };
   if (schErr) return fail('schedules_read_failed', 'フクエスの出勤を読めませんでした');
   const shiftOf = new Map<string, { active: boolean; start: string | null; end: string | null }>();
@@ -2429,12 +2431,13 @@ async function planZenkoku(
 
   const ids = [...gidOf.keys()];
   const { data: sched, error: schErr } = ids.length
-    ? await supabase
+    ? await readAllRows((lo, hi) => supabase
         .from('therapist_schedules')
         .select('therapist_id, schedule_date, is_active, start_time, end_time')
         .in('therapist_id', ids)
         .gte('schedule_date', windowDates[0])
         .lte('schedule_date', windowDates[windowDates.length - 1])
+        .order('therapist_id').order('schedule_date').range(lo, hi))
     : { data: [] as unknown[], error: null };
   if (schErr) return fail('schedules_read_failed', 'フクエスの出勤を読めませんでした');
   const shiftOf = new Map<string, { active: boolean; start: string | null; end: string | null }>();
@@ -2630,12 +2633,13 @@ async function planEsutama(
 
   const ids = candidates.map((t) => t.therapistId);
   const { data: sched, error: schErr } = ids.length
-    ? await supabase
+    ? await readAllRows((lo, hi) => supabase
         .from('therapist_schedules')
         .select('therapist_id, schedule_date, is_active, start_time, end_time')
         .in('therapist_id', ids)
         .gte('schedule_date', windowDates[0])
         .lte('schedule_date', windowDates[windowDates.length - 1])
+        .order('therapist_id').order('schedule_date').range(lo, hi))
     : { data: [] as unknown[], error: null };
   if (schErr) {
     return { audits: [{ event: 'plan_work', outcome: 'failed', summary: 'エステ魂へ送る内容を組み立てられませんでした（出勤の読み取りに失敗）', detail: { reason: 'schedules_read_failed', flowId } }], note: '出勤を読めなかった: ' + schErr.message };
@@ -3267,12 +3271,13 @@ async function planEsulove(
   const ids = people.map((t) => t.therapistId);
   const lastISO = addDaysISO(todayISO, WORK_DAYS - 1);
   const { data: sched, error: schErr } = ids.length
-    ? await supabase
+    ? await readAllRows((lo, hi) => supabase
         .from('therapist_schedules')
         .select('therapist_id, schedule_date, is_active, start_time, end_time')
         .in('therapist_id', ids)
         .gte('schedule_date', todayISO)
         .lte('schedule_date', lastISO)
+        .order('therapist_id').order('schedule_date').range(lo, hi))
     : { data: [] as unknown[], error: null };
   if (schErr) {
     return {
@@ -3412,12 +3417,13 @@ async function planWork(
   const ids = rows.map((t) => t.id);
   const lastISO = addDaysISO(todayISO, WORK_DAYS - 1);
   const { data: sched, error: schErr } = ids.length
-    ? await supabase
+    ? await readAllRows((lo, hi) => supabase
         .from('therapist_schedules')
         .select('therapist_id, schedule_date, is_active, start_time, end_time')
         .in('therapist_id', ids)
         .gte('schedule_date', todayISO)
         .lte('schedule_date', lastISO)
+        .order('therapist_id').order('schedule_date').range(lo, hi))
     : { data: [] as unknown[], error: null };
   if (schErr) {
     return {

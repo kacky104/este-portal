@@ -15,6 +15,7 @@
 //   初期描画（SSR含む）は常に「絞り込みなし・全件」で、?b=/?area= はマウント後に適用される。
 // - シャッフルseedは initialSeed（サーバー計算）を優先し、SSRとhydrationの並び不一致を防ぐ。
 
+import { readAllRows } from '@/lib/readAllRows';
 import { useEffect, useMemo, useState } from 'react';
 
 const PAGE_STEP = 60;
@@ -84,11 +85,12 @@ export function TherapistSearch({
     (async () => {
       const supabase = createClient();
 
-      const { data: therapistData } = await supabase
+      const { data: therapistData } = await readAllRows((lo, hi) => supabase
         .from('therapists')
         .select(THERAPIST_CARD_COLUMNS)
         .eq('salons.is_hidden', false)
-        .eq('is_active', true);
+        .eq('is_active', true)
+        .order('id').range(lo, hi));
 
       const salonIds = [...new Set((therapistData ?? []).map((t) => t.salon_id as number).filter(Boolean))];
 
@@ -114,11 +116,12 @@ export function TherapistSearch({
       const today = getBusinessDateJST();
       let schedRows: Array<{ therapist_id: unknown; is_active: unknown; start_time: unknown; end_time: unknown }> = [];
       if (rawIds.length > 0) {
-        const { data } = await supabase
+        const { data } = await readAllRows((lo, hi) => supabase
           .from('therapist_schedules')
           .select('therapist_id, is_active, start_time, end_time')
           .in('therapist_id', rawIds)
-          .eq('schedule_date', today);
+          .eq('schedule_date', today)
+          .order('therapist_id').range(lo, hi));
         schedRows = data ?? [];
       }
       const schedMap: Record<number, { is_active: boolean; start_time: string | null; end_time: string | null }> = {};

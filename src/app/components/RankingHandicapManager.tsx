@@ -1,5 +1,6 @@
 'use client';
 
+import { readAllRows } from '@/lib/readAllRows';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 import { areaLabel } from '@/app/lib/areaLabel';
@@ -48,11 +49,12 @@ export default function RankingHandicapManager({ onToast }: { onToast: (m: strin
   const load = useCallback(async () => {
     const [{ data: sData, error: sErr }, { data: tData, error: tErr }, { data: hData }] = await Promise.all([
       supabase.from('salons').select('id, name, area, ranking_bonus').eq('is_hidden', false).order('id', { ascending: true }),
-      supabase
+      readAllRows((lo, hi) => supabase
         .from('therapists')
         .select('id, name, ranking_bonus, is_active, salon_id, salons!therapists_salon_id_fkey(name)')
         .eq('is_active', true)
-        .order('id', { ascending: true }),
+        .order('id', { ascending: true })
+        .range(lo, hi)),
       supabase.from('ranking_hero').select('hero_overall, hero_salon, hero_therapist').eq('id', 1).maybeSingle(),
     ]);
     if (sErr || tErr) {

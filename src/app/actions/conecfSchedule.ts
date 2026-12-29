@@ -1,5 +1,6 @@
 'use server';
 
+import { readAllRows } from '@/lib/readAllRows';
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { getBusinessDateRangeJST, getCalendarDateJST } from '@/lib/dutyStatus';
@@ -62,12 +63,15 @@ export async function getConecfSchedule(): Promise<Result<{ salonId: number; day
   const ids = (ts ?? []).map((t) => Number(t.id));
   const map = new Map<string, ConecfShift>();
   if (ids.length > 0) {
-    const { data: sc } = await r.svc
+    const { data: sc, error: scErr } = await readAllRows((lo, hi) => r.svc
       .from('therapist_schedules')
       .select('therapist_id, schedule_date, is_active, start_time, end_time')
       .in('therapist_id', ids)
       .gte('schedule_date', dates[0])
-      .lte('schedule_date', dates[dates.length - 1]);
+      .lte('schedule_date', dates[dates.length - 1])
+      .order('therapist_id').order('schedule_date').range(lo, hi));
+    // ★ 第2203便: 読めなかった回に、全員「休み」の画面を出さない（そのまま保存されるおそれがある）
+    if (scErr) return { ok: false, error: '出勤を読めませんでした。もう一度お試しください。' };
     (sc ?? []).forEach((x) => map.set(`${x.therapist_id}#${x.schedule_date}`, {
       date: String(x.schedule_date),
       isActive: x.is_active === true,
