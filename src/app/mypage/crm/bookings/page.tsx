@@ -5,7 +5,7 @@ import { safeAction, useCrmLinks } from '../CrmBase';
 import { useEffect, useState } from 'react';
 import { getCrmTherapists } from '@/app/actions/crmCustomers';
 import { searchCrmBookings } from '@/app/actions/crmBookingList';
-import { CRM_RECEIVED_LABEL, isUnreceived, yen, type CrmBookingListRow, type CrmBookingSearch, type CrmReceivedBy, type CrmTherapist } from '@/app/lib/crm/types';
+import { CRM_RECEIVED_LABEL, isUnreceived, yen, type CrmBookingListRow, type CrmBookingListTotals, type CrmBookingSearch, type CrmReceivedBy, type CrmTherapist } from '@/app/lib/crm/types';
 import { CrmShell, useCrmAccess } from '../CrmShell';
 import { ConsentView } from '../ConsentView';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
@@ -58,7 +58,10 @@ function BookingsBody({ salonId, adminSalonQuery, autoReceivedFrom, moneyEnabled
   // ★ 第1228便: 「未受領」の判定（開始を過ぎたか）に使う今の時刻（開いたときの1回）
   const [nowMs] = useState(() => Date.now());
   // 結果は「どの条件の結果か（key）」と一緒に持つ（条件が変わったら読み込み中として出す）
-  const [res, setRes] = useState<{ key: string; rows: CrmBookingListRow[]; truncated: boolean; err: string } | null>(null);
+  const [res, setRes] = useState<{ key: string; rows: CrmBookingListRow[]; totals: CrmBookingListTotals | null; err: string } | null>(null);
+  // ★ 第2202便: 「さらに見る」（200件ずつ）。読んでいる最中の条件と、読めなかったときの文
+  const [moreKey, setMoreKey] = useState('');
+  const [moreErr, setMoreErr] = useState<{ key: string; text: string } | null>(null);
   const [therapists, setTherapists] = useState<CrmTherapist[]>([]);
 
   useEffect(() => {
@@ -70,12 +73,12 @@ function BookingsBody({ salonId, adminSalonQuery, autoReceivedFrom, moneyEnabled
     let alive = true;
     safeAction(searchCrmBookings(salonId, JSON.parse(fKey) as CrmBookingSearch)).then((r) => {
       if (!alive) return;
-      setRes(r.ok ? { key: fKey, rows: r.rows, truncated: r.truncated, err: '' } : { key: fKey, rows: [], truncated: false, err: r.error });
+      setRes(r.ok ? { key: fKey, rows: r.rows, totals: r.totals, err: '' } : { key: fKey, rows: [], totals: null, err: r.error });
     });
     return () => { alive = false; };
   }, [salonId, fKey]);
   const rows = res && res.key === fKey ? res.rows : null;
-  const truncated = !!res?.truncated;
+  const totals = res && res.key === fKey ? res.totals : null;
   const err = res && res.key === fKey ? res.err : '';
 
   // 名前・電話は入力が止まって0.4秒で探す
@@ -85,10 +88,23 @@ function BookingsBody({ salonId, adminSalonQuery, autoReceivedFrom, moneyEnabled
   }, [qInput]);
 
   const list = rows ?? [];
-  const active = list.filter((b) => b.status !== 'cancelled');
-  const sales = active.reduce((a, b) => a + (b.priceTotal ?? 0), 0);
-  const pay = active.reduce((a, b) => a + (b.payTotal ?? 0), 0);
-  const cancels = list.length - active.length;
+  const hasMore = !!totals && list.length < totals.count;
+  const loadMore = async () => {
+    if (moreKey === fKey) return;
+    const key = fKey;
+    setMoreKey(key); setMoreErr(null);
+    const r = await safeAction(searchCrmBookings(salonId, JSON.parse(key) as CrmBookingSearch, list.length));
+    setMoreKey((k) => (k === key ? '' : k));
+    if (!r.ok) { setMoreErr({ key, text: r.error }); return; }
+    // ★ 見ているあいだに予約が増えると、同じ予約がもう一度返ることがある → id で重ねない。1件も増えなければ、これで全部とみなす
+    setRes((cur) => {
+      if (!cur || cur.key !== key) return cur;
+      const seen = new Set(cur.rows.map((b) => b.id));
+      const add = r.rows.filter((b) => !seen.has(b.id));
+      if (add.length === 0 && cur.totals) return { ...cur, totals: { ...cur.totals, count: cur.rows.length } };
+      return { ...cur, rows: [...cur.rows, ...add] };
+    });
+  };
   const sel = 'border border-slate-300 bg-white px-2 py-1.5 text-[13px]';
   const sep = adminSalonQuery ? '&' : '?';
 
@@ -141,10 +157,9 @@ function BookingsBody({ salonId, adminSalonQuery, autoReceivedFrom, moneyEnabled
 
       {/* 合計 */}
       <p className="my-2 text-[13px] font-bold text-slate-700">
-        {rows == null ? '探しています…' : (
+        {rows == null ? '探しています…' : totals && (
           <>
-            {list.length}件（キャンセル {cancels}件）／ 売上 <span className="text-[#3f51b5]">{yen(sales)}</span> ／ 女子報酬 <span className="text-[#3f51b5]">{yen(pay)}</span>
-            {truncated && <span className="ml-2 text-amber-700">※ 3000件までしか出していません。期間や条件をしぼってください</span>}
+            {totals.count.toLocaleString()}件（キャンセル {totals.cancels.toLocaleString()}件）／ 売上 <span className="text-[#3f51b5]">{yen(totals.sales)}</span> ／ 女子報酬 <span className="text-[#3f51b5]">{yen(totals.pay)}</span>
           </>
         )}
       </p>
@@ -269,6 +284,15 @@ function BookingsBody({ salonId, adminSalonQuery, autoReceivedFrom, moneyEnabled
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {hasMore && totals && (
+        <div className="py-4 text-center">
+          <p className="mb-2 text-[12px] text-slate-500">新しい順に {list.length.toLocaleString()}件を出しています（全部で {totals.count.toLocaleString()}件）</p>
+          <button type="button" disabled={moreKey === fKey} onClick={() => void loadMore()} className="border border-[#3f51b5] bg-white px-8 py-2.5 text-[14px] font-bold text-[#3f51b5] disabled:opacity-50">
+            {moreKey === fKey ? '読み込み中…' : 'さらに見る'}
+          </button>
+          {moreErr && moreErr.key === fKey && <p className="mt-2 text-[13px] font-bold text-rose-600">{moreErr.text}</p>}
         </div>
       )}
     </div>

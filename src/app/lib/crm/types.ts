@@ -687,6 +687,8 @@ export type CrmBookingSearch = {
   source: '' | 'web' | 'manual';
   q: string;             // 名前・電話番号の一部
 };
+/** ★ 第2202便: 予約一覧の合計（一覧に出ている分ではなく、条件に合う全部の予約。売上・報酬はキャンセルを除く） */
+export type CrmBookingListTotals = { count: number; cancels: number; sales: number; pay: number };
 export type CrmBookingListRow = {
   id: string;
   slotStartISO: string;
