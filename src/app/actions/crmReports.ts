@@ -2,7 +2,7 @@
 
 import { dbMessage } from '@/app/lib/crm/dbError';
 import { type CrmDailyReport, CRM_RECEIVED, nominationBadge, CRM_PAYMENT_METHODS, parsePaymentSplit } from '@/app/lib/crm/types';
-import { assertCrm, parseItems, readFail, toReport } from '@/app/lib/crm/server/core';
+import { assertCrm, parseItems, readAll, readFail, toReport } from '@/app/lib/crm/server/core';
 
 /** 日報の一覧（月ごと・ym は YYYY-MM） */
 export async function listCrmReports(
@@ -43,22 +43,29 @@ export async function getCrmMonthStats(
   const startMs = new Date(`${ym}-01T06:00:00+09:00`).getTime();
   const endMs = new Date(`${nextYm}-01T06:00:00+09:00`).getTime();
 
-  const { data: rows, error } = await svc
-    .from('salon_bookings')
-    .select('slot_start, therapist_id, status, cancel_bad, price_total, pay_total, source, customer_id, crm_items, payment_method, payment_split')
-    .eq('salon_id', salonId)
-    .gte('slot_start', new Date(startMs).toISOString())
-    .lt('slot_start', new Date(endMs).toISOString())
-    .order('slot_start', { ascending: true })
-    .limit(20000);
-  if (error) return { ok: false, error: dbMessage(error) };
-  const list = rows ?? [];
-
-  const { data: conf, error: confErr } = await svc
-    .from('crm_pay_confirms').select('allowance')
-    .eq('salon_id', salonId).gte('business_date', `${ym}-01`).lt('business_date', `${nextYm}-01`);
-  if (confErr) return readFail(new Error(confErr.message)); // ★ 2026-11-12 点検#8: 読めなかった回に「手当 0円」で出さない
-  const allowance = (conf ?? []).reduce((a, c) => a + (Number(c.allowance) || 0), 0);
+  // ★★ 第2201便（2026-12-29・アロマメイ様「レポートが更新されない」）: 1,000件ずつ全部読む。
+  //   Supabase は1回に 1,000件までしか返さない（.limit(20000) と書いても効かない・エラーにもならない）。
+  //   月の予約（キャンセル込み）が 1,000件を超えた店では、古い順に 1,000件で切れて、後ろの日が出ていなかった。
+  let list: Record<string, unknown>[];
+  let allowance: number;
+  try {
+    list = await readAll<Record<string, unknown>>((from, to) => svc
+      .from('salon_bookings')
+      .select('slot_start, therapist_id, status, cancel_bad, price_total, pay_total, source, customer_id, crm_items, payment_method, payment_split')
+      .eq('salon_id', salonId)
+      .gte('slot_start', new Date(startMs).toISOString())
+      .lt('slot_start', new Date(endMs).toISOString())
+      .order('slot_start', { ascending: true }).order('id', { ascending: true })
+      .range(from, to));
+    // ★ 2026-11-12 点検#8: 読めなかった回に「手当 0円」で出さない
+    const conf = await readAll<Record<string, unknown>>((from, to) => svc
+      .from('crm_pay_confirms').select('allowance')
+      .eq('salon_id', salonId).gte('business_date', `${ym}-01`).lt('business_date', `${nextYm}-01`)
+      .order('business_date').order('therapist_id').range(from, to));
+    allowance = conf.reduce((x, c) => x + (Number(c.allowance) || 0), 0);
+  } catch (e) {
+    return readFail(e);
+  }
 
   // セラピスト名
   const tIds = [...new Set(list.map((b) => b.therapist_id).filter((v) => v != null).map(Number))];
@@ -125,15 +132,19 @@ export async function getCrmMonthStats(
   if (people.length > 0) {
     const before = new Set<number>();
     // ★ 2026-11-12 点検#8: 読めなかった回は止める（リピートの人を「新規」に数えない）。
-    //   1回に見る人数を 300 → 50 に（1回 5,000行までなので、通いの長いお客様が多いと途中で切れて「新規」に数えられていた）
+    //   ★ 第2201便: 1,000件ずつ全部読む（途中で切れると、通っている人が「新規」に数えられる）
     for (let i = 0; i < people.length; i += 50) {
       const chunk = people.slice(i, i + 50);
-      const { data, error: bErr } = await svc
-        .from('salon_bookings').select('customer_id')
-        .eq('salon_id', salonId).in('customer_id', chunk)
-        .neq('status', 'cancelled').lt('slot_start', new Date(startMs).toISOString()).limit(5000);
-      if (bErr) return readFail(new Error(bErr.message));
-      (data ?? []).forEach((r) => before.add(Number(r.customer_id)));
+      try {
+        const past = await readAll<Record<string, unknown>>((from, to) => svc
+          .from('salon_bookings').select('customer_id')
+          .eq('salon_id', salonId).in('customer_id', chunk)
+          .neq('status', 'cancelled').lt('slot_start', new Date(startMs).toISOString())
+          .order('id').range(from, to));
+        past.forEach((r) => before.add(Number(r.customer_id)));
+      } catch (e) {
+        return readFail(e);
+      }
     }
     // 月の中で2回以上来た人もリピート
     const cnt = new Map<number, number>();

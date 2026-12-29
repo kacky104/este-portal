@@ -47,6 +47,13 @@ export async function statsFor(svc: Svc, salonId: number, ids: number[]): Promis
   const out = new Map<number, CrmStats>();
   ids.forEach((id) => out.set(id, emptyStats()));
   if (ids.length === 0) return out;
+  // ★ 第2201便: お客様1人につき1行返るので、1,000人を超えると途中で切れる（Supabase は1回 1,000件まで）→ 500人ずつ数える
+  if (ids.length > 500) {
+    for (let i = 0; i < ids.length; i += 500) {
+      (await statsFor(svc, salonId, ids.slice(i, i + 500))).forEach((v, k) => out.set(k, v));
+    }
+    return out;
+  }
 
   // ★ 第1115便（2026-10-03）: 数えるのは DB 側（crm_customer_stats・お客様1人につき1行）。
   //   ★ それまで お客様ごとの過去の予約を【全件】（最大5,000行）読んで JS で数えていた＝CRM の読み取り量の大半。
@@ -66,16 +73,15 @@ export async function statsFor(svc: Svc, salonId: number, ids: number[]): Promis
   }
   if (error) console.error('[crm] crm_customer_stats を読めませんでした（今までの読み方で数えます）:', error.message);
 
-  const { data, error: fbErr } = await svc
+  // ★ 第1987便（点検 §3）: 予備の道も読めなければ投げる（「利用0回」と出さない）。呼び出し側は try/catch → readFail
+  const data = await readAll<Record<string, unknown>>((from, to) => svc
     .from('salon_bookings')
     .select('customer_id, slot_start, status, cancel_bad')
     .eq('salon_id', salonId)
     .in('customer_id', ids)
-    .limit(5000);
-  // ★ 第1987便（点検 §3）: 予備の道も読めなければ投げる（「利用0回」と出さない）。呼び出し側は try/catch → readFail
-  if (fbErr) throw new Error(fbErr.message);
+    .order('id').range(from, to));
   const now = Date.now();
-  for (const b of data ?? []) {
+  for (const b of data) {
     const s = out.get(Number(b.customer_id));
     if (!s) continue;
     const startISO = String(b.slot_start);
@@ -103,17 +109,14 @@ export async function bookingOrdinalsFor(svc: Svc, salonId: number, customerIds:
   try {
     const rows: Array<{ id: string; customerId: number | null; createdAt: string }> = [];
     for (let i = 0; i < customerIds.length; i += 200) {
-      const { data, error } = await svc
+      // ★ 第2201便: 1,000件ずつ全部読む（途中で切れると「◯回目」が少なく出る）。読めなければ下の catch で null
+      const data = await readAll<Record<string, unknown>>((from, to) => svc
         .from('salon_bookings')
         .select('id, customer_id, created_at')
         .eq('salon_id', salonId)
         .in('customer_id', customerIds.slice(i, i + 200))
-        .limit(20000);
-      if (error) {
-        console.error('[crm] 予約の何件目を読めなかった', salonId, error.message);
-        return null;
-      }
-      for (const r of data ?? []) {
+        .order('id').range(from, to));
+      for (const r of data) {
         rows.push({ id: String(r.id), customerId: r.customer_id == null ? null : Number(r.customer_id), createdAt: String(r.created_at) });
       }
     }
@@ -172,14 +175,25 @@ export async function readPriceItemsRaw(svc: Svc, salonId: number): Promise<CrmP
   }
   // ★ 第1782便: 女の子別の料金を項目に付ける（表がまだ無い＝SQL を流す前・読めないときは付けない＝基本のまま）
   if (out.length > 0) {
-    const { data: ov, error: ovErr, status: ovStatus } = await svc
-      .from('crm_price_overrides').select('therapist_id, price_item_id, price, pay').eq('salon_id', salonId);
+    // ★ 第2201便: 1,000件ずつ全部読む（女子の人数×項目なので、増えると 1,000件を超える。切れた分は基本の料金になってしまう）
+    const readOv = (from: number) => svc
+      .from('crm_price_overrides').select('therapist_id, price_item_id, price, pay').eq('salon_id', salonId)
+      .order('therapist_id').order('price_item_id').range(from, from + 999);
+    const first = await readOv(0);
+    const { error: ovErr, status: ovStatus } = first;
+    const ov = [...(first.data ?? [])];
+    for (let got = ov.length; !ovErr && got === 1000;) {
+      const more = await readOv(ov.length);
+      if (more.error) throw new Error(more.error.message);
+      got = (more.data ?? []).length;
+      ov.push(...(more.data ?? []));
+    }
     // ★ 2026-11-12 点検#7: 表が無い（SQL の前）ときだけ「基本のまま」。ほかの失敗は投げる
     //   （前は読めなかった回に黙って基本の料金に戻り、その回に保存した予約が基本の料金・報酬で写されていた）
     if (ovErr && !crmGroupTableMissing(ovErr, ovStatus)) throw new Error(ovErr.message);
     if (!ovErr) {
       const byItem = new Map(out.map((p) => [p.id, p]));
-      for (const r of ov ?? []) {
+      for (const r of ov) {
         const p = byItem.get(Number(r.price_item_id));
         if (!p) continue;
         const o: CrmPriceOverride = { price: r.price == null ? null : Number(r.price), pay: r.pay == null ? null : Number(r.pay) };
@@ -452,13 +466,13 @@ export async function moneyByDay(
       .or('price_total.not.is.null,pay_total.not.is.null');
     if (opt.therapistId) q = q.eq('therapist_id', opt.therapistId);
     if (untilEnd) q = q.lt('slot_start', untilEnd);
-    return q.order('slot_start').range(from, to);
+    return q.order('slot_start').order('id').range(from, to); // ★ 第2201便: 同じ時刻の予約がページの境目で抜けたり重なったりしないように id も
   });
   const confirms = await readAll<Record<string, unknown>>((from, to) => {
     let q = svc.from('crm_pay_confirms').select('therapist_id, business_date, pay_total, allowance').eq('salon_id', salonId);
     if (opt.therapistId) q = q.eq('therapist_id', opt.therapistId);
     if (opt.untilDate) q = q.lte('business_date', opt.untilDate);
-    return q.order('business_date').range(from, to);
+    return q.order('business_date').order('therapist_id').range(from, to);
   });
   const moves = await readAll<Record<string, unknown>>((from, to) => {
     let q = svc.from('crm_money_moves').select('therapist_id, business_date, direction, amount')

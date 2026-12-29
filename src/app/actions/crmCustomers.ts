@@ -3,7 +3,7 @@
 import { normalizePhone } from '@/app/lib/validation/phone';
 import { dbMessage } from '@/app/lib/crm/dbError';
 import { toCrmCategory, CRM_CATEGORIES, CRM_CATEGORY_LABEL, type CrmCategory, type CrmBookingRow, type CrmCustomerDetail, type CrmCustomerRow, type CrmDormantCustomer, type CrmTherapist } from '@/app/lib/crm/types';
-import { type Svc, LIST_LIMIT, HISTORY_LIMIT, assertCrm, emptyStats, statsFor, readFail, consentMap } from '@/app/lib/crm/server/core';
+import { type Svc, LIST_LIMIT, HISTORY_LIMIT, assertCrm, emptyStats, statsFor, readAll, readFail, consentMap } from '@/app/lib/crm/server/core';
 
 async function phonesFor(svc: Svc, ids: number[]): Promise<Map<number, string[]>> {
   const out = new Map<number, string[]>();
@@ -132,11 +132,15 @@ export async function listCrmDormantCustomers(
   if (!auth.ok) return auth;
   const d = [30, 60, 90, 180].includes(Number(days)) ? Number(days) : 90;
   const svc = auth.svc;
-  const { data, error } = await svc
-    .from('salon_customers').select('id, name, member_no, category')
-    .eq('salon_id', salonId).order('id').limit(5000);
-  if (error) return { ok: false, error: dbMessage(error) };
-  const rows = (data ?? []) as Array<{ id: unknown; name: unknown; member_no: unknown; category: unknown }>;
+  // ★ 第2201便: 1,000人ずつ全部読む（前は 1,000人で切れて、あとから登録したお客様が出なかった）
+  let rows: Array<{ id: unknown; name: unknown; member_no: unknown; category: unknown }>;
+  try {
+    rows = await readAll((from, to) => svc
+      .from('salon_customers').select('id, name, member_no, category')
+      .eq('salon_id', salonId).order('id').range(from, to));
+  } catch (e) {
+    return readFail(e);
+  }
   const ids = rows.map((r) => Number(r.id));
   let stats: Awaited<ReturnType<typeof statsFor>>;
   try {

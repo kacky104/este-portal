@@ -6,9 +6,11 @@ import { type CrmBookingSearch, type CrmBookingListRow } from '@/app/lib/crm/typ
 import { assertCrm, businessWindow, validDate, readFail, therapistNames, displayTel, consentMap } from '@/app/lib/crm/server/core';
 
 // ── 予約一覧・検索（第571便・2026-09-20）─────────────────
-const BOOKING_LIST_MAX = 1000;
+// ★ 第2201便: 1000 → 3000。Supabase は1回 1,000件までなので 1,000件ずつ読む
+//   （前は 1,001件目が返らず、切れていても「1000件まで」の注意が出ず、売上の合計も少なく出ていた）
+const BOOKING_LIST_MAX = 3000;
 
-/** 日付の範囲（営業日・最大1年）と条件で予約を探す。新しい順・1000件まで */
+/** 日付の範囲（営業日・最大1年）と条件で予約を探す。新しい順・3000件まで */
 export async function searchCrmBookings(
   salonId: number,
   f: CrmBookingSearch,
@@ -19,33 +21,41 @@ export async function searchCrmBookings(
   const days = (new Date(`${f.to}T00:00:00Z`).getTime() - new Date(`${f.from}T00:00:00Z`).getTime()) / 86400000;
   if (days > 366) return { ok: false, error: '期間は1年以内にしてください' };
   const svc = auth.svc;
-  let q = svc.from('salon_bookings')
-    .select('id, slot_start, slot_end, therapist_id, course_name, customer_name, customer_tel, customer_id, status, cancel_bad, source, price_total, pay_total, received_by')
-    .eq('salon_id', salonId)
-    .gte('slot_start', businessWindow(f.from).startISO)
-    .lt('slot_start', businessWindow(f.to).endISO);
-  if (f.therapistId === 0) q = q.is('therapist_id', null);
-  else if (f.therapistId) q = q.eq('therapist_id', f.therapistId);
-  if (f.status === 'active') q = q.neq('status', 'cancelled');
-  else if (f.status === 'unconfirmed') q = q.eq('status', 'new');
-  else if (f.status === 'cancelled') q = q.eq('status', 'cancelled');
-  else if (f.status === 'bad') q = q.eq('status', 'cancelled').eq('cancel_bad', true);
-  if (f.source === 'web' || f.source === 'manual') q = q.eq('source', f.source);
-  const text = String(f.q ?? '').trim().slice(0, 40);
-  if (text) {
-    const digits = normalizePhone(text).replace(/[^0-9]/g, '');
-    if (digits.length >= 3 && digits.length === normalizePhone(text).length) q = q.ilike('customer_tel', `%${digits}%`);
-    else q = q.ilike('customer_name', `%${text.replace(/[%_\\]/g, '')}%`);
+  const page = (from: number, to: number) => {
+    let q = svc.from('salon_bookings')
+      .select('id, slot_start, slot_end, therapist_id, course_name, customer_name, customer_tel, customer_id, status, cancel_bad, source, price_total, pay_total, received_by')
+      .eq('salon_id', salonId)
+      .gte('slot_start', businessWindow(f.from).startISO)
+      .lt('slot_start', businessWindow(f.to).endISO);
+    if (f.therapistId === 0) q = q.is('therapist_id', null);
+    else if (f.therapistId) q = q.eq('therapist_id', f.therapistId);
+    if (f.status === 'active') q = q.neq('status', 'cancelled');
+    else if (f.status === 'unconfirmed') q = q.eq('status', 'new');
+    else if (f.status === 'cancelled') q = q.eq('status', 'cancelled');
+    else if (f.status === 'bad') q = q.eq('status', 'cancelled').eq('cancel_bad', true);
+    if (f.source === 'web' || f.source === 'manual') q = q.eq('source', f.source);
+    const text = String(f.q ?? '').trim().slice(0, 40);
+    if (text) {
+      const digits = normalizePhone(text).replace(/[^0-9]/g, '');
+      if (digits.length >= 3 && digits.length === normalizePhone(text).length) q = q.ilike('customer_tel', `%${digits}%`);
+      else q = q.ilike('customer_name', `%${text.replace(/[%_\\]/g, '')}%`);
+    }
+    return q.order('slot_start', { ascending: false }).order('id').range(from, to);
+  };
+  const data: NonNullable<Awaited<ReturnType<typeof page>>['data']> = [];
+  while (data.length <= BOOKING_LIST_MAX) {
+    const { data: got, error } = await page(data.length, data.length + 999);
+    if (error) return { ok: false, error: dbMessage(error) };
+    data.push(...(got ?? []));
+    if ((got ?? []).length < 1000) break;
   }
-  const { data, error } = await q.order('slot_start', { ascending: false }).limit(BOOKING_LIST_MAX + 1);
-  if (error) return { ok: false, error: dbMessage(error) };
   let names: Map<number, string>;
   try {
     names = await therapistNames(svc, salonId);
   } catch (e) {
     return readFail(e); // ★ 第1987便
   }
-  const rows = (data ?? []).slice(0, BOOKING_LIST_MAX).map((b) => ({
+  const rows = data.slice(0, BOOKING_LIST_MAX).map((b) => ({
     id: String(b.id),
     slotStartISO: String(b.slot_start),
     slotEndISO: String(b.slot_end),
@@ -69,5 +79,5 @@ export async function searchCrmBookings(
     return readFail(e); // ★ 第1987便（同意書の印を「無し」と出さない）
   }
   rows.forEach((r) => { r.consentAt = cMap.get(r.id) ?? null; });
-  return { ok: true, rows, truncated: (data ?? []).length > BOOKING_LIST_MAX };
+  return { ok: true, rows, truncated: data.length > BOOKING_LIST_MAX };
 }

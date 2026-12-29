@@ -144,7 +144,7 @@ function BookingsBody({ salonId, adminSalonQuery, autoReceivedFrom, moneyEnabled
         {rows == null ? '探しています…' : (
           <>
             {list.length}件（キャンセル {cancels}件）／ 売上 <span className="text-[#3f51b5]">{yen(sales)}</span> ／ 女子報酬 <span className="text-[#3f51b5]">{yen(pay)}</span>
-            {truncated && <span className="ml-2 text-amber-700">※ 1000件までしか出していません。期間や条件をしぼってください</span>}
+            {truncated && <span className="ml-2 text-amber-700">※ 3000件までしか出していません。期間や条件をしぼってください</span>}
           </>
         )}
       </p>

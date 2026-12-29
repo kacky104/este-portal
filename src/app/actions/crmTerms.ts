@@ -130,7 +130,7 @@ async function exportCrmCsvInner(
   const bs = await readAll<Record<string, unknown>>((from, to) =>
     svc.from('salon_bookings')
       .select('id, slot_start, slot_end, therapist_id, course_name, customer_name, customer_tel, status, cancel_bad, price_total, pay_total, payment_method, payment_split, received_by, source, note, customer_id')
-      .eq('salon_id', salonId).order('slot_start').range(from, to));
+      .eq('salon_id', salonId).order('slot_start').order('id').range(from, to));
   const st: Record<string, string> = { new: '未確定', confirmed: '確定', cancelled: 'キャンセル' };
   const rcv: Record<string, string> = { '': '', therapist: '女子が受領', shop: 'お店が受領' };
   const rows: unknown[][] = [['予約ID', '開始', '終了', '担当', 'コース', '名前', '電話番号', '状態', '悪質', '料金', '女子報酬', '支払い', '受領', '入り口', '備考', '顧客ID']];

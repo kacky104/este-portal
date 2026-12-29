@@ -3,7 +3,7 @@
 import { dbMessage } from '@/app/lib/crm/dbError';
 import { businessDateNowJST } from '@/app/lib/crm/consentMatch';
 import { CRM_MONEY_CATEGORIES, CRM_MONEY_DIRECTIONS, type CrmMoneyCategory, type CrmMoneyMove, type CrmMoneyBalance, type CrmMoneyDay } from '@/app/lib/crm/types';
-import { assertCrm, validDate, readFail, emptyAgg, therapistNames, aggBalance, type MoneyTotal, moneyTotals } from '@/app/lib/crm/server/core';
+import { assertCrm, validDate, readAll, readFail, emptyAgg, therapistNames, aggBalance, type MoneyTotal, moneyTotals } from '@/app/lib/crm/server/core';
 
 function toMove(r: Record<string, unknown>, names: Map<number, string>): CrmMoneyMove {
   const tid = Number(r.therapist_id);
@@ -49,17 +49,22 @@ export async function getCrmMoney(
 
   const [y, m] = ym.split('-').map(Number);
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  const { data: mv, error: mvErr } = await svc.from('crm_money_moves')
-    .select('id, therapist_id, business_date, direction, category, amount, memo, created_at, cancelled_at')
-    .eq('salon_id', salonId).gte('business_date', `${ym}-01`).lt('business_date', next)
-    .order('business_date', { ascending: false }).order('id', { ascending: false }).limit(1000);
-  if (mvErr) return readFail(new Error(mvErr.message)); // ★ 2026-11-12 点検#9: 読めなかった回に「動きが無い」と出さない
+  // ★ 第2201便: 1,000件ずつ全部読む（前は新しい順に 1,000件で切れて、月の初めの動きが出なくなる）
+  let mv: Record<string, unknown>[];
+  try {
+    mv = await readAll<Record<string, unknown>>((from, to) => svc.from('crm_money_moves')
+      .select('id, therapist_id, business_date, direction, category, amount, memo, created_at, cancelled_at')
+      .eq('salon_id', salonId).gte('business_date', `${ym}-01`).lt('business_date', next)
+      .order('business_date', { ascending: false }).order('id', { ascending: false }).range(from, to));
+  } catch (e) {
+    return readFail(e); // ★ 2026-11-12 点検#9: 読めなかった回に「動きが無い」と出さない
+  }
   const { data: ts, error: tsErr } = await svc.from('therapists').select('id, name, is_active').eq('salon_id', salonId).order('id');
   if (tsErr) return readFail(new Error(tsErr.message));
   return {
     ok: true,
     balances,
-    moves: (mv ?? []).map((r) => toMove(r, names)),
+    moves: mv.map((r) => toMove(r, names)),
     // ★ 2026-10-09 点検#21: 非公開（is_active=false）の子も選べるように（残高が残っているのに精算を記録できなかった）。非公開は後ろに「（非公開）」付きで
     therapists: [...(ts ?? [])]
       .sort((a, b) => Number(a.is_active === false) - Number(b.is_active === false) || Number(a.id) - Number(b.id))
