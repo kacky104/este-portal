@@ -4,6 +4,7 @@ import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { businessDateJSTFrom, DAY_START_HOUR } from '@/lib/dutyStatus';
 import { resolveCastTarget } from '@/app/lib/castTarget';
+import { readAllRows } from '@/lib/readAllRows';
 
 // ★ 第496便: /cast お客様記録帳（セラピスト本人だけの手帳）。
 // 表 cast_customer_logs は anon/authenticated を閉じてあるので、ここで
@@ -86,13 +87,14 @@ export async function listCustomerLogs(query: string, day = '', viewAs: number |
   const tid = (await resolveCastTarget(viewAs))?.therapistId ?? null;
   if (tid == null) return { ok: false, error: 'ログインし直してください' };
   const svc = createServiceClient();
-  const { data, error } = await svc
+  // ★ 第2208便: 1,000件ずつ最後まで読む（.limit(5000) と書いても1,000件で切れ、古い順なので【新しい記録】が出なくなる所だった）
+  const { data, error } = await readAllRows((lo, hi) => svc
     .from('cast_customer_logs')
     .select('id, served_at, customer_name, visit_count, memo, amount')
     .eq('therapist_id', tid)
     .order('served_at', { ascending: true })
     .order('id', { ascending: true })
-    .limit(FETCH_MAX);
+    .range(lo, hi));
   if (error) return { ok: false, error: '記録帳を読めませんでした（準備中の可能性があります）' };
 
   // 回数：同じ名前を日時の古い順に数える。★ 手入力の回数がある行はその数字にし、以降はそこから続けて数える

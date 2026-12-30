@@ -29,7 +29,7 @@ export type XThreadMsg = { id: string; body: string; createdAt: string; mine: bo
 // ── 会話の読み込み（参加者でない会話は RLS で 0 件＝accessible:false） ──
 export async function loadXThread(conversationId: number): Promise<
   { ok: true; accessible: false } |
-  { ok: true; accessible: true; other: DmOtherProfile | null; messages: XThreadMsg[] } | Fail
+  { ok: true; accessible: true; other: DmOtherProfile | null; messages: XThreadMsg[]; hasOlder: boolean } | Fail
 > {
   const { supabase, myId } = await ctx();
   if (!myId) return NO_LOGIN;
@@ -58,21 +58,47 @@ export async function loadXThread(conversationId: number): Promise<
       }
     : null;
   const r = await listXMessages(conversationId);
-  return { ok: true, accessible: true, other, messages: r.ok ? r.messages : [] };
+  return { ok: true, accessible: true, other, messages: r.ok ? r.messages : [], hasOlder: r.ok ? r.hasOlder : false };
 }
 
-export async function listXMessages(conversationId: number): Promise<{ ok: true; messages: XThreadMsg[] } | Fail> {
+// ★ 第2208便（2026-12-30）: 全件を古い順に読むのをやめた。
+//   これまでは1,000件を超えた会話で【新しいメッセージ】が出なくなり、開いている間は8秒ごとに全件を読み直していた。
+//   ・何も付けない        … 新しい X_MSG_PAGE 件（返す並びは古い順）
+//   ・opts.since（ISO）   … その時刻以降だけ（8秒ごとの見張り用。同じ時刻のものも返るので、画面側で id で重ねない）
+//   ・opts.before（ISO）  … その時刻以前の X_MSG_PAGE 件（「以前のメッセージを見る」用。同上）
+//   hasOlder: さらに古いメッセージがあるか（since のときは常に false）
+const X_MSG_PAGE = 200;
+export async function listXMessages(
+  conversationId: number,
+  opts: { since?: string; before?: string } = {},
+): Promise<{ ok: true; messages: XThreadMsg[]; hasOlder: boolean } | Fail> {
   const { supabase, myId } = await ctx();
   if (!myId) return NO_LOGIN;
-  const { data, error } = await supabase
+  const isIso = (v: unknown): v is string => typeof v === 'string' && v.length <= 40 && Number.isFinite(Date.parse(v));
+  const base = supabase
     .from('x_messages')
     .select('id, body, created_at, sender_profile_id')
-    .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true });
-  if (error) return { ok: false, error: 'メッセージを読み込めませんでした' };
+    .eq('conversation_id', conversationId);
+  let rows: Array<{ id: unknown; body: unknown; created_at: unknown; sender_profile_id: unknown }> = [];
+  let hasOlder = false;
+  if (isIso(opts.since)) {
+    const { data, error } = await base.gte('created_at', opts.since)
+      .order('created_at', { ascending: true }).order('id', { ascending: true }).limit(X_MSG_PAGE);
+    if (error) return { ok: false, error: 'メッセージを読み込めませんでした' };
+    rows = data ?? [];
+  } else {
+    const q = isIso(opts.before) ? base.lte('created_at', opts.before) : base;
+    const { data, error } = await q
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(X_MSG_PAGE + 1);
+    if (error) return { ok: false, error: 'メッセージを読み込めませんでした' };
+    const got = data ?? [];
+    hasOlder = got.length > X_MSG_PAGE;
+    rows = got.slice(0, X_MSG_PAGE).reverse();
+  }
   return {
     ok: true,
-    messages: (data ?? []).map((m) => ({
+    hasOlder,
+    messages: rows.map((m) => ({
       id: String(m.id),
       body: (m.body as string) ?? '',
       createdAt: m.created_at as string,

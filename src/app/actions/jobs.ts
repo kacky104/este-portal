@@ -7,6 +7,7 @@ import { ADMIN_UUID, MODERATOR_UUIDS } from '@/app/lib/admin';
 import { canModerate, opsStaffCan, staffMayOperate } from '@/app/lib/opsStaff';
 import { sendApplicationMail } from '@/app/lib/jobs/sendApplicationMail';
 import { normalizePhone, isValidPhone } from '@/app/lib/validation/phone';
+import { readAllRows } from '@/lib/readAllRows';
 // 'use server' ファイルは async 関数以外を export できないため、定数・型は非serverモジュールから import する。
 import {
   APPLICATION_STATUSES,
@@ -863,11 +864,12 @@ export async function adminListJobs(): Promise<{ ok: true; jobs: AdminJobRow[] }
   }
   // 各求人の新規応募件数（status='new'）を集計（一覧行に「新規n件」を出すため）。
   if (jobIds.length > 0) {
-    const { data: apps } = await svc
+    const { data: apps } = await readAllRows((lo, hi) => svc
       .from('job_applications')
       .select('job_id')
       .eq('status', 'new')
-      .in('job_id', jobIds);
+      .in('job_id', jobIds)
+      .order('id').range(lo, hi)); // ★ 第2208便: 1,000件ずつ最後まで
     (apps ?? []).forEach((a) => {
       const jid = Number(a.job_id);
       newCountByJob.set(jid, (newCountByJob.get(jid) ?? 0) + 1);

@@ -4,6 +4,7 @@ import { createClient } from '@/app/lib/supabase/server';
 import { seededWeightedShuffle, thirtyMinSeed } from '@/lib/shuffle';
 import { fetchShopMiniByIds } from './xAffiliation';
 import type { XKind } from './xProfile';
+import { readAllRows } from '@/lib/readAllRows';
 
 // ── fukuX 投稿の取得・整形（サーバー専用） ──────────────────────────────
 // おすすめ（公開・ログイン不要）は cookieless の createPublicClient で読む（ISR/匿名SELECT）。
@@ -301,10 +302,12 @@ export async function fetchRepostMeta(
 ): Promise<{ repostedIds: string[]; counts: Record<string, number> }> {
   if (postIds.length === 0) return { repostedIds: [], counts: {} };
   const supabase = await createClient();
-  const { data } = await supabase
+  // ★ 第2208便: 1,000件ずつ最後まで読む（リポスト数の合計が1,000を超えても数がずれないように）
+  const { data } = await readAllRows((lo, hi) => supabase
     .from('x_reposts')
     .select('post_id, reposter_profile_id')
-    .in('post_id', postIds);
+    .in('post_id', postIds)
+    .order('post_id').order('reposter_profile_id').range(lo, hi));
   const counts: Record<string, number> = {};
   const repostedIds: string[] = [];
   ((data ?? []) as Array<{ post_id: number | string; reposter_profile_id: string }>).forEach((r) => {

@@ -5,6 +5,7 @@ import { createServiceClient } from '@/app/lib/supabase/service';
 import { notifyAdmin } from '@/app/lib/notifyAdmin';
 import { ADMIN_UUID } from '@/app/lib/admin';
 import { salonInArea } from '@/app/lib/areas';
+import { readAllRows } from '@/lib/readAllRows';
 import {
   isValidFeatureSlug,
   isValidEmailFormat,
@@ -185,7 +186,8 @@ export async function suggestStoresForEntry(
   if (jErr) return { ok: false, error: jErr.message };
 
   // ③ 応募件数を店舗ごとに集計（全期間・少ないほど優先）。
-  const { data: appRows, error: aErr } = await svc.from('job_applications').select('salon_id');
+  // ★ 第2208便: 1,000件ずつ最後まで読む
+  const { data: appRows, error: aErr } = await readAllRows((lo, hi) => svc.from('job_applications').select('salon_id').order('id').range(lo, hi));
   if (aErr) return { ok: false, error: aErr.message };
   const appCountBySalon = new Map<number, number>();
   for (const r of appRows ?? []) {
@@ -262,9 +264,11 @@ export async function fetchJobApplicationStats(): Promise<
   if (sErr) return { ok: false, error: sErr.message };
 
   // ② 全応募（salon_id・作成日時・対応状況）。
-  const { data: appRows, error: aErr } = await svc
+  // ★ 第2208便: 1,000件ずつ最後まで読む
+  const { data: appRows, error: aErr } = await readAllRows((lo, hi) => svc
     .from('job_applications')
-    .select('salon_id, created_at, status');
+    .select('salon_id, created_at, status')
+    .order('id').range(lo, hi));
   if (aErr) return { ok: false, error: aErr.message };
 
   // ③ 公開中の求人本数（求人0本の掲載店を見分けるため）。

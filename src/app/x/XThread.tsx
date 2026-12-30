@@ -25,8 +25,17 @@ export function XThread({ conversationId }: { conversationId: string }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
+  const [hasOlder, setHasOlder] = useState(false);
+  const [olderLoading, setOlderLoading] = useState(false);
+
   const myIdRef = useRef<string | null>(null);
-  const countRef = useRef(0);
+  // ★ 第2208便: サーバーから読めたいちばん新しい時刻（見張りはここから先だけ読む。自分が送った分の楽観反映では進めない＝相手の分を取りこぼさない）
+  const sinceRef = useRef<string | null>(null);
+  // 上に足したときは最下部へ動かさない
+  const skipScrollRef = useRef(false);
+  // いま画面に出しているメッセージ（見張りの中から読む用）
+  const messagesRef = useRef<Msg[]>([]);
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   // ★ 第985便: 会話の読み込み・送信・既読化はサーバー経由（アプリ内ブラウザで送る前に止まる事故の対策）
@@ -39,13 +48,31 @@ export function XThread({ conversationId }: { conversationId: string }) {
     }
   };
 
-  const fetchMessages = async (): Promise<Msg[] | null> => {
+  // ★ 第2208便: 前回より後のメッセージだけ読む（これまでは毎回、会話の全件を読み直していた）
+  const fetchNewMessages = async (): Promise<Msg[] | null> => {
     try {
-      const r = await listXMessages(convNum);
+      const r = await listXMessages(convNum, sinceRef.current ? { since: sinceRef.current } : {});
       return r.ok ? r.messages : null;
     } catch {
       return null;
     }
+  };
+
+  const loadOlder = async () => {
+    if (olderLoading || messages.length === 0) return;
+    setOlderLoading(true);
+    try {
+      const r = await listXMessages(convNum, { before: messages[0].createdAt });
+      if (r.ok) {
+        skipScrollRef.current = true;
+        setMessages((prev) => {
+          const have = new Set(prev.map((m) => m.id));
+          return [...r.messages.filter((m) => !have.has(m.id)), ...prev];
+        });
+        setHasOlder(r.hasOlder);
+      }
+    } catch { /* 読めないときはそのまま（もう一度押せる） */ }
+    setOlderLoading(false);
   };
 
   // 初回ロード：会話（RLSで非メンバーは0件）→ 相手解決 → メッセージ → 既読化（まとめてサーバーで）。
@@ -74,7 +101,8 @@ export function XThread({ conversationId }: { conversationId: string }) {
       setAccessible(true);
       if (r.other) setOther(r.other);
       setMessages(r.messages);
-      countRef.current = r.messages.length;
+      setHasOlder(r.hasOlder);
+      sinceRef.current = r.messages.length > 0 ? r.messages[r.messages.length - 1].createdAt : new Date(0).toISOString();
       setLoading(false);
       markRead();
     })();
@@ -88,27 +116,41 @@ export function XThread({ conversationId }: { conversationId: string }) {
   useEffect(() => {
     if (accessible !== true) return;
     let alive = true;
+    let busy = false;
     const tick = async () => {
-      if (!myIdRef.current) return;
-      const msgs = await fetchMessages();
-      if (!alive || !msgs) return;
-      if (msgs.length !== countRef.current) {
-        const grewWithIncoming = msgs.length > countRef.current && msgs[msgs.length - 1] && !msgs[msgs.length - 1].mine;
-        countRef.current = msgs.length;
-        setMessages(msgs);
-        if (grewWithIncoming) markRead();
-      }
+      if (!myIdRef.current || busy) return;
+      // ★ 第2208便: 画面を見ていない間（裏のタブ・画面オフ）は読まない。戻ったときにすぐ読む（下の visibilitychange）
+      if (document.hidden) return;
+      busy = true;
+      const msgs = await fetchNewMessages();
+      busy = false;
+      if (!alive || !msgs || msgs.length === 0) return;
+      sinceRef.current = msgs[msgs.length - 1].createdAt;
+      const shown = new Set(messagesRef.current.map((m) => m.id));
+      const fresh = msgs.filter((m) => !shown.has(m.id));
+      if (fresh.length === 0) return;
+      setMessages((prev) => {
+        const have = new Set(prev.map((m) => m.id));
+        const add = fresh.filter((m) => !have.has(m.id));
+        return add.length === 0 ? prev : [...prev, ...add];
+      });
+      // 相手からの新着があれば既読化
+      if (fresh.some((m) => !m.mine)) markRead();
     };
     const iv = window.setInterval(tick, POLL_MS);
+    const onVis = () => { if (!document.hidden) tick(); };
+    document.addEventListener('visibilitychange', onVis);
     return () => {
       alive = false;
       window.clearInterval(iv);
+      document.removeEventListener('visibilitychange', onVis);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ★ 第1074便: わざと依存を外している（足すと毎回作り直される関数／クライアントで読み直しが止まらなくなる）
   }, [accessible]);
 
   // 新着で最下部へスクロール。
   useEffect(() => {
+    if (skipScrollRef.current) { skipScrollRef.current = false; return; }
     bottomRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length]);
 
@@ -132,7 +174,6 @@ export function XThread({ conversationId }: { conversationId: string }) {
         ...prev,
         { id: String(data?.id), body, createdAt: (data?.created_at as string) ?? new Date().toISOString(), mine: true },
       ];
-      countRef.current = next.length;
       return next;
     });
     setInput('');
@@ -198,6 +239,18 @@ export function XThread({ conversationId }: { conversationId: string }) {
 
           {/* メッセージ列 */}
           <div className="space-y-2 mb-3">
+            {hasOlder && (
+              <div className="text-center pb-1">
+                <button
+                  type="button"
+                  onClick={loadOlder}
+                  disabled={olderLoading}
+                  className="px-4 py-1.5 rounded-full text-xs font-bold bg-[color:var(--x-surface)] border border-[color:var(--x-border)] text-[color:var(--x-text-secondary)] disabled:opacity-60"
+                >
+                  {olderLoading ? '読み込み中…' : '以前のメッセージを見る'}
+                </button>
+              </div>
+            )}
             {messages.length === 0 ? (
               <p className="x-rescue-muted text-sm text-white/90 text-center py-8 drop-shadow-sm">
                 まだメッセージはありません。最初の一言を送ってみましょう。

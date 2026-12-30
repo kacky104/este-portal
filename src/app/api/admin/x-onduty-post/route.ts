@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { getBusinessDateJST, getScheduleWindowStatus, getNowJSTMinutes } from '@/lib/dutyStatus';
 import { buildDisplayHours } from '@/lib/scheduleFormat';
+import { readAllRows } from '@/lib/readAllRows';
 
 // ★★ 第1004便（2026-09-30・カッキーさん）: fukuX に「本日出勤のセラピスト」を運営（@fukues_info）名義で自動投稿する周。
 //   POST /api/admin/x-onduty-post  (Authorization: Bearer <CRON_SECRET>)
@@ -93,12 +94,13 @@ export async function POST(req: Request) {
   }
 
   // 今日の出勤（本体の出勤表）
-  const { data: sched } = await svc
+  // ★ 第2208便: 1,000件ずつ最後まで読む
+  const { data: sched } = await readAllRows((lo, hi) => svc
     .from('therapist_schedules')
     .select('therapist_id, start_time, end_time')
     .eq('schedule_date', today)
     .eq('is_active', true)
-    .limit(1000);
+    .order('therapist_id').range(lo, hi));
   const rows = ((sched ?? []) as { therapist_id: number; start_time: string | null; end_time: string | null }[])
     .map((r) => {
       const start = r.start_time ? String(r.start_time).slice(0, 5) : null;

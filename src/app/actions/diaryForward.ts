@@ -16,6 +16,7 @@ import {
   buildDiaryStatus, diaryStatusLine, diarySentLine, diaryNextStep, type DiaryStatus,
 } from '@/lib/esutamaDiaryStatus';
 import { loadCastIds } from '@/lib/mediaCastIds';
+import { readAllRows } from '@/lib/readAllRows';
 
 // 写メ日記の転送先の登録（第36便・第2弾）。
 //
@@ -335,9 +336,11 @@ export async function getEsutamaDiaryStatus(input: { salonId: string | number })
   let sent = 0, failed = 0, unknown = 0;
   let lastSentAt: string | null = null;
   if (ids.length > 0) {
-    const { data: marks, error: mErr } = await svc
+    // ★ 第2208便: 1,000件ずつ最後まで読む（店の全履歴を数えるので、1,000件で件数と「最後に送れた」がずれていた）
+    const { data: marks, error: mErr } = await readAllRows((lo, hi) => svc
       .from('diary_post_sent').select('state, sent_at, updated_at, therapist_id')
-      .eq('provider', PROVIDER).eq('slot', SLOT).in('therapist_id', ids);
+      .eq('provider', PROVIDER).eq('slot', SLOT).in('therapist_id', ids)
+      .order('diary_id').range(lo, hi));
     if (mErr) return { ok: false, error: '送信の記録を読み込めませんでした' };
     for (const m of (marks ?? []) as Array<{ state: string; sent_at: string | null }>) {
       const st = String(m.state ?? '');

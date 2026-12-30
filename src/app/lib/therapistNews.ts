@@ -6,6 +6,7 @@ import { isNewFaceActive } from '@/lib/newFace';
 import { sanitizeBadges } from '@/lib/therapistBadges';
 import { formatBodySizes } from '@/lib/bodyType';
 import { shiftRangeText } from '@/lib/scheduleFormat';
+import { readAllRows } from '@/lib/readAllRows';
 
 // セラピストNEWS（第1419便・2026-10-13・カッキーさん）。★ サーバー専用（公開の読み取りだけ）。
 //
@@ -41,12 +42,14 @@ export async function loadTherapistNews(supabase: PublicClient, salonId: number,
     .eq('is_active', true);
   const byId = new Map((ths ?? []).map((t) => [Number(t.id), t]));
   if (byId.size === 0) return [];
-  const { data: sch } = await supabase
+  // ★ 第2208便: 1,000件ずつ最後まで読む（31人×30日で約930行。人数の多い店で切れる手前だった）
+  const { data: sch } = await readAllRows((lo, hi) => supabase
     .from('therapist_schedules')
     .select('therapist_id, schedule_date, start_time, end_time')
     .in('therapist_id', [...byId.keys()])
     .in('schedule_date', dates)
-    .eq('is_active', true);
+    .eq('is_active', true)
+    .order('therapist_id').order('schedule_date').range(lo, hi));
 
   const byDate = new Map<string, Array<DailyShiftCard & { startKey: number }>>();
   for (const r of sch ?? []) {

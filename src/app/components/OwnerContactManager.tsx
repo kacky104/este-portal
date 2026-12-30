@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
+import { readAllRows } from '@/lib/readAllRows';
 
 const supabase = createClient();
 
@@ -85,7 +86,8 @@ export default function OwnerContactManager({
   const reload = async () => {
     const [{ data: noticeData }, { data: readData }, { data: inquiryData }, { data: faqData }] = await Promise.all([
       supabase.from('owner_notices').select('id, salon_id, title, body, created_at').order('created_at', { ascending: false }),
-      supabase.from('owner_notice_reads').select('notice_id'),
+      // ★ 第2208便: 1,000件ずつ最後まで読む（既読数が1,000件で止まらないように）
+      readAllRows((lo, hi) => supabase.from('owner_notice_reads').select('notice_id').order('notice_id').order('salon_id').range(lo, hi)),
       supabase.from('owner_inquiries').select('id, salon_id, subject, body, status, created_at').order('created_at', { ascending: false }),
       supabase.from('owner_faqs').select('id, question, answer, sort_order').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
     ]);

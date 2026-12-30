@@ -164,6 +164,21 @@ export async function listMyXConversations(): Promise<{ ok: true; items: ConvIte
         }
       });
 
+      // ★ 第2208便（2026-12-30）: 上の「新しい500メッセージ」に入らなかった会話は、1件ずつ最後の一言を読む。
+      //   これまでは、やり取りの多い会話が500件を使い切ると、古い会話の「最後の一言」と未読の印が出なかった。
+      //   ★ 一覧の上から LAST_FILL_MAX 会話まで（10件ずつ並べて読む）。
+      const LAST_FILL_MAX = 100;
+      const missing = convs.map((c) => String(c.id)).filter((cid) => !lastMsg.has(cid)).slice(0, LAST_FILL_MAX);
+      for (let i = 0; i < missing.length; i += 10) {
+        const part = await Promise.all(missing.slice(i, i + 10).map((cid) =>
+          supabase.from('x_messages').select('conversation_id, body, created_at, sender_profile_id')
+            .eq('conversation_id', cid).order('created_at', { ascending: false }).limit(1)));
+        for (const r of part) {
+          const m = (r.data ?? [])[0];
+          if (m) lastMsg.set(String(m.conversation_id), { body: (m.body as string) ?? '', created_at: m.created_at as string, sender: m.sender_profile_id as string });
+        }
+      }
+
       const list: ConvItem[] = convs.map((c) => {
         const cid = String(c.id);
         const otherId = c.participant_a === myId ? c.participant_b : c.participant_a;
