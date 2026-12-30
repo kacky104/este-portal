@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
 import { AccountMenu } from '@/app/components/AccountMenu';
@@ -130,9 +131,9 @@ export default async function SalonBookPage({
             トップ
           </Link>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#ec4899' }}>
+          <CardLink href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#ec4899' }}>
             {salonName || '店舗'}
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="flex-shrink-0 whitespace-nowrap" style={{ color: breadcrumbCurrentColor(theme.key), fontWeight: 600 }}>ネット予約</span>
         </nav>
@@ -177,12 +178,12 @@ export default async function SalonBookPage({
                 </>
               )}
             </p>
-            <Link
+            <CardLink
               href={`/salon/${id}`}
               className="inline-block text-sm font-bold text-pink-600 hover:opacity-80 transition-opacity"
             >
               ← 店舗ページへ戻る
-            </Link>
+            </CardLink>
           </div>
         )}
       </main>

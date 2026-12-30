@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { SalonTheme } from '@/app/lib/themes';
 import { AutoFitLine } from '@/app/components/AutoFitLine';
 
@@ -48,14 +49,14 @@ export function DailyShiftNews({
       {featured.length > 0 && (
         <div className={`mt-3 grid gap-3 px-4 sm:px-5 ${featured.length > 1 ? 'grid-cols-2' : 'grid-cols-1 sm:max-w-[320px]'}`}>
           {featured.map((p) => (
-            <Link key={p.id} href={`/therapist/${p.id}`} className="block hover:opacity-90">
+            <CardLink key={p.id} href={`/therapist/${p.id}`} className="block hover:opacity-90">
               <div className="aspect-[3/4] w-full overflow-hidden bg-slate-100">
                 {p.imageUrl
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover object-top" loading="lazy" />
                   : <div className="flex h-full w-full items-center justify-center text-3xl font-bold text-slate-300">{p.name.charAt(0)}</div>}
               </div>
-            </Link>
+            </CardLink>
           ))}
         </div>
       )}
@@ -70,7 +71,7 @@ export function DailyShiftNews({
         )}
         {featured.map((p) => (
           <div key={p.id}>
-            <p className="font-bold" style={{ color: theme.heading }}>◇ <Link href={`/therapist/${p.id}`} className="underline decoration-dotted underline-offset-2">{nameAge(p)}</Link> ◇</p>
+            <p className="font-bold" style={{ color: theme.heading }}>◇ <CardLink href={`/therapist/${p.id}`} className="underline decoration-dotted underline-offset-2">{nameAge(p)}</CardLink> ◇</p>
             <p>▶ 出勤時間：{p.hours}</p>
             {p.sizes && <p>▶ スリーサイズ：{p.sizes}</p>}
             {p.catchphrase && <p>▶ {p.catchphrase}</p>}
@@ -82,7 +83,7 @@ export function DailyShiftNews({
             <ul className="mt-1 space-y-0.5">
               {others.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/therapist/${p.id}`} className="underline decoration-dotted underline-offset-2">{nameAge(p)}</Link>
+                  <CardLink href={`/therapist/${p.id}`} className="underline decoration-dotted underline-offset-2">{nameAge(p)}</CardLink>
                   <span className="ml-2">{p.hours}</span>
                 </li>
               ))}

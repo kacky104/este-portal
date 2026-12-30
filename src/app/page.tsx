@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { ShuffledSalons, AreaLinkTabsBlock } from "./components/ShuffledSalons";
 import { TherapistScroller } from "./components/TherapistScroller";
@@ -230,7 +231,7 @@ export default async function Home() {
                       </>
                     );
                     return x.href ? (
-                      <Link key={x.label} href={x.href} className="py-[5px] px-0 sm:px-1 hover:opacity-75 transition-opacity">{body}</Link>
+                      <CardLink key={x.label} href={x.href} className="py-[5px] px-0 sm:px-1 hover:opacity-75 transition-opacity">{body}</CardLink>
                     ) : (
                       <div key={x.label} className="py-[5px] px-0 sm:px-1">{body}</div>
                     );
@@ -276,16 +277,16 @@ export default async function Home() {
                       リンク定義は QUICK_LINKS（店舗新着情報の右列と共通）に一元化。 */}
                   <div className="grid grid-cols-2 gap-1.5">
                     {QUICK_LINKS.slice(0, 2).map((l) => (
-                      <Link key={l.href} href={l.href} className="flex flex-col items-center justify-center gap-0.5 bg-white border border-slate-200 text-slate-600 px-2 py-2 hover:bg-slate-50 transition-colors">
+                      <CardLink key={l.href} href={l.href} className="flex flex-col items-center justify-center gap-0.5 bg-white border border-slate-200 text-slate-600 px-2 py-2 hover:bg-slate-50 transition-colors">
                         <span className="text-[11px] font-bold whitespace-nowrap leading-none">{l.label}</span>
-                      </Link>
+                      </CardLink>
                     ))}
                   </div>
                   <div className="grid grid-cols-4 gap-1.5">
                     {QUICK_LINKS.slice(2).map((l) => (
-                      <Link key={l.href} href={l.href} className="flex flex-col items-center justify-center gap-0.5 bg-white border border-slate-200 text-slate-600 px-2 py-2 hover:bg-slate-50 transition-colors">
+                      <CardLink key={l.href} href={l.href} className="flex flex-col items-center justify-center gap-0.5 bg-white border border-slate-200 text-slate-600 px-2 py-2 hover:bg-slate-50 transition-colors">
                         <span className="text-[11px] font-bold whitespace-nowrap leading-none">{l.label}</span>
-                      </Link>
+                      </CardLink>
                     ))}
                   </div>
                 </div>
@@ -337,13 +338,13 @@ export default async function Home() {
                 <nav aria-label="クイックメニュー" className="flex-1 min-h-0 px-4 mt-3">
                   <div className="grid grid-cols-2 grid-rows-3 gap-2 h-full">
                     {QUICK_LINKS.map((l) => (
-                      <Link
+                      <CardLink
                         key={l.href}
                         href={l.href}
                         className="flex items-center justify-center bg-white border border-slate-200 text-slate-600 hover:bg-pink-50/60 hover:border-pink-200 hover:text-pink-600 transition-colors"
                       >
                         <span className="text-sm font-bold whitespace-nowrap leading-none">{l.label}</span>
-                      </Link>
+                      </CardLink>
                     ))}
                   </div>
                 </nav>

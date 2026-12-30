@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useHydrated } from '@/lib/useHydrated';
 
 // 共通ヘッダー右端のメニュー（ハンバーガー）。
@@ -84,7 +84,7 @@ export function HamburgerMenu({ items = ITEMS, tone = 'pink' }: { items?: MenuIt
       {!mounted && (
         <nav aria-label="サイト内メニュー" className="sr-only">
           {items.map((item) => (
-            <Link key={item.href} href={item.href}>{item.label}</Link>
+            <CardLink key={item.href} href={item.href}>{item.label}</CardLink>
           ))}
         </nav>
       )}
@@ -121,14 +121,14 @@ export function HamburgerMenu({ items = ITEMS, tone = 'pink' }: { items?: MenuIt
             </div>
             <nav>
               {items.map((item) => (
-                <Link
+                <CardLink
                   key={item.href}
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className={`flex items-center px-4 py-3.5 text-sm font-semibold text-slate-700 border-b border-slate-50 ${t.hover} transition-colors`}
                 >
                   {item.label}
-                </Link>
+                </CardLink>
               ))}
             </nav>
           </div>

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { ARTICLE_CATEGORY_ORDER, articleCategoryLabel, articleCategoryChip } from '@/app/lib/articleCategories';
 
 // カテゴリ絞り込みチップ。activeKey=null は「すべて」（/jobs/column）を選択中扱い。
@@ -6,7 +6,7 @@ import { ARTICLE_CATEGORY_ORDER, articleCategoryLabel, articleCategoryChip } fro
 export function CategoryChips({ activeKey }: { activeKey: string | null }) {
   // 色はカテゴリごと（articleCategoryChip）。「すべて」はキー無し＝緑のまま。形は角丸の長方形（第1045便）。
   const chip = (href: string, label: string, active: boolean, key: string | null = null) => (
-    <Link
+    <CardLink
       key={href}
       href={href}
       aria-current={active ? 'page' : undefined}
@@ -14,7 +14,7 @@ export function CategoryChips({ activeKey }: { activeKey: string | null }) {
       style={articleCategoryChip(key, active)}
     >
       {label}
-    </Link>
+    </CardLink>
   );
 
   return (

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/app/components/Logo';
 import { createPublicClient } from '@/app/lib/supabase/public';
@@ -152,7 +152,7 @@ export async function DiaryListBody({ page }: { page: number }) {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-[3px] sm:gap-3">
             {diaries.flatMap((diary, i) => {
               const card = (
-              <Link key={diary.id} href={`/diary/${diary.id}`} className="group bg-white border border-slate-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+              <CardLink key={diary.id} href={`/diary/${diary.id}`} className="group bg-white border border-slate-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
                 <div className="aspect-square bg-slate-100 relative">
                   {/* ★ 第1401便（2026-10-11・カッキーさん）: 写真の無い日記は、プロフィール写真を出す（駅ちかと同じ見せ方）。
                       駅ちかは、写真を付けずに投稿した日記にプロフィール写真を当てて見せている。フクエスは名前の1文字だけだったので、
@@ -207,7 +207,7 @@ export async function DiaryListBody({ page }: { page: number }) {
                     </div>
                   </div>
                 </div>
-              </Link>
+              </CardLink>
               );
               if (pickupBanners.length > 0 && i === diaryInsertAt) {
                 return [card, (

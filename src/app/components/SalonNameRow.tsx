@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { SaveButton } from './SaveButton';
 
 // SSR とクライアントで挙動を合わせるためのレイアウト計測フック。
@@ -63,7 +64,7 @@ export function SalonNameRow({
             クローラが辿れる <a href> と「店名」というアンカーテキストをSSRで確保するのが目的
             （2026-08-05 SEO監査：トップ/エリアの店舗カードに <a> が1本も無かった問題の修正）。
             stopPropagation でカード側 onClick との二重遷移を防ぐ。 */}
-        <Link
+        <CardLink
           href={`/salon/${salonId}`}
           className="inline-block max-w-full"
           onClick={(e) => e.stopPropagation()}
@@ -84,7 +85,7 @@ export function SalonNameRow({
           >
             {salonName}
           </span>
-        </Link>
+        </CardLink>
       </div>
 
       {showSaveButton && (

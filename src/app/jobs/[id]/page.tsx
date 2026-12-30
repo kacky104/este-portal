@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -477,7 +478,7 @@ export default async function JobDetailPage({
             </div>
           )}
           {/* 本体フクエスへ渡る導線（サイトを跨ぐことが分かる文言に） */}
-          <Link
+          <CardLink
             href={`/salon/${job.salon.id}`}
             className="flex items-center justify-center gap-2 w-full py-3 rounded-xl border text-sm font-bold hover:bg-emerald-50 transition-colors"
             style={{ borderColor: '#6EE7B7', color: '#059669' }}
@@ -486,7 +487,7 @@ export default async function JobDetailPage({
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
-          </Link>
+          </CardLink>
         </div>
 
         {/* サロン求人の保存（お気に入り）。応募導線の直下に独立ブロックとして配置。

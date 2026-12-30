@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { useRef, useState, useEffect } from 'react';
 import { areaLabel } from '@/app/lib/areaLabel';
@@ -154,12 +154,12 @@ export function RecommendedSalonBannerSlider({ banners, hideTitle = false }: { b
       >
         {banners.map((b, i) =>
           b.salonName !== '' ? (
-            <Link key={b.id} href={`/salon/${b.salonId}`} className={cardOuter}>
+            <CardLink key={b.id} href={`/salon/${b.salonId}`} className={cardOuter}>
               {/* バナー面のインプレッション計測（おすすめ店舗バナー） */}
               <div className={cardImage}><ImpressionMark salonId={b.salonId} surface="banner" />{cardBody(b, i)}</div>
               {/* 店名（バナー下・カード全体が Link なので自身はリンクにしない＝<a>二重ネスト回避） */}
               <SalonNameCaption salonId={b.salonId} name={b.salonName} link={false} />
-            </Link>
+            </CardLink>
           ) : (
             // 非公開サロン：詳細ページに飛べないため非リンク（画像のみ・店名なし）。
             <div key={b.id} className={cardOuter}>

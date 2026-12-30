@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -315,11 +315,11 @@ export default function RankingTabs({
                   <ol className="divide-y" style={{ borderColor: theme.cardBorder }}>
                     {therapistRanking.map((t) => (
                       <li key={t.id}>
-                        <Link href={`/therapist/${t.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                        <CardLink href={`/therapist/${t.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                           <span className="w-8 flex-shrink-0 font-black" style={{ color: theme.heading }}>{t.rank}</span>
                           <span className="min-w-0 flex-1 truncate font-bold" style={{ color: theme.heading }}>{t.name || '—'}</span>
                           {t.salonName && <span className="min-w-0 truncate text-[11px]" style={{ color: theme.body }}>{t.salonName}</span>}
-                        </Link>
+                        </CardLink>
                       </li>
                     ))}
                   </ol>
@@ -418,7 +418,7 @@ export default function RankingTabs({
                             className="border-b last:border-b-0 lg:border-r lg:last:border-b lg:[&:nth-child(3n)]:border-r-0"
                             style={{ borderColor: theme.cardBorder }}
                           >
-                            <Link
+                            <CardLink
                               href={`/therapist/${t.id}`}
                               className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-pink-500/10"
                             >
@@ -446,7 +446,7 @@ export default function RankingTabs({
                               </span>
                               <RankDelta current={t.rank} prev={prevRanks.therapist[String(t.id)]} />
                               <Chevron color={theme.body} />
-                            </Link>
+                            </CardLink>
                           </li>
                         ))}
                       </ul>

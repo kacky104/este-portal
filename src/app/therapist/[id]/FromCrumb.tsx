@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useSearchParams } from 'next/navigation';
 
 // パンくずの中間項目（?from= 由来）。
@@ -20,13 +20,13 @@ export function FromCrumb({ salonId }: { salonId: number }) {
   return (
     <>
       <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-      <Link
+      <CardLink
         href={crumb.href}
         className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap"
         style={{ color: '#ec4899' }}
       >
         {crumb.label}
-      </Link>
+      </CardLink>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { toJsonLdString } from '@/app/lib/jsonLd';
 
 // 全ページ共通のパンくず「トップ › ページ名」。サロン詳細ページの様式に合わせた見た目。
@@ -34,13 +34,13 @@ export function Breadcrumb({
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLdString(ld) }} />
       )}
-      <Link
+      <CardLink
         href={root.href}
         className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap"
         style={{ color: '#ec4899' }}
       >
         {root.label}
-      </Link>
+      </CardLink>
       <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
       <span
         aria-current="page"

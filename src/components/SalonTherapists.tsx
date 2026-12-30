@@ -3,6 +3,7 @@
 import { readAllRows } from '@/lib/readAllRows';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/app/lib/supabase/client';
 import { fillTherapistImages } from '@/app/lib/therapistPlaceholder';
@@ -102,9 +103,42 @@ export type Therapist = {
 const THERAPIST_SELECT =
   `id, name, age, work_hours, area, comment, profile_image_url, ${IMASUGU_COLUMNS}, is_new_face, new_face_since, body_type, feature_badges, salon_id, user_id, catchphrase`;
 
+// ── 同じ読み取りを1回にまとめる（第2209便・2026-12-30）──────────
+// 店舗ページでは「本日の出勤」「新人」などの部品が、同じ店の therapists・出勤・日記の印・口コミ数・fukuX を
+// それぞれ読んでいた（実測：同じ読み取りが2回ずつ）。同じ中身の要求は SHARE_MS の間、同じ Promise を返す。
+// ★ 返した値は部品どうしで共有する（書き換えない。読むだけ）。★ 失敗したものは覚えない。
+const SHARE_MS = 30_000;
+const shared = new Map<string, { at: number; p: Promise<unknown> }>();
+function share<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const hit = shared.get(key);
+  if (hit && now - hit.at < SHARE_MS) return hit.p as Promise<T>;
+  if (shared.size > 200) shared.clear();
+  const p = fn();
+  shared.set(key, { at: now, p });
+  p.catch(() => { if (shared.get(key)?.p === p) shared.delete(key); });
+  return p;
+}
+const idsKey = (ids: unknown[]) => ids.map((v) => String(v)).sort().join(',');
+
+/** 店の公開中セラピスト（★ 非公開 is_active=false は出さない・第216便）。読めないときは空（これまでと同じ）。 */
+function loadSalonRows(salonId: number) {
+  return share(`rows:${salonId}`, async () => {
+    const { data } = await createClient()
+      .from('therapists')
+      .select(SALON_THERAPIST_COLUMNS)
+      .eq('salon_id', salonId)
+      .eq('is_active', true);
+    return data ?? [];
+  });
+}
+
 // ── shared schedule fetch ──────────────────────────────────────
 
-async function fetchScheduleMap(rawIds: unknown[]): Promise<Record<string, TodaySchedule>> {
+function fetchScheduleMap(rawIds: unknown[]): Promise<Record<string, TodaySchedule>> {
+  return share(`sched:${getBusinessDateJST()}:${idsKey(rawIds)}`, () => fetchScheduleMapRaw(rawIds));
+}
+async function fetchScheduleMapRaw(rawIds: unknown[]): Promise<Record<string, TodaySchedule>> {
   if (rawIds.length === 0) return {};
   const supabase = createClient();
   const today = getBusinessDateJST();
@@ -129,7 +163,10 @@ async function fetchScheduleMap(rawIds: unknown[]): Promise<Record<string, Today
 
 // ── 写メ日記の有無を1クエリでまとめて取得 ──────────────────────
 // 対象セラピストのうち diary_posts を1件以上持つ therapist_id を Set で返す（N+1回避）。
-async function fetchDiarySet(rawIds: unknown[]): Promise<Set<string>> {
+function fetchDiarySet(rawIds: unknown[]): Promise<Set<string>> {
+  return share(`diary:${idsKey(rawIds)}`, () => fetchDiarySetRaw(rawIds));
+}
+async function fetchDiarySetRaw(rawIds: unknown[]): Promise<Set<string>> {
   if (rawIds.length === 0) return new Set();
   const supabase = createClient();
   const { data } = await readAllRows((lo, hi) => supabase
@@ -142,7 +179,10 @@ async function fetchDiarySet(rawIds: unknown[]): Promise<Set<string>> {
 
 // ── 承認済み口コミ件数を1クエリでまとめて取得（therapist_id → 件数） ──────────
 // 対象セラピストの therapist_reviews（status='approved'）を therapist_id ごとに集計（N+1回避）。
-async function fetchReviewCountMap(rawIds: unknown[]): Promise<Record<string, number>> {
+function fetchReviewCountMap(rawIds: unknown[]): Promise<Record<string, number>> {
+  return share(`rev:${idsKey(rawIds)}`, () => fetchReviewCountMapRaw(rawIds));
+}
+async function fetchReviewCountMapRaw(rawIds: unknown[]): Promise<Record<string, number>> {
   if (rawIds.length === 0) return {};
   const supabase = createClient();
   const { data } = await readAllRows((lo, hi) => supabase
@@ -162,7 +202,10 @@ async function fetchReviewCountMap(rawIds: unknown[]): Promise<Record<string, nu
 // ── fukuX 利用中セラピストを1クエリでまとめて取得（auth_user_id の Set） ──────────
 // therapists.user_id (uuid) === x_profiles.auth_user_id で突き合わせ、kind='therapist' かつ
 // status='approved'（handleあり）のプロフィールを持つ user_id の集合を返す（xLink.ts と同方式）。
-async function fetchFukuXHandles(userIds: unknown[]): Promise<Map<string, string>> {
+function fetchFukuXHandles(userIds: unknown[]): Promise<Map<string, string>> {
+  return share(`fx:${idsKey(userIds)}`, () => fetchFukuXHandlesRaw(userIds));
+}
+async function fetchFukuXHandlesRaw(userIds: unknown[]): Promise<Map<string, string>> {
   const ids = [...new Set(userIds.map(u => (u == null ? '' : String(u))).filter(s => s !== ''))];
   if (ids.length === 0) return new Map();
   const supabase = createClient();
@@ -295,7 +338,7 @@ export function GridCard({ therapist, index, showJoinDate = false, from, enableW
     //   このカードは今の中身なら168pxに収まっている（実測済み）が、同じ構造なので
     //   将来の行追加で同じ事故にならないよう先に min-h へ揃えておく。
     //   ★ 小カード（h-28）は据え置き。今すぐ・保存の横スクロールで高さが揃っている前提のため。
-    <Link
+    <CardLink
       href={from ? `/therapist/${therapist.id}?from=${from}` : `/therapist/${therapist.id}`}
       className={`text-left w-full border border-pink-50 bg-white shadow-sm flex ${largeImage ? 'min-h-[168px]' : 'h-28'} overflow-hidden hover:border-pink-200 hover:shadow-md transition-all duration-200${working ? ' therapist-working-shimmer' : ''}`}
     >
@@ -448,7 +491,7 @@ export function GridCard({ therapist, index, showJoinDate = false, from, enableW
           )}
         </div>
       </div>
-    </Link>
+    </CardLink>
   );
 
   if (!showSaveButton) return card;
@@ -493,7 +536,7 @@ function MiniCard({ therapist, index, fill = false }: { therapist: Therapist; in
   const bodySizes = formatBodySizes(therapist.bodyType);
 
   return (
-    <Link
+    <CardLink
       href={`/therapist/${therapist.id}`}
       className={`relative overflow-hidden shadow-md transition-all duration-300 ${fill ? 'block w-full h-full' : 'flex-shrink-0 w-[105px] h-[153px] md:w-[150px] md:h-56 hover:-translate-y-1 hover:shadow-xl'}`}
     >
@@ -555,7 +598,7 @@ function MiniCard({ therapist, index, fill = false }: { therapist: Therapist; in
           <p className={`font-bold leading-tight drop-shadow whitespace-nowrap overflow-hidden text-ellipsis mt-0.5 ${fill ? 'text-[16px]' : 'text-[11.5px]'}`}>{therapist.catchphrase}</p>
         )}
       </div>
-    </Link>
+    </CardLink>
   );
 }
 
@@ -566,7 +609,7 @@ function MiniCard({ therapist, index, fill = false }: { therapist: Therapist; in
 // ★ imageUrl（第218便）: /admin「セラピスト共通画像設定」の「一覧を見る」カードの画像。★ あれば画像だけ（文字は重ねない）。角は直角。
 function ViewAllCard({ href, imageUrl = null }: { href: string; imageUrl?: string | null }) {
   return (
-    <Link
+    <CardLink
       href={href}
       className={`relative rounded-none overflow-hidden ${imageUrl ? 'bg-slate-100' : 'border border-pink-200 bg-gradient-to-b from-pink-50 to-fuchsia-100 hover:from-pink-100 hover:to-fuchsia-200'} flex flex-col items-center justify-center gap-2 transition-colors shadow-sm flex-shrink-0 w-[105px] h-[153px] md:w-[150px] md:h-56`}
     >
@@ -583,7 +626,7 @@ function ViewAllCard({ href, imageUrl = null }: { href: string; imageUrl?: strin
           <p className="font-bold text-pink-600 text-center leading-snug text-[12px]">全部見る</p>
         </>
       )}
-    </Link>
+    </CardLink>
   );
 }
 
@@ -697,12 +740,7 @@ export function SalonTherapists({ salonId }: { salonId: number }) {
   useEffect(() => {
     (async () => {
       const supabase = createClient();
-      const { data: rows } = await supabase
-        .from('therapists')
-        .select(SALON_THERAPIST_COLUMNS)
-        .eq('salon_id', salonId)
-        // ★ 非公開（is_active=false）は出さない（第216便の方針・2026-09-08）。★ 本人ページは404なので、出すとリンク切れになる。
-        .eq('is_active', true);
+      const rows = await loadSalonRows(salonId); // ★ 第2209便: 同じページの部品どうしで1回にまとめる
 
       const rawIds = (rows ?? []).map(t => t.id);
       const userIds = (rows ?? []).map(t => t.user_id);
@@ -796,12 +834,7 @@ export function SalonOnDutyExcludingNow({ salonId, theme }: { salonId: number; t
   useEffect(() => {
     (async () => {
       const supabase = createClient();
-      const { data: rows } = await supabase
-        .from('therapists')
-        .select(SALON_THERAPIST_COLUMNS)
-        .eq('salon_id', salonId)
-        // ★ 非公開（is_active=false）は出さない（第216便の方針・2026-09-08）。★ 本人ページは404なので、出すとリンク切れになる。
-        .eq('is_active', true);
+      const rows = await loadSalonRows(salonId); // ★ 第2209便: 同じページの部品どうしで1回にまとめる
 
       const rawIds = (rows ?? []).map(t => t.id);
       const userIds = (rows ?? []).map(t => t.user_id);
@@ -917,12 +950,7 @@ export function SalonAllTherapists({ salonId, limit, from, showSaveButton = fals
     if (hasInitial) return;  // サーバー取得済み。二重フェッチしない。
     (async () => {
       const supabase = createClient();
-      const { data: rows } = await supabase
-        .from('therapists')
-        .select(SALON_THERAPIST_COLUMNS)
-        .eq('salon_id', salonId)
-        // ★ 非公開（is_active=false）は出さない（第216便の方針・2026-09-08）。★ 本人ページは404なので、出すとリンク切れになる。
-        .eq('is_active', true);
+      const rows = await loadSalonRows(salonId); // ★ 第2209便: 同じページの部品どうしで1回にまとめる
 
       const rawIds = (rows ?? []).map(t => t.id);
       const userIds = (rows ?? []).map(t => t.user_id);
@@ -1029,12 +1057,7 @@ export function SalonNewFaceTherapists({
   useEffect(() => {
     (async () => {
       const supabase = createClient();
-      const { data: rows } = await supabase
-        .from('therapists')
-        .select(SALON_THERAPIST_COLUMNS)
-        .eq('salon_id', salonId)
-        // ★ 非公開（is_active=false）は出さない（第216便の方針・2026-09-08）。★ 本人ページは404なので、出すとリンク切れになる。
-        .eq('is_active', true);
+      const rows = await loadSalonRows(salonId); // ★ 第2209便: 同じページの部品どうしで1回にまとめる
 
       const rawIds = (rows ?? []).map(t => t.id);
       const userIds = (rows ?? []).map(t => t.user_id);
@@ -1092,7 +1115,7 @@ export function SalonNewFaceTherapists({
     return (
       <div className="mt-8 rounded-3xl p-6 border shadow-sm text-center space-y-4" style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}>
         <p className="text-sm" style={{ color: theme.body }}>{emptyMessage}</p>
-        <Link href={`/salon/${salonId}/therapists`} className="inline-block text-sm font-bold" style={{ color: '#ec4899' }}>在籍セラピスト一覧を見る ›</Link>
+        <CardLink href={`/salon/${salonId}/therapists`} className="inline-block text-sm font-bold" style={{ color: '#ec4899' }}>在籍セラピスト一覧を見る ›</CardLink>
       </div>
     );
   }
@@ -1111,7 +1134,7 @@ export function SalonNewFaceTherapists({
 
   const allButton = showAllButton && (
     <div className="mt-4 text-center">
-      <Link
+      <CardLink
         href={`/salon/${salonId}/newface`} // ★ 第499便: 新人だけの一覧へ（前はセラピスト一覧だった）
         className="inline-flex items-center justify-center text-white shadow-sm hover:opacity-90 transition-opacity"
         style={{
@@ -1123,7 +1146,7 @@ export function SalonNewFaceTherapists({
         }}
       >
         すべて見る
-      </Link>
+      </CardLink>
     </div>
   );
 

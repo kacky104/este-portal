@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import Image from 'next/image';
 import { areaLabel } from '@/app/lib/areaLabel';
@@ -239,7 +240,7 @@ export default async function MemberPage() {
               style={{ scrollbarWidth: 'none' } as React.CSSProperties}
             >
               {recentSalons.map(salon => (
-                <Link
+                <CardLink
                   key={salon.id}
                   href={`/salon/${salon.id}`}
                   className="group flex-shrink-0 w-40 rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden hover:border-pink-200 hover:shadow-md transition-all"
@@ -253,7 +254,7 @@ export default async function MemberPage() {
                     <p className="text-sm font-bold text-slate-700 line-clamp-1 group-hover:text-pink-600 transition-colors">{salon.name}</p>
                     {salon.area && <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">{areaLabel(salon.area)}</p>}
                   </div>
-                </Link>
+                </CardLink>
               ))}
             </div>
           </section>
@@ -271,7 +272,7 @@ export default async function MemberPage() {
               style={{ scrollbarWidth: 'none' } as React.CSSProperties}
             >
               {recentTherapists.map(t => (
-                <Link
+                <CardLink
                   key={t.id}
                   href={`/therapist/${t.id}`}
                   className="group flex-shrink-0 w-20 text-center"
@@ -286,7 +287,7 @@ export default async function MemberPage() {
                     )}
                   </div>
                   <p className="text-xs font-medium text-slate-600 line-clamp-1 mt-1.5 group-hover:text-purple-600 transition-colors">{t.name}</p>
-                </Link>
+                </CardLink>
               ))}
             </div>
           </section>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useRouter } from 'next/navigation';
 import type { SalonTheme } from '@/app/lib/themes';
 import { isNewFaceActive } from '@/lib/newFace';
@@ -124,7 +124,7 @@ function TherapistCard({ t, isToday, salonId }: { t: DaySchedule; isToday: boole
         バッジ容器（FeatureBadges の max-h-[33px]）だけなので、そこだけ 33px→26px に潰されて
         バッジの2行目が半分切れていた（口コミの無いカードは168pxに収まるので無事＝発見が遅れた）。
         固定に戻すなら「全部載ったときに何を削るか」を先に決めること。 */}
-    <Link
+    <CardLink
       href={`/therapist/${t.id}?from=schedule`}
       className={`border border-slate-200 bg-white shadow-sm flex min-h-[168px] overflow-hidden hover:shadow-md transition-all duration-200${working ? ' therapist-working-shimmer' : ''}`}
     >
@@ -209,7 +209,7 @@ function TherapistCard({ t, isToday, salonId }: { t: DaySchedule; isToday: boole
           </div>
         )}
       </div>
-    </Link>
+    </CardLink>
       {/* 保存ボタン（名前行の右端＝カード右上）。Link の外側に重ね、anchor 内ネストとスパーククリップを回避。 */}
       <div className="absolute top-3 right-3 z-20">
         <SaveButton

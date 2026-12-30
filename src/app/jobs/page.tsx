@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
 import type { CSSProperties } from 'react';
@@ -343,7 +344,7 @@ export default async function JobsPage() {
               {f.links.length > 0 && (
                 <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                   {f.links.map((l) => (
-                    <Link key={l.href} href={l.href} className="text-[12.5px] font-bold hover:underline" style={{ color: '#059669' }}>{l.label} →</Link>
+                    <CardLink key={l.href} href={l.href} className="text-[12.5px] font-bold hover:underline" style={{ color: '#059669' }}>{l.label} →</CardLink>
                   ))}
                 </p>
               )}

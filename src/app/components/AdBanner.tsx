@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import type { AdBanner as Banner } from '@/app/lib/adBanners';
@@ -95,9 +95,9 @@ export function AdBanner({ banners, spacingClassName = 'my-6 sm:my-8' }: { banne
         {img}
       </a>
     ) : (
-      <Link href={link.href} className={boxClass}>
+      <CardLink href={link.href} className={boxClass}>
         {img}
-      </Link>
+      </CardLink>
     );
   }
   // リンク先なし：非リンク（画像のみ）。

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import type { TherapistPickupBanner as Banner } from '@/app/lib/therapistPickupBanners';
@@ -127,9 +127,9 @@ export function TherapistPickupBanner({ banners }: { banners: Banner[] }) {
         {content}
       </a>
     ) : (
-      <Link href={link.href} className={outerClass}>
+      <CardLink href={link.href} className={outerClass}>
         {content}
-      </Link>
+      </CardLink>
     );
   }
   // リンク先なし：非リンク（画像のみ＋キャプション）。

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ReviewBonusNote } from '@/app/components/ReviewBonusNote';
 import Link from "next/link";
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
 import { AccountMenu } from '@/app/components/AccountMenu';
@@ -162,9 +163,9 @@ export default async function SalonReviewsPage({
             トップ
           </Link>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#ec4899' }}>
+          <CardLink href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#ec4899' }}>
             {salonName || '店舗'}
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="flex-shrink-0 whitespace-nowrap" style={{ color: breadcrumbCurrentColor(theme.key), fontWeight: 600 }}>口コミ</span>
         </nav>
@@ -194,7 +195,7 @@ export default async function SalonReviewsPage({
 
         {/* 口コミを書く（第846便）: セラピストの口コミ一覧と同じボタン・右寄せ。行き先は店舗の投稿ページ（セラピストを選ぶ／無料掲載は店舗宛て）。 */}
         <div className="flex justify-end mb-3">
-          <Link
+          <CardLink
             href={`/salon/${id}/review/new`}
             className="inline-flex items-center gap-1.5 text-sm font-bold text-white px-4 py-2 rounded-xl shadow-sm flex-shrink-0 hover:opacity-90 transition-opacity"
             style={{ background: 'linear-gradient(95deg,#FB923C,#DB2777)' }}
@@ -204,7 +205,7 @@ export default async function SalonReviewsPage({
               <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" />
             </svg>
             口コミを書く
-          </Link>
+          </CardLink>
         </div>
         <ReviewBonusNote className="-mt-2 mb-3 text-right" />
 

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useRef, useState, useLayoutEffect, useEffect } from 'react';
 
 // バナー（ピックアップ店舗 / おすすめ店舗）の「下」に表示する店名キャプション。
@@ -53,8 +53,8 @@ export function SalonNameCaption({ salonId, name, link = true }: { salonId: numb
 
   if (!link) return inner;
   return (
-    <Link href={`/salon/${salonId}`} className="block hover:opacity-80 transition-opacity">
+    <CardLink href={`/salon/${salonId}`} className="block hover:opacity-80 transition-opacity">
       {inner}
-    </Link>
+    </CardLink>
   );
 }

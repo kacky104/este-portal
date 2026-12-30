@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -155,13 +156,13 @@ export default async function TherapistReviewsPage({
             トップ
           </Link>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link href={`/salon/${salonId}`} className="hover:opacity-80 transition-opacity inline-block max-w-[30%] truncate align-middle" style={{ color: '#ec4899' }}>
+          <CardLink href={`/salon/${salonId}`} className="hover:opacity-80 transition-opacity inline-block max-w-[30%] truncate align-middle" style={{ color: '#ec4899' }}>
             {salonName}
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link href={`/therapist/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[30%] truncate align-middle" style={{ color: '#ec4899' }}>
+          <CardLink href={`/therapist/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[30%] truncate align-middle" style={{ color: '#ec4899' }}>
             {therapistName}
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="flex-shrink-0 whitespace-nowrap" style={{ color: breadcrumbCurrentColor(theme.key), fontWeight: 600 }}>口コミ</span>
         </nav>
@@ -181,13 +182,13 @@ export default async function TherapistReviewsPage({
         {/* 集計サマリ＋全口コミ一覧（白カード・セラピスト詳細と同体裁） */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
           <div className="flex justify-end">
-            <Link
+            <CardLink
               href={`/salon/${salonId}/review/new`}
               className="inline-block text-sm font-bold text-white px-4 py-2 rounded-xl shadow-sm flex-shrink-0"
               style={{ background: 'linear-gradient(95deg,#FB923C,#DB2777)' }}
             >
               口コミを書く
-            </Link>
+            </CardLink>
           </div>
           <ReviewSummary stats={reviewStats} />
           {/* 一覧はページネーション（20件/ページ・URL同期）。ページ番号読み取りはクライアント側のみ。

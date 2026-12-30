@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { featureTagColor } from '@/app/lib/jobs';
 
@@ -81,7 +81,7 @@ export function FeatureBrowseClient({
             {openCategory.tags.map((t) => {
               const c = featureTagColor(t.slug);
               return (
-              <Link
+              <CardLink
                 key={t.slug}
                 href={t.href}
                 aria-current={t.active ? 'page' : undefined}
@@ -93,7 +93,7 @@ export function FeatureBrowseClient({
                 }
               >
                 {t.label}
-              </Link>
+              </CardLink>
               );
             })}
           </div>

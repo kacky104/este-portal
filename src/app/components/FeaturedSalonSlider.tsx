@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { areaLabel } from '@/app/lib/areaLabel';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -157,7 +157,7 @@ export function FeaturedSalonSlider({ salons }: { salons: FeaturedSalon[] }) {
                       )}
                     </div>
 
-                    <Link
+                    <CardLink
                       href={`/salon/${salon.salonId}`}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-pink-600 text-xs font-black hover:bg-pink-50 transition-colors shadow-md"
                       onClick={e => e.stopPropagation()}
@@ -166,7 +166,7 @@ export function FeaturedSalonSlider({ salons }: { salons: FeaturedSalon[] }) {
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                         <path d="M5 12h14M12 5l7 7-7 7" />
                       </svg>
-                    </Link>
+                    </CardLink>
                   </div>
                 </div>
               </div>

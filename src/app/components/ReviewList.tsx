@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { ApprovedReview } from '@/app/lib/reviews';
 import { Stars } from './Stars';
 
@@ -59,18 +59,18 @@ export function ReviewList({ reviews }: { reviews: ApprovedReview[] }) {
             <div className="flex items-center gap-2 mb-1">
               {/* ★ 第1141便: 丸い写真も同じ行き先（その子の個別ページ）。店舗あての口コミ（therapistId なし）はリンクにしない */}
               {r.therapistId != null ? (
-                <Link href={`/therapist/${r.therapistId}`} className="flex-shrink-0" aria-label={`${r.therapistName}さんのページへ`}>
+                <CardLink href={`/therapist/${r.therapistId}`} className="flex-shrink-0" aria-label={`${r.therapistName}さんのページへ`}>
                   <ReviewAvatar name={r.therapistName} image={r.therapistImage ?? null} />
-                </Link>
+                </CardLink>
               ) : (
                 <ReviewAvatar name={r.therapistName} image={r.therapistImage ?? null} />
               )}
               {r.salonName ? (
                 <p className="text-[12px] min-w-0 truncate">
-                  <Link href={`/therapist/${r.therapistId}`} className="font-bold text-pink-600 hover:underline">{r.therapistName}</Link>
+                  <CardLink href={`/therapist/${r.therapistId}`} className="font-bold text-pink-600 hover:underline">{r.therapistName}</CardLink>
                   <span className="text-slate-400"> ・ </span>
                   {r.salonId ? (
-                    <Link href={`/salon/${r.salonId}`} className="text-slate-500 hover:underline">{r.salonName}</Link>
+                    <CardLink href={`/salon/${r.salonId}`} className="text-slate-500 hover:underline">{r.salonName}</CardLink>
                   ) : (
                     <span className="text-slate-500">{r.salonName}</span>
                   )}
@@ -78,9 +78,9 @@ export function ReviewList({ reviews }: { reviews: ApprovedReview[] }) {
               ) : (
                 // ★ 第1141便（カッキーさん）: 「◯◯さんへの口コミ」を押すと、その子の個別ページへ（店舗あての口コミ＝therapistId なしは文字のまま）
                 r.therapistId != null ? (
-                  <Link href={`/therapist/${r.therapistId}`} className="text-[12px] font-bold text-pink-600 hover:underline">
+                  <CardLink href={`/therapist/${r.therapistId}`} className="text-[12px] font-bold text-pink-600 hover:underline">
                     {r.therapistName}さんへの口コミ
-                  </Link>
+                  </CardLink>
                 ) : (
                   <p className="text-[12px] font-bold text-pink-600">{r.therapistName}さんへの口コミ</p>
                 )

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { createClient } from '@/app/lib/supabase/client';
 import { DiaryDate } from '@/components/DiaryDate';
 import { DiaryNewBadge } from '@/components/DiaryNewBadge';
@@ -77,7 +77,7 @@ function DiaryCard({ diary, emphasized = false }: { diary: DiaryView; emphasized
   const sizeCls = emphasized ? 'w-[105px] h-[153px] md:w-[150px] md:h-56' : 'w-52 h-72';
 
   return (
-    <Link
+    <CardLink
       href={`/diary/${diary.id}`}
       className={`relative text-left group flex-shrink-0 ${sizeCls} overflow-hidden shadow-sm hover:-translate-y-1 hover:shadow-lg transition-all duration-300 bg-gradient-to-br from-pink-300 to-rose-400`}
     >
@@ -128,7 +128,7 @@ function DiaryCard({ diary, emphasized = false }: { diary: DiaryView; emphasized
           <span className="flex-shrink-0 text-[10px] text-pink-300 font-bold">日記を見る →</span>
         </div>
       )}
-    </Link>
+    </CardLink>
   );
 }
 
@@ -136,7 +136,7 @@ function DiaryCard({ diary, emphasized = false }: { diary: DiaryView; emphasized
 
 function DiaryViewAllCard({ href }: { href: string }) {
   return (
-    <Link
+    <CardLink
       href={href}
       className="relative flex-shrink-0 w-[105px] h-[153px] md:w-[150px] md:h-56 rounded-2xl overflow-hidden border border-pink-200 bg-gradient-to-b from-pink-50 to-fuchsia-100 flex flex-col items-center justify-center gap-2 hover:from-pink-100 hover:to-fuchsia-200 transition-colors shadow-sm"
     >
@@ -146,7 +146,7 @@ function DiaryViewAllCard({ href }: { href: string }) {
         </svg>
       </div>
       <p className="text-[12px] font-bold text-pink-600 text-center leading-snug">全部見る</p>
-    </Link>
+    </CardLink>
   );
 }
 
@@ -238,7 +238,7 @@ export function SalonDiaryCircles({
 
       <div className="flex gap-1 overflow-x-auto pb-2 scrollbar-pink w-full">
         {list.map((d) => (
-          <Link
+          <CardLink
             key={d.id}
             href={`/diary/${d.id}`}
             className="flex-shrink-0 flex flex-col items-center gap-1.5 group"
@@ -266,11 +266,11 @@ export function SalonDiaryCircles({
             <span className="text-[10px] leading-tight text-center truncate w-full" style={{ color: heading }}>
               {d.therapistName}
             </span>
-          </Link>
+          </CardLink>
         ))}
 
         {/* 末尾：一覧を見る */}
-        <Link
+        <CardLink
           href={`/salon/${salonId}/diary`}
           className="flex-shrink-0 flex flex-col items-center gap-1.5"
           style={{ width: ITEM }}
@@ -284,7 +284,7 @@ export function SalonDiaryCircles({
             </svg>
           </span>
           <span className="text-[10px] leading-tight text-center font-bold text-pink-600">一覧を見る</span>
-        </Link>
+        </CardLink>
       </div>
     </div>
   );

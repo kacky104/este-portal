@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { createClient } from '@/app/lib/supabase/client';
 import { NewBadge } from '@/components/NewBadge';
 import Image from 'next/image';
@@ -298,14 +298,14 @@ export function SalonCardTabs({ salonId, reviewCount, ratingNode, counts, therap
     <div id={isHidden ? undefined : panelId} hidden={isHidden} className="px-2 pt-2 pb-3">
       <p className="text-[13.5px] leading-relaxed text-slate-700 break-words">
         {intro}
-        <Link
+        <CardLink
           href={`/salon/${salonId}`}
           onClick={(e) => e.stopPropagation()}
           aria-label={introTab.moreFull}
           className="ml-2 whitespace-nowrap text-[13px] font-bold text-pink-700 hover:text-pink-600"
         >
           {introTab.more} ›
-        </Link>
+        </CardLink>
       </p>
     </div>
   );
@@ -334,33 +334,33 @@ export function SalonCardTabs({ salonId, reviewCount, ratingNode, counts, therap
         {l.status === 'error' && <p className="h-16 flex items-center text-[13.5px] text-slate-500">読み込めませんでした。下のリンクからご覧ください。</p>}
         {l.status === 'ready' && l.rows.length === 0 && <p className="h-16 flex items-center text-[13.5px] text-slate-500">下のリンクからご覧ください。</p>}
         {rows.slice(0, CARD_TAB_ROWS).map((r) => (
-          <Link
+          <CardLink
             key={r.key}
             href={r.href}
             onClick={(e) => e.stopPropagation()}
             className="flex h-8 min-w-0 items-center gap-2 border-b border-slate-100"
           >
             {rowInner(r)}
-          </Link>
+          </CardLink>
         ))}
       </div>
       <div className="flex h-8 min-w-0 items-center justify-end gap-2">
         {third && (
-          <Link href={third.href} onClick={(e) => e.stopPropagation()} className="flex h-8 min-w-0 flex-1 items-center gap-2">
+          <CardLink href={third.href} onClick={(e) => e.stopPropagation()} className="flex h-8 min-w-0 flex-1 items-center gap-2">
             {rowInner(third)}
-          </Link>
+          </CardLink>
         )}
         {t.key === 'review' && ratingNode && (
           <div className="flex h-8 min-w-0 flex-1 items-center gap-1.5 overflow-hidden">{ratingNode}</div>
         )}
-        <Link
+        <CardLink
           href={`/salon/${salonId}/${t.path}`}
           onClick={(e) => e.stopPropagation()}
           aria-label={t.moreFull}
           className="flex-shrink-0 text-[13px] font-bold text-pink-700 hover:text-pink-600"
         >
           {t.more} ›
-        </Link>
+        </CardLink>
       </div>
     </div>
     );

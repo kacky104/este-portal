@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { createClient } from '@/app/lib/supabase/client';
 import { fillTherapistImages } from '@/app/lib/therapistPlaceholder';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
@@ -159,13 +159,13 @@ export function ImasuguList({
                   <span className="font-medium text-pink-600 whitespace-nowrap flex-shrink-0 ml-2">{hours}</span>
                 )}
               </div>
-              <Link
+              <CardLink
                 href={`/therapist/${t.id}`}
                 className="mt-auto inline-flex items-center justify-center text-white shadow-sm hover:opacity-90 transition-opacity"
                 style={{ background: 'linear-gradient(to right, #ec4899, #f97316)', color: '#ffffff', borderRadius: '9999px', padding: '10px 24px', fontWeight: 600 }}
               >
                 プロフィールを見る
-              </Link>
+              </CardLink>
             </div>
           </div>
         );

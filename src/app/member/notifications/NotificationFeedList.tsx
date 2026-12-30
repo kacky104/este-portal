@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { NotificationFeed } from '@/app/lib/notifications';
 
 // ★ 第1581便: お知らせ・新着の一覧（もとは /member/notifications/page.tsx の本体）。
@@ -28,7 +29,7 @@ export function NotificationFeedList({ items, cappedSalons }: { items: Notificat
               const typeLabel = isCoupon ? 'クーポン' : 'お知らせ';
               return (
                 <li key={item.key}>
-                  <Link
+                  <CardLink
                     href={item.href}
                     className={`block rounded-2xl border bg-white p-4 shadow-sm hover:shadow-md transition-all ${
                       item.isUnread ? 'border-pink-200 bg-pink-50/40' : 'border-slate-100'
@@ -50,19 +51,19 @@ export function NotificationFeedList({ items, cappedSalons }: { items: Notificat
                       <span className="ml-auto flex-shrink-0 text-[11px] text-slate-400">{formatAt(item.at)}</span>
                     </div>
                     <p className="text-sm font-bold text-slate-700 line-clamp-2">{item.title}</p>
-                  </Link>
+                  </CardLink>
                   {/* ★★ この店には出していない新着がまだある（第103便）。
                       ★ 件数は出さない——「ほか300件」になりうるため。
                         会員は件数で何かを決めるわけではなく、「ほかにもある」と分かればよい。 */}
                   {item.hasMore && (
                     <div className="pl-4 pt-1.5">
-                      <Link
+                      <CardLink
                         href={`/salon/${item.salonId}`}
                         className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-pink-600 transition-colors"
                       >
                         この店のお知らせ・クーポンをすべて見る
                         <span aria-hidden="true">›</span>
-                      </Link>
+                      </CardLink>
                     </div>
                   )}
                 </li>

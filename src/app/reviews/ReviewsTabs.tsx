@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -130,7 +130,7 @@ function Chevron({ color }: { color: string }) {
 // ランキング1行：順位（or 王冠）＋丸アイコン＋名前・所属店＋件数・★総合平均。行全体でセラピストページへ。
 function RankRow({ t, badge, theme }: { t: TherapistReviewRankItem; badge: ReactNode; theme: SalonTheme }) {
   return (
-    <Link
+    <CardLink
       href={`/therapist/${t.id}`}
       className={`flex items-center gap-3 px-4 py-3 transition-colors ${
         theme.key === 'black' ? 'hover:bg-white/10' : 'hover:bg-black/5'
@@ -170,7 +170,7 @@ function RankRow({ t, badge, theme }: { t: TherapistReviewRankItem; badge: React
         </span>
       </span>
       <Chevron color={theme.body} />
-    </Link>
+    </CardLink>
   );
 }
 

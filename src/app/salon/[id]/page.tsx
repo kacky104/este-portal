@@ -1,5 +1,6 @@
 import { getCalendarDateJST } from '@/lib/dutyStatus';
 import Link from "next/link";
+import { CardLink } from '@/components/CardLink';
 import { PointShopBadgeCenter } from "@/app/components/PointShopBadgeCenter";
 import type { Metadata } from "next";
 import { areaLabel } from "@/app/lib/areaLabel";
@@ -608,7 +609,7 @@ export default async function SalonPage({
             {/* 1段目：本日出勤 / 料金 / 写メ日記 */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {/* 本日出勤（週間出勤予定ページへのリンク） */}
-              <Link href={`/salon/${id}/schedule`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/schedule`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 {/* 本日出勤人数のハートバッジ（1名以上のときのみ右上にはみ出して表示）。Link内のためタップでも遷移する。 */}
                 {onDutyCount > 0 && (
                   <svg
@@ -627,9 +628,9 @@ export default async function SalonPage({
                   <path d="M16 11l2 2 4-4" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>本日出勤</span>
-              </Link>
+              </CardLink>
               {/* 今すぐ（顔＋ハート・今すぐ一覧ページへのリンク） */}
-              <Link href={`/salon/${id}/imasugu`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/imasugu`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 {/* 今すぐ人数のハートバッジ（時刻ベース判定のためクライアントで算出。0名なら非表示）。本日出勤カードと同一デザイン。 */}
                 <ImasuguCountBadge salonId={Number(id)} fill={heart.fill} num={heart.num} />
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" style={{ color: qn.icon }}>
@@ -639,9 +640,9 @@ export default async function SalonPage({
                   <path d="M12 17c1.5 -1.2 2.6 -2.1 2.6 -3.2a1.3 1.3 0 0 0 -2.6 -0.6a1.3 1.3 0 0 0 -2.6 0.6c0 1.1 1.1 2 2.6 3.2z" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>今すぐ</span>
-              </Link>
+              </CardLink>
               {/* 写メ日記（サロンの写メ日記一覧ページへのリンク） */}
-              <Link href={`/salon/${id}/diary`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/diary`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 {/* 48時間以内の投稿数のハートバッジ（1件以上のときのみ右上にはみ出して表示） */}
                 {diaryRecentCount > 0 && (
                   <svg
@@ -659,13 +660,13 @@ export default async function SalonPage({
                   <circle cx="12" cy="13" r="3" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>写メ日記</span>
-              </Link>
+              </CardLink>
             </div>
 
             {/* 2段目：今すぐ / クーポン / 口コミ（装飾のみ） */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {/* 料金（¥・コースメニュー・料金表ページへのリンク） */}
-              <Link href={`/salon/${id}/price`} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/price`} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" style={{ color: qn.icon }}>
                   <path d="M12 13L7 5" />
                   <path d="M12 13l5-8" />
@@ -674,9 +675,9 @@ export default async function SalonPage({
                   <path d="M8 17h8" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>料金</span>
-              </Link>
+              </CardLink>
               {/* 口コミ（記入＝鉛筆アイコン・店舗の口コミ一覧ページへのリンク。fukuXの二重吹き出しと紛らわしいため変更） */}
-              <Link href={`/salon/${id}/reviews`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/reviews`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 {/* 承認済み口コミ総数のハートバッジ（1件以上のときのみ右上にはみ出して表示）。本日出勤カードと同一デザイン。 */}
                 {salonReviewStats.count > 0 && (
                   <svg
@@ -695,9 +696,9 @@ export default async function SalonPage({
                   <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>口コミ</span>
-              </Link>
+              </CardLink>
               {/* クーポン（チケット・掲載型クーポン一覧ページへのリンク） */}
-              <Link href={`/salon/${id}/coupon`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/coupon`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 {/* 発行中クーポン枚数のハートバッジ（1枚以上のときのみ右上にはみ出して表示）。本日出勤カードと同一デザイン。Link内のためタップでも遷移する。 */}
                 {couponCount > 0 && (
                   <svg
@@ -717,13 +718,13 @@ export default async function SalonPage({
                   <path d="M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-3a2 2 0 0 0 0 -4v-3a2 2 0 0 1 2 -2" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>クーポン</span>
-              </Link>
+              </CardLink>
             </div>
 
             {/* 3段目：セラピスト一覧 / お知らせ / 店舗情報 */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {/* セラピスト一覧（大人数グループ） */}
-              <Link href={`/salon/${id}/therapists`} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/therapists`} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" style={{ color: qn.icon }}>
                   <path d="M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
                   <path d="M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1" />
@@ -733,9 +734,9 @@ export default async function SalonPage({
                   <path d="M3 13v-1a2 2 0 0 1 2 -2h2" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>セラピスト一覧</span>
-              </Link>
+              </CardLink>
               {/* お知らせ（鳴るベル） */}
-              <Link href={`/salon/${id}/news`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/news`} className="relative flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 {/* 48時間以内のお知らせ投稿数のハートバッジ（1件以上のときのみ右上にはみ出して表示）。本日出勤カードと同一デザイン。 */}
                 {announcementRecentCount > 0 && (
                   <svg
@@ -755,9 +756,9 @@ export default async function SalonPage({
                   <path d="M3 6.727a11.05 11.05 0 0 1 2.792 -3.727" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>お知らせ</span>
-              </Link>
+              </CardLink>
               {/* 店舗情報（ストア） */}
-              <Link href={`/salon/${id}/info`} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+              <CardLink href={`/salon/${id}/info`} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" style={{ color: qn.icon }}>
                   <path d="M3 21l18 0" />
                   <path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" />
@@ -766,7 +767,7 @@ export default async function SalonPage({
                   <path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" />
                 </svg>
                 <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>店舗情報</span>
-              </Link>
+              </CardLink>
             </div>
 
             {/* 4段目：空枠（将来用プレースホルダ）／ fukuX ／ 女性求人。
@@ -820,16 +821,16 @@ export default async function SalonPage({
               <section className="mt-[5px] rounded-3xl px-5 py-3 border shadow-sm" style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <h2 className="text-base font-bold" style={{ color: theme.heading }}>おすすめセラピストNEWS</h2>
-                  <Link href={`/salon/${id}/therapist-news`} className="flex-shrink-0 text-[13px] font-bold text-pink-600 hover:opacity-80">一覧を見る →</Link>
+                  <CardLink href={`/salon/${id}/therapist-news`} className="flex-shrink-0 text-[13px] font-bold text-pink-600 hover:opacity-80">一覧を見る →</CardLink>
                 </div>
                 <ul className="divide-y" style={{ borderColor: theme.cardBorder }}>
                   {therapistNews.map((n) => (
                     <li key={n.date}>
-                      <Link href={`/salon/${id}/therapist-news#d-${n.date}`} className="flex items-baseline gap-2 py-2 text-[13px] hover:opacity-80">
+                      <CardLink href={`/salon/${id}/therapist-news#d-${n.date}`} className="flex items-baseline gap-2 py-2 text-[13px] hover:opacity-80">
                         <span className="flex-none tabular-nums" style={{ color: theme.body }}>{Number(n.date.slice(5, 7))}/{Number(n.date.slice(8, 10))}</span>
                         {/* ★ 第1425便: 名前が長くても1行に収まるまで文字を小さくする（13px → 9px） */}
                         <AutoFitLine text={n.title.replace(/^\d+\/\d+\s*/, '')} max={13} min={9} color={theme.heading} className="flex-1" />
-                      </Link>
+                      </CardLink>
                     </li>
                   ))}
                 </ul>
@@ -842,7 +843,7 @@ export default async function SalonPage({
                 <div className="flex items-center gap-2 min-w-0">
                   <h2 className="text-base font-bold" style={{ color: theme.heading }}>本日の出勤セラピスト<span className="text-2xl font-extrabold mx-1" style={{ color: '#ec4899' }}>{todayScheduledCount}</span>人</h2>
                 </div>
-                <Link
+                <CardLink
                   href={`/salon/${id}/schedule`}
                   className="inline-block text-sm font-bold flex-shrink-0"
                   style={{
@@ -854,7 +855,7 @@ export default async function SalonPage({
                   }}
                 >
                   全部見る →
-                </Link>
+                </CardLink>
               </div>
               <SalonTherapists salonId={Number(id)} />
             </div>
@@ -905,7 +906,7 @@ export default async function SalonPage({
                 {/* 「すべて見る」はテーマ連動の配色にする（2026-08-06）。
                     従来はピンク→オレンジのグラデ固定で、ブルー/シルバー等のテーマで浮いていた。
                     配色は本日出勤数のハートバッジと同じ HEART_COLORS（fill=背景 / num=文字）を流用。 */}
-                <Link
+                <CardLink
                   href={`/salon/${id}/therapists`}
                   className="inline-flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity"
                   style={{
@@ -917,7 +918,7 @@ export default async function SalonPage({
                   }}
                 >
                   すべて見る
-                </Link>
+                </CardLink>
               </div>
             </CollapsibleSection>
 
@@ -953,7 +954,7 @@ export default async function SalonPage({
                 <p className="text-sm" style={{ color: theme.body }}>口コミはまだありません</p>
               </div>
             ) : (
-              <Link
+              <CardLink
                 href={`/salon/${id}/reviews`}
                 className="block rounded-2xl border shadow-sm p-5 cursor-pointer hover:shadow-md hover:brightness-[0.97] transition-all"
                 style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}
@@ -981,7 +982,7 @@ export default async function SalonPage({
                   {/* 一覧への導線（タップできることを明示） */}
                   <p className="text-xs font-semibold text-pink-600 text-right">口コミ一覧を見る →</p>
                 </div>
-              </Link>
+              </CardLink>
             )}
 
             {/* 新着の口コミ（評価カードの直下）。★ 0件なら出ない。

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { createClient } from '@/app/lib/supabase/client';
 import { fillTherapistImages } from '@/app/lib/therapistPlaceholder';
 import { getScheduleWindowStatus } from '@/lib/dutyStatus';
@@ -81,7 +81,7 @@ export function Card({ therapist, index, showAge = false, large = false }: { the
   const displayHours = buildDisplayHours(therapist.today.start_time, therapist.today.end_time);
 
   return (
-    <Link
+    <CardLink
       href={`/therapist/${therapist.id}`}
       className={`relative flex-shrink-0 ${large ? 'w-[123px] h-[179px]' : 'w-[105px] h-[153px]'} sm:w-44 sm:h-64 overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300`}
     >
@@ -139,7 +139,7 @@ export function Card({ therapist, index, showAge = false, large = false }: { the
           <p className="text-[9px] sm:text-[10px] text-white/70 truncate text-center mt-0.5">{therapist.salonName}</p>
         )}
       </div>
-    </Link>
+    </CardLink>
   );
 }
 
@@ -152,7 +152,7 @@ export function Card({ therapist, index, showAge = false, large = false }: { the
  */
 export function MoreCard({ href, imageUrl, className = 'w-[105px] h-[153px]' }: { href: string; imageUrl: string | null; className?: string }) {
   return (
-    <Link
+    <CardLink
       href={href}
       // ★ 角は直角（2026-09-08・カッキーさんの指示）。★ 画像の四隅が欠けないように。
       className={`relative flex-shrink-0 ${className} sm:w-44 sm:h-64 rounded-none overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-center gap-2`}
@@ -174,7 +174,7 @@ export function MoreCard({ href, imageUrl, className = 'w-[105px] h-[153px]' }: 
           <span className="relative text-white font-bold text-xs sm:text-sm">一覧を見る</span>
         </>
       )}
-    </Link>
+    </CardLink>
   );
 }
 

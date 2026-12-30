@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { MAIN_ARTICLE_CATEGORY_ORDER, mainArticleCategoryLabel, mainArticleCategoryChip } from '@/app/lib/mainArticleCategories';
 
 // カテゴリ絞り込みチップ（本体コラム・ピンクテーマ）。activeKey=null は「すべて」（/column）を選択中扱い。
@@ -6,14 +6,14 @@ import { MAIN_ARTICLE_CATEGORY_ORDER, mainArticleCategoryLabel, mainArticleCateg
 export function CategoryChips({ activeKey }: { activeKey: string | null }) {
   // 色はカテゴリごと（mainArticleCategoryChip）。「すべて」はキー無し＝ピンクのまま。形は角丸の長方形（第1045便）。
   const chip = (href: string, label: string, active: boolean, key: string | null = null) => (
-    <Link
+    <CardLink
       key={href}
       href={href}
       aria-current={active ? 'page' : undefined}
       className={`text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-colors ${mainArticleCategoryChip(key, active)}`}
     >
       {label}
-    </Link>
+    </CardLink>
   );
 
   return (

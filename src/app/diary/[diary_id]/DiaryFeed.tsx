@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/app/lib/supabase/client';
 import { ExpandableText } from './ExpandableText';
@@ -157,17 +157,17 @@ export function DiaryFeed({
             {/* セラピストアイコン + 名前（左） + 投稿日時 */}
             <div className="px-5 sm:px-6 pt-2 pb-1">
               <div className="flex items-center gap-2 min-w-0 leading-none">
-                <Link href={`/therapist/${d.therapistId}`} className="w-14 h-14 rounded-full overflow-hidden border-2 border-pink-100 shadow-sm flex-shrink-0 bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center">
+                <CardLink href={`/therapist/${d.therapistId}`} className="w-14 h-14 rounded-full overflow-hidden border-2 border-pink-100 shadow-sm flex-shrink-0 bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center">
                   {d.therapistImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={d.therapistImage} alt={d.therapistName} loading={lazy ? 'lazy' : undefined} decoding="async" className="w-full h-full object-cover" />
                   ) : (
                     <span className="text-white text-xl font-bold">{(d.therapistName || '?').charAt(0)}</span>
                   )}
-                </Link>
-                <Link href={`/therapist/${d.therapistId}`} className="text-sm font-bold text-pink-600 hover:underline truncate min-w-0">
+                </CardLink>
+                <CardLink href={`/therapist/${d.therapistId}`} className="text-sm font-bold text-pink-600 hover:underline truncate min-w-0">
                   {d.therapistName || 'セラピスト'}
-                </Link>
+                </CardLink>
                 <p className="flex-shrink-0" style={{ fontSize: '13px', color: '#999' }}>📅 <DiaryDate iso={d.createdAt} /><DiaryNewBadge iso={d.createdAt} /></p>
               </div>
             </div>

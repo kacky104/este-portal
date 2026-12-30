@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import type { SalonNewsItem } from '@/app/lib/salonNews';
 // 名前・タイトルの1行自動縮小フィット。fukuX用に作った共通コンポーネントだが中身はサイト非依存なので流用。
@@ -29,7 +29,7 @@ export function SalonNewsList({ items }: { items: SalonNewsItem[] }) {
         const publishedMs = n.publishedAt ? new Date(n.publishedAt).getTime() : NaN;
         const isNew = !Number.isNaN(publishedMs) && publishedMs >= newCutoffMs;
         return (
-          <Link
+          <CardLink
             key={n.id}
             href={`/salon/${n.salonId}/news`}
             className="flex items-center gap-3 px-3 py-[3px] hover:bg-pink-50/60 transition-colors"
@@ -73,7 +73,7 @@ export function SalonNewsList({ items }: { items: SalonNewsItem[] }) {
             <span className="text-slate-300 flex-shrink-0" aria-hidden>
               ›
             </span>
-          </Link>
+          </CardLink>
         );
       })}
     </div>

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { Logo } from '@/app/components/Logo';
 import { notFound } from 'next/navigation';
@@ -163,13 +164,13 @@ export default async function DiaryDetailPage({
             トップ
           </Link>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link
+          <CardLink
             href={`/salon/${salonId}`}
             className="hover:opacity-80 transition-opacity inline-block max-w-[30%] truncate align-middle"
             style={{ color: '#ec4899' }}
           >
             {salonName || '店舗'}
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <Suspense fallback={<span className="flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>写メ日記一覧</span>}>
             <DiaryListCrumb salonId={String(salonId)} therapistId={String(therapistId)} />

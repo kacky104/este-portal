@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { createClient } from '@/app/lib/supabase/client';
 import { submitReview } from '@/app/actions/reviews';
 import { StarRatingInput } from '@/app/components/StarRatingInput';
@@ -104,13 +105,13 @@ export function SalonReviewForm({
         {firstReviewBonus && (
           <p className="text-sm font-bold text-pink-600">承認されると {POINT_FIRST_REVIEW}pt が付きます（はじめての口コミのみ）</p>
         )}
-        <Link
+        <CardLink
           href={`/salon/${salonId}`}
           className="inline-block px-5 py-2.5 rounded-xl text-white font-bold text-sm shadow-sm"
           style={{ background: 'linear-gradient(95deg,#FB923C,#DB2777)' }}
         >
           店舗ページへ戻る
-        </Link>
+        </CardLink>
       </div>
     );
   }

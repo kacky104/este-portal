@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { AREA_ORDER, ALL_AREA, DISPATCH_AREA, areaHref } from '@/app/lib/areas';
 import { areaLabel } from '@/app/lib/areaLabel';
@@ -89,7 +89,7 @@ type Props = {
 // リンク1本。スマホは1行1リンク（py-2 でタップ領域を確保）、sm以上は列内の1行（py-1）。
 function FooterLink({ href, label, mobile, textColor }: FooterLinkDef & { textColor?: string }) {
   return (
-    <Link
+    <CardLink
       href={href}
       className={`block py-2 text-[13px] leading-tight sm:py-1 sm:text-xs hover:text-pink-600 transition-colors ${
         textColor ? '' : 'text-slate-500'
@@ -106,7 +106,7 @@ function FooterLink({ href, label, mobile, textColor }: FooterLinkDef & { textCo
       ) : (
         label
       )}
-    </Link>
+    </CardLink>
   );
 }
 

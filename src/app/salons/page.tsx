@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { fetchAllRows } from '@/app/lib/fetchAllRows';
@@ -207,9 +207,9 @@ export default async function SalonsPage() {
               <li key={r.key} className="py-2.5 text-sm border-[#e3e6eb]">
                 {/* 1行目：店名（掲載中サロンは詳細ページへリンク） */}
                 {r.href ? (
-                  <Link href={r.href} className="font-bold text-pink-600 hover:underline">
+                  <CardLink href={r.href} className="font-bold text-pink-600 hover:underline">
                     {r.name}
-                  </Link>
+                  </CardLink>
                 ) : (
                   <span className="font-bold text-slate-800">{r.name}</span>
                 )}

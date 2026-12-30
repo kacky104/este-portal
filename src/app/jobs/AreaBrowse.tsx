@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
 import { AREA_ORDER, ALL_AREA, DISPATCH_AREA, jobsAreaHref } from '@/app/lib/areas';
@@ -54,7 +54,7 @@ export async function AreaBrowse({
           // タイル自体は SP 4:1／PC 2:1 の aspect（sp/pc の推奨比と一致）。アクティブはリングで現在地を明示。
           if (icon && (mobileUrl || desktopUrl)) {
             return (
-              <Link
+              <CardLink
                 key={area}
                 href={href}
                 aria-current={active ? 'page' : undefined}
@@ -96,13 +96,13 @@ export async function AreaBrowse({
                 )}
                 {/* エリア名は画像自体に含める運用のため、下部グラデ＋白文字ラベルは表示しない
                     （alt にはエリア表示名を維持＝アクセシビリティ/SEO用）。 */}
-              </Link>
+              </CardLink>
             );
           }
 
           // 画像なし：現行チップ相当のテキストリンクを同セル（2:1）で表示。グリッド配置・行高を維持。
           return (
-            <Link
+            <CardLink
               key={area}
               href={href}
               aria-current={active ? 'page' : undefined}
@@ -116,7 +116,7 @@ export async function AreaBrowse({
               }
             >
               {label}
-            </Link>
+            </CardLink>
           );
         })}
       </div>

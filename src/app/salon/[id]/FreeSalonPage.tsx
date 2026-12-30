@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CardLink } from '@/components/CardLink';
 import { ReviewBonusNote } from '@/app/components/ReviewBonusNote';
 import { areaLabel } from "@/app/lib/areaLabel";
 import { toJsonLdString, buildBreadcrumbJsonLd } from "@/app/lib/jsonLd";
@@ -138,7 +139,7 @@ export async function FreeSalonPage({ id, row }: { id: number; row: Record<strin
           {stats.count === 0 || stats.avgOverall === null ? (
             <p className="text-sm" style={{ color: theme.body }}>口コミはまだありません</p>
           ) : (
-            <Link
+            <CardLink
               href={`/salon/${id}/reviews`}
               className="block border p-4 cursor-pointer hover:brightness-[0.97] transition-all"
               style={{ borderColor: theme.cardBorder }}
@@ -163,7 +164,7 @@ export async function FreeSalonPage({ id, row }: { id: number; row: Record<strin
                 </div>
                 <p className="text-xs font-semibold text-pink-600 text-right">口コミ一覧を見る →</p>
               </div>
-            </Link>
+            </CardLink>
           )}
 
           {/* 新着3件（0件なら LatestReviewsBlock が何も出さない） */}
@@ -178,12 +179,12 @@ export async function FreeSalonPage({ id, row }: { id: number; row: Record<strin
 
           {/* 口コミを書く（ピンク→オレンジ・白文字・直角・中央） */}
           <div className="mt-5 flex justify-center">
-            <Link
+            <CardLink
               href={`/salon/${id}/review/new`}
               className="inline-flex items-center justify-center px-6 py-3 font-bold text-white bg-gradient-to-r from-pink-500 to-orange-500 hover:opacity-90 transition-opacity"
             >
               この店舗の口コミを書く
-            </Link>
+            </CardLink>
           </div>
           <ReviewBonusNote className="mt-1.5 text-center" />
         </section>

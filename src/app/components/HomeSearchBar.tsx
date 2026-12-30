@@ -7,7 +7,7 @@
 // 非表示サロン・非アクティブのセラピストは公開一覧と同じく除外する。
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { createClient } from '@/app/lib/supabase/client';
 import { fillTherapistImages } from '@/app/lib/therapistPlaceholder';
@@ -197,7 +197,7 @@ export function HomeSearchBar() {
             </p>
           ) : tab === 'salon' ? (
             salons.map((s) => (
-              <Link
+              <CardLink
                 key={`salon-${s.id}`}
                 href={`/salon/${s.id}`}
                 onClick={() => setOpen(false)}
@@ -214,11 +214,11 @@ export function HomeSearchBar() {
                   <span className="block font-bold text-sm text-slate-800 truncate">{s.name}</span>
                   {s.area && <span className="block text-xs text-slate-400 truncate">{s.area}</span>}
                 </span>
-              </Link>
+              </CardLink>
             ))
           ) : (
             therapists.map((t) => (
-              <Link
+              <CardLink
                 key={`th-${t.id}`}
                 href={`/therapist/${t.id}`}
                 onClick={() => setOpen(false)}
@@ -235,7 +235,7 @@ export function HomeSearchBar() {
                   <span className="block font-bold text-sm text-slate-800 truncate">{t.name}</span>
                   {t.salonName && <span className="block text-xs text-slate-400 truncate">{t.salonName}</span>}
                 </span>
-              </Link>
+              </CardLink>
             ))
           )}
         </div>

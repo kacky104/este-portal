@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
 import { AccountMenu } from '@/app/components/AccountMenu';
@@ -129,7 +130,7 @@ export default async function SalonFreePage({
         <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
           <Link href="/" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>トップ</Link>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#ec4899' }}>{salonName || '店舗'}</Link>
+          <CardLink href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#ec4899' }}>{salonName || '店舗'}</CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="inline-block max-w-[45%] truncate align-middle" style={{ color: breadcrumbCurrentColor(theme.key), fontWeight: 600 }}>{title || 'ページ'}</span>
         </nav>
@@ -155,10 +156,10 @@ export default async function SalonFreePage({
         </article>
 
         <div className="mt-6 text-center">
-          <Link href={`/salon/${id}`} className="inline-flex items-center gap-1.5 text-sm hover:opacity-80 transition-opacity" style={{ color: '#ec4899' }}>
+          <CardLink href={`/salon/${id}`} className="inline-flex items-center gap-1.5 text-sm hover:opacity-80 transition-opacity" style={{ color: '#ec4899' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 12H5M12 5l-7 7 7 7" /></svg>
             店舗ページへ戻る
-          </Link>
+          </CardLink>
         </div>
       </main>
     </div>

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { ReviewBonusNote } from './ReviewBonusNote';
 import type { ApprovedReview } from '@/app/lib/reviews';
@@ -59,16 +59,16 @@ function ReviewMiniCard({
             )}
           </span>
           <p className="text-[12px] min-w-0 truncate">
-            <Link href={`/therapist/${r.therapistId}`} className="font-bold text-pink-600 hover:underline">
+            <CardLink href={`/therapist/${r.therapistId}`} className="font-bold text-pink-600 hover:underline">
               {r.therapistName}
-            </Link>
+            </CardLink>
             {r.salonName && (
               <>
                 <span className="text-slate-400"> ・ </span>
                 {r.salonId ? (
-                  <Link href={`/salon/${r.salonId}`} className="text-slate-500 hover:underline">
+                  <CardLink href={`/salon/${r.salonId}`} className="text-slate-500 hover:underline">
                     {r.salonName}
-                  </Link>
+                  </CardLink>
                 ) : (
                   <span className="text-slate-500">{r.salonName}</span>
                 )}
@@ -104,7 +104,7 @@ function ReviewMiniCard({
 function MoreLink({ full, href, label, pair = false }: { full: boolean; href: string; label: string; pair?: boolean }) {
   // pair … 「口コミを書く」と横に並べるとき（第847便）: 同じ幅・同じ高さ・折り返さない。
   return (
-    <Link
+    <CardLink
       href={href}
       className={`${full ? 'flex w-full' : 'inline-flex'} items-center justify-center gap-1 text-xs font-bold ${pair ? 'px-2' : 'px-5'} py-2 rounded-full border border-pink-200 text-pink-700 transition-colors hover:bg-pink-50 whitespace-nowrap`}
     >
@@ -115,7 +115,7 @@ function MoreLink({ full, href, label, pair = false }: { full: boolean; href: st
       >
         <path d="M9 18l6-6-6-6" />
       </svg>
-    </Link>
+    </CardLink>
   );
 }
 
@@ -123,7 +123,7 @@ function MoreLink({ full, href, label, pair = false }: { full: boolean; href: st
 function WriteLink({ href, full = false }: { href: string; full?: boolean }) {
   // ★ border-transparent で「もっと見る」（枠線1px）と高さをそろえる。
   return (
-    <Link
+    <CardLink
       href={href}
       className={`${full ? 'flex w-full px-2' : 'inline-flex px-5'} items-center justify-center gap-1 text-xs font-bold py-2 rounded-full border border-transparent text-white shadow-sm transition-opacity hover:opacity-90 whitespace-nowrap`}
       style={{ background: 'linear-gradient(95deg,#FB923C,#DB2777)' }}
@@ -136,7 +136,7 @@ function WriteLink({ href, full = false }: { href: string; full?: boolean }) {
         <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" />
       </svg>
       口コミを書く
-    </Link>
+    </CardLink>
   );
 }
 

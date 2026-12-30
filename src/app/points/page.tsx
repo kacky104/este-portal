@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { getTheme } from '@/app/lib/themes';
 import type { Metadata } from 'next';
@@ -166,13 +167,13 @@ export default async function PointsPage() {
             <ul className="grid gap-2 sm:grid-cols-2">
               {shops.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/salon/${s.id}`} className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 shadow-sm transition-all hover:border-blue-300 hover:shadow-md">
+                  <CardLink href={`/salon/${s.id}`} className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 shadow-sm transition-all hover:border-blue-300 hover:shadow-md">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-slate-800">{s.name}</span>
                       {s.area && <span className="text-xs text-slate-400">{areaLabel(s.area)}</span>}
                     </span>
                     <span className="flex-none text-xs font-bold text-blue-600">見る →</span>
-                  </Link>
+                  </CardLink>
                 </li>
               ))}
             </ul>

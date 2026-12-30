@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { RankDelta } from './RankDelta';
 import { salonMetaText } from './salonMeta';
@@ -147,9 +147,9 @@ export default function RankingTopShowcase({
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <Link href={`/salon/${salonId}`} className="block hover:opacity-90 transition-opacity">
+            <CardLink href={`/salon/${salonId}`} className="block hover:opacity-90 transition-opacity">
               <AutoFitText text={salonName || '—'} max={22} min={12} className="font-black" style={{ color: nameColor }} />
-            </Link>
+            </CardLink>
             <div className="mt-0.5 flex items-center gap-1.5">
               <RankDelta current={rank} prev={prevRank} />
               <span className="min-w-0 truncate text-[11px]" style={{ color: metaColor }}>{metaText}</span>
@@ -161,7 +161,7 @@ export default function RankingTopShowcase({
         {!imageLayout && cards.length > 0 && (
           <div className="grid grid-cols-4">
             {cards.map((c) => (
-              <Link
+              <CardLink
                 key={c.id}
                 href={`/therapist/${c.id}`}
                 className={`relative block aspect-[3/4] overflow-hidden group ${cardPlaceholder}`}
@@ -191,7 +191,7 @@ export default function RankingTopShowcase({
                     {c.age && <span className="text-[9px] font-normal opacity-90">（{c.age}）</span>}
                   </p>
                 </div>
-              </Link>
+              </CardLink>
             ))}
           </div>
         )}
@@ -212,14 +212,14 @@ export default function RankingTopShowcase({
                 <p className="text-left text-[13px] font-bold truncate" style={{ color: catchColor }}>{data.catchphrase}</p>
               )}
               <p className="text-left text-[11px] truncate" style={{ color: metaColor }}>{detailLineSalon}</p>
-              <Link
+              <CardLink
                 href={`/salon/${salonId}`}
                 className="mt-1 flex items-center justify-center gap-1.5 py-2 rounded-full text-white text-[13px] font-bold shadow-sm hover:opacity-90 transition-opacity"
                 style={{ background: buttonBg }}
               >
                 この店舗を見る
                 <span aria-hidden>→</span>
-              </Link>
+              </CardLink>
             </div>
           </div>
         ) : (
@@ -234,14 +234,14 @@ export default function RankingTopShowcase({
               </div>
             )}
             {/* 店舗ページへ */}
-            <Link
+            <CardLink
               href={`/salon/${salonId}`}
               className="mt-3 flex items-center justify-center gap-1.5 py-2.5 rounded-full text-white text-sm font-bold shadow-sm hover:opacity-90 transition-opacity"
               style={{ background: buttonBg }}
             >
               この店舗を見る
               <span aria-hidden>→</span>
-            </Link>
+            </CardLink>
           </>
         )}
       </div>

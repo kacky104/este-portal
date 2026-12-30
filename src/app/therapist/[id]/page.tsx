@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { ReviewBonusNote } from '@/app/components/ReviewBonusNote';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { Logo } from '@/app/components/Logo';
 import { areaLabel } from '@/app/lib/areaLabel';
@@ -488,13 +489,13 @@ export default async function TherapistPublicPage({
             トップ
           </Link>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link
+          <CardLink
             href={`/salon/${therapist.salonId}`}
             className="hover:opacity-80 transition-opacity inline-block max-w-[35%] truncate align-middle"
             style={{ color: '#ec4899' }}
           >
             {salon?.name ?? '店舗'}
-          </Link>
+          </CardLink>
           <Suspense fallback={null}>
             <FromCrumb salonId={therapist.salonId} />
           </Suspense>
@@ -695,7 +696,7 @@ export default async function TherapistPublicPage({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <h3 className="font-bold text-slate-900 truncate">写メ日記</h3>
                   </div>
-                  <Link
+                  <CardLink
                     href={`/therapist/${id}/diary`}
                     className="inline-block text-sm font-bold flex-shrink-0"
                     style={{
@@ -707,7 +708,7 @@ export default async function TherapistPublicPage({
                     }}
                   >
                     全部見る →
-                  </Link>
+                  </CardLink>
                 </div>
                 {/* ★ 第1202便（カッキーさん）: スマホは、写メ日記の並びだけブロックの内側の左右の余白（p-6＝24px）を打ち消して端まで。
                     ★ 見出しの行（写メ日記／全部見る）は余白を残す。★ PC（sm 以上）は今までどおり。
@@ -720,13 +721,13 @@ export default async function TherapistPublicPage({
                   <ul className="mt-2 divide-y divide-slate-100 border-t border-slate-100">
                     {diaryExcerpts.map((x) => (
                       <li key={x.id}>
-                        <Link href={`/diary/${x.id}`} className="block py-2 hover:bg-slate-50">
+                        <CardLink href={`/diary/${x.id}`} className="block py-2 hover:bg-slate-50">
                           <p className="flex items-baseline gap-2 text-[12px]">
                             <span className="flex-none text-slate-400 tabular-nums">{x.date}</span>
                             {x.title && <span className="truncate font-bold text-slate-700">{x.title}</span>}
                           </p>
                           {x.text && <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500 line-clamp-2 break-all">{x.text}</p>}
-                        </Link>
+                        </CardLink>
                       </li>
                     ))}
                   </ul>
@@ -793,13 +794,13 @@ export default async function TherapistPublicPage({
                   <h3 className="font-bold text-slate-900">口コミ</h3>
                 </div>
                 {/* 投稿は所属店舗の投稿ページへ（セラピストを選んで投稿） */}
-                <Link
+                <CardLink
                   href={`/salon/${therapist.salonId}/review/new`}
                   className="inline-block text-sm font-bold text-white px-4 py-2 rounded-xl shadow-sm flex-shrink-0"
                   style={{ background: 'linear-gradient(95deg,#FB923C,#DB2777)' }}
                 >
                   口コミを書く
-                </Link>
+                </CardLink>
               </div>
               <ReviewBonusNote className="-mt-2 mb-3 text-right" />
 
@@ -810,7 +811,7 @@ export default async function TherapistPublicPage({
               <ReviewList reviews={reviews.slice(0, 3)} />
               {reviews.length > 3 && (
                 <div className="text-right">
-                  <Link
+                  <CardLink
                     href={`/therapist/${id}/reviews`}
                     className="inline-block text-sm font-bold"
                     style={{
@@ -822,7 +823,7 @@ export default async function TherapistPublicPage({
                     }}
                   >
                     すべての口コミを見る →
-                  </Link>
+                  </CardLink>
                 </div>
               )}
             </section>
@@ -849,7 +850,7 @@ export default async function TherapistPublicPage({
                 </div>
                 {/* 店名（2行になる場合フォントを縮めて1行に収める） */}
                 <AutoFitName name={salon.name} className="mb-4" />
-                <Link
+                <CardLink
                   href={`/salon/${salon.id}`}
                   className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-pink-600 text-white text-xs font-bold hover:bg-pink-700 transition-colors"
                 >
@@ -857,7 +858,7 @@ export default async function TherapistPublicPage({
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
-                </Link>
+                </CardLink>
               </div>
             )}
 
@@ -878,12 +879,12 @@ export default async function TherapistPublicPage({
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">同じ店の他のセラピスト</p>
                 <SameSalonTherapists list={sameSalonTherapists} />
-                <Link
+                <CardLink
                   href={`/salon/${salon.id}/therapists`}
                   className="block mt-3 text-xs font-semibold text-pink-600 text-right hover:opacity-80 transition-opacity"
                 >
                   在籍セラピストをすべて見る →
-                </Link>
+                </CardLink>
               </div>
             )}
 

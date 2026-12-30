@@ -13,7 +13,7 @@
 //     ★ 「今すぐ」の人数だけは時刻で変わるので、サーバーからは受け取らない。
 //       ★ ドロワーを開いたときに【その場の時刻で】数えて出す（第225便・2026-09-09）。ImasuguCountBadge と同じ判定。
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { AutoFitText } from '@/app/components/AutoFitText';
 import { createClient } from '@/app/lib/supabase/client';
 import { isImasuguLiveRow } from '@/lib/imasugu';
@@ -283,9 +283,9 @@ export function SalonMobileNav({ salonName, items, colors, mode = 'top', metaLin
                         {inner}
                       </a>
                     ) : (
-                      <Link href={it.href} className={cls} style={{ color: colors.heading, borderColor: colors.cardBorder }} onClick={() => setOpen(false)}>
+                      <CardLink href={it.href} className={cls} style={{ color: colors.heading, borderColor: colors.cardBorder }} onClick={() => setOpen(false)}>
                         {inner}
-                      </Link>
+                      </CardLink>
                     )}
                   </li>
                 );

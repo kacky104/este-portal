@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
 import { AccountMenu } from '@/app/components/AccountMenu';
@@ -127,7 +128,7 @@ export async function SalonDiaryBody({ id, page }: { id: string; page: number })
         <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
           <Link href="/" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>トップ</Link>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[40%] truncate align-middle" style={{ color: '#ec4899' }}>{salonName || '店舗'}</Link>
+          <CardLink href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[40%] truncate align-middle" style={{ color: '#ec4899' }}>{salonName || '店舗'}</CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="flex-shrink-0 whitespace-nowrap" style={{ color: breadcrumbCurrentColor(theme.key), fontWeight: 600 }}>写メ日記</span>
         </nav>
@@ -149,7 +150,7 @@ export async function SalonDiaryBody({ id, page }: { id: string; page: number })
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-[3px] sm:gap-3">
             {diaries.map((d) => (
-              <Link key={d.id} href={`/diary/${d.id}?from=salon`} className="group bg-white border border-slate-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+              <CardLink key={d.id} href={`/diary/${d.id}?from=salon`} className="group bg-white border border-slate-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
                 <div className="aspect-square bg-slate-100 relative">
                   {/* ★ 第1401便: 写真の無い日記は、プロフィール写真を出す（駅ちかと同じ見せ方。くわしくは diary/DiaryListBody.tsx） */}
                   {(d.image || d.therapistImage) ? (
@@ -205,7 +206,7 @@ export async function SalonDiaryBody({ id, page }: { id: string; page: number })
                     </div>
                   </div>
                 </div>
-              </Link>
+              </CardLink>
             ))}
           </div>
         )}

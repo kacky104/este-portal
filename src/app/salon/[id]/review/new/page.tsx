@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/app/components/Logo';
 import { createPublicClient } from '@/app/lib/supabase/public';
@@ -56,12 +56,12 @@ export default async function SalonReviewNewPage({
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
         <div className="max-w-2xl mx-auto px-2 h-14 flex items-center justify-between">
           <Logo />
-          <Link
+          <CardLink
             href={`/salon/${salonId}`}
             className="text-sm font-medium text-slate-500 hover:text-pink-600 transition-colors"
           >
             店舗ページへ戻る
-          </Link>
+          </CardLink>
         </div>
       </header>
       <SiteNoticeBanner />

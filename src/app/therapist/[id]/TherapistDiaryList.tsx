@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { DiaryDate } from '@/components/DiaryDate';
 import { DiaryNewBadge } from '@/components/DiaryNewBadge';
 
@@ -51,7 +51,7 @@ export function TherapistDiaryList({ posts, name, fallbackImage = null }: { post
       {posts.map((post) => {
         const img = post.images[0] ?? fallbackImage ?? null;
         return (
-          <Link
+          <CardLink
             key={post.id}
             href={`/diary/${post.id}`}
             // ★★ 第1202便（2026-10-05・カッキーさん）: スマホは、ブロックの内側の左右の余白をなくしたぶん画像を大きく。
@@ -93,7 +93,7 @@ export function TherapistDiaryList({ posts, name, fallbackImage = null }: { post
                 <p style={clamp2} className="text-slate-600 leading-snug">{post.title}</p>
               )}
             </div>
-          </Link>
+          </CardLink>
         );
       })}
     </div>

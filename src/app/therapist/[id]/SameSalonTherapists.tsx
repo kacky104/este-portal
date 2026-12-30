@@ -6,7 +6,7 @@
 // ★ 最初の描画はサーバーと同じ並び（id 順）で、混ぜ終わるまでは visibility:hidden
 //   （高さは確保したまま＝並びが入れ替わるチラつきを見せない）。
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useEffect, useState } from 'react';
 
 export type SameSalonTherapist = { id: string; name: string; image: string | null };
@@ -38,7 +38,7 @@ export default function SameSalonTherapists({ list }: { list: SameSalonTherapist
     >
       {shown.map((t) => (
         <li key={t.id} className="min-w-0">
-          <Link
+          <CardLink
             href={`/therapist/${t.id}`}
             className="flex flex-col items-center gap-1.5 py-2 px-0.5 rounded-xl hover:bg-pink-50/70 transition-colors lg:flex-row lg:gap-2.5 lg:py-1.5 lg:px-0 lg:rounded-lg"
           >
@@ -53,7 +53,7 @@ export default function SameSalonTherapists({ list }: { list: SameSalonTherapist
             <span className="w-full lg:w-auto text-center lg:text-left text-[11.5px] lg:text-[13px] font-semibold text-slate-700 truncate">
               {t.name}
             </span>
-          </Link>
+          </CardLink>
         </li>
       ))}
     </ul>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useRouter } from 'next/navigation';
 import { fitFontBatched } from '@/lib/fitFont';
 import { checkDutyStatus } from '@/lib/dutyStatus';
@@ -76,7 +77,7 @@ function TherapistMiniCard({ therapist, index, showAge = false, compact = false,
   const availableNow = isImasuguLiveCamel(therapist);
 
   return (
-    <Link
+    <CardLink
       href={`/therapist/${therapist.id}`}
       className={`relative flex-shrink-0 ${large ? LARGE_CARD_SIZE : compact ? 'w-[92px] h-[134px]' : 'w-[105px] h-[153px]'} overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300`}
       onClick={e => e.stopPropagation()}
@@ -140,7 +141,7 @@ function TherapistMiniCard({ therapist, index, showAge = false, compact = false,
           <p className={`text-pink-200 font-medium mt-0.5 text-center ${compact ? 'text-[11px] whitespace-nowrap' : 'text-[13px]'}`}>{therapist.workHours}</p>
         )}
       </div>
-    </Link>
+    </CardLink>
   );
 }
 
@@ -193,7 +194,7 @@ function TherapistMiniCardsRow({ therapists, salonId, showAge = false, compact =
       ))}
 
       {/* View-all button */}
-      <Link
+      <CardLink
         href={`/salon/${salonId}`}
         className={`relative flex-shrink-0 ${large ? LARGE_CARD_SIZE : compact ? 'w-[92px] h-[134px]' : 'w-[105px] h-[153px]'} rounded-none overflow-hidden ${moreImageUrl ? 'bg-slate-100' : 'border border-pink-200 bg-gradient-to-b from-pink-50 to-fuchsia-100 hover:from-pink-100 hover:to-fuchsia-200'} flex flex-col items-center justify-center gap-2 transition-colors shadow-sm`}
         onClick={e => e.stopPropagation()}
@@ -217,7 +218,7 @@ function TherapistMiniCardsRow({ therapists, salonId, showAge = false, compact =
             </p>
           </>
         )}
-      </Link>
+      </CardLink>
     </div>
   );
 }
@@ -280,7 +281,7 @@ function WideAutoFitName({ name, salonId }: { name: string; salonId: number }) {
   return (
     <div ref={containerRef} className="min-w-0 overflow-hidden">
       {/* 店名リンク（SSRで <a href> を出す）。カード onClick との二重遷移は stopPropagation で防ぐ。 */}
-      <Link href={`/salon/${salonId}`} className="inline-block max-w-full" onClick={(e) => e.stopPropagation()}>
+      <CardLink href={`/salon/${salonId}`} className="inline-block max-w-full" onClick={(e) => e.stopPropagation()}>
         <span
           ref={textRef}
           className="inline-block max-w-full whitespace-nowrap font-bold text-slate-900 group-hover:text-pink-700 transition-colors leading-snug"
@@ -288,7 +289,7 @@ function WideAutoFitName({ name, salonId }: { name: string; salonId: number }) {
         >
           {name}
         </span>
-      </Link>
+      </CardLink>
     </div>
   );
 }
@@ -442,14 +443,14 @@ export function SalonCard({ salon, therapists, showAge = false, areaNextToDuty =
   // 「詳しく見る」もクローラが辿れる実リンクにする（見た目は従来の span と同一）。
   // カード全体の onClick（router.push）とは stopPropagation で二重遷移を防ぐ。
   const detailBtn = (
-    <Link
+    <CardLink
       href={`/salon/${salon.id}`}
       onClick={(e) => e.stopPropagation()}
       className="flex-shrink-0 px-4 py-2 rounded-xl bg-pink-600 text-white font-bold text-xs group-hover:bg-pink-500 transition-colors shadow-sm shadow-pink-500/20"
       aria-label={`${salon.name}の詳細を見る`}
     >
       詳しく見る →
-    </Link>
+    </CardLink>
   );
   // bleedTherapists: セラピスト帯のみカード内側の左右パディング(px-5=20px)を負マージンで相殺し、
   // カード端寄りに広げる。-mx-3(12px相殺)＝両端に約8pxの余白を残す。スマホ(stackedLayout)だけ効かせ、
@@ -494,9 +495,9 @@ export function SalonCard({ salon, therapists, showAge = false, areaNextToDuty =
       ) : (
         <h3 className="font-bold text-lg text-slate-900 group-hover:text-pink-700 transition-colors leading-snug mb-3">
           {/* 店名リンク（SSRで <a href> を出す。カード onClick との二重遷移は stopPropagation で防ぐ） */}
-          <Link href={`/salon/${salon.id}`} onClick={(e) => e.stopPropagation()}>
+          <CardLink href={`/salon/${salon.id}`} onClick={(e) => e.stopPropagation()}>
             {salon.name}
-          </Link>
+          </CardLink>
         </h3>
       )}
 

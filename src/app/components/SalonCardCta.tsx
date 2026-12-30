@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { TelNoticeLink } from '@/app/components/TelNoticeLink';
 import { LineNoticeLink } from '@/app/components/LineNoticeLink';
 import { logSalonAction } from '@/app/lib/logSalonAction';
@@ -30,9 +30,9 @@ export function SalonCardCta({ salonId, phone, lineUrl, bookable }: { salonId: n
   return (
     <div className={`flex items-stretch gap-1.5 pb-2${onlyTel ? ' lg:hidden' : ''}`} onClick={(e) => e.stopPropagation()}>
       {showBook && (
-        <Link href={`/salon/${salonId}/book`} onClick={() => logSalonAction(salonId, 'book')} className={`${btn} text-white hover:brightness-105`} style={reserveStyle}>
+        <CardLink href={`/salon/${salonId}/book`} onClick={() => logSalonAction(salonId, 'book')} className={`${btn} text-white hover:brightness-105`} style={reserveStyle}>
           {calendarIcon}ネット予約
-        </Link>
+        </CardLink>
       )}
       {showTel && (
         <TelNoticeLink phone={phone!} onCall={() => logSalonAction(salonId, 'tel')} className={`${btn} lg:hidden bg-white hover:bg-pink-50`} style={phoneStyle}>

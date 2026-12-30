@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { RankDelta } from './RankDelta';
 import { AutoFitText } from '@/app/components/AutoFitText';
@@ -127,7 +127,7 @@ export function RankingTherapistShowcase({
                 カードの高さは縦長写真（3:4）が決めるため、PCの広い幅（1150px）で 1/2 のままだと
                 写真が縦に伸び、右の情報欄の下6割が空白になる（実測: 空き291px）。
                 lg:w-1/4 なら高さが下がって情報欄と釣り合う。lg 未満（スマホ・タブレット）は従来のまま。 */}
-          <Link
+          <CardLink
             href={`/therapist/${id}`}
             className={`relative block flex-shrink-0 overflow-hidden bg-slate-100 group ${nano ? 'w-[16%] h-full' : micro ? 'w-[18.75%] aspect-[3/4]' : mini ? 'w-1/4 aspect-[3/4]' : compact ? 'w-[37.5%] h-full sm:h-auto sm:aspect-[3/4]' : 'w-1/2 lg:w-1/4 aspect-[3/4]'}`}
           >
@@ -176,7 +176,7 @@ export function RankingTherapistShowcase({
                 todayEnd={todayEnd}
               />
             )}
-          </Link>
+          </CardLink>
 
           {/* 右半分：情報 */}
           <div className={`flex-1 min-w-0 flex flex-col justify-start px-1 ${tight ? 'gap-0.5 py-1' : 'gap-1.5 py-2'} ${compact || micro ? 'overflow-hidden' : ''}`}>
@@ -197,20 +197,20 @@ export function RankingTherapistShowcase({
                   <>
                     {/* 名前＋スリーサイズを横並び */}
                     <div className={`flex items-baseline gap-1 min-w-0 ${nano ? 'justify-start' : 'justify-center'}`}>
-                      <Link href={`/therapist/${id}`} className="min-w-0 hover:opacity-90 transition-opacity">
+                      <CardLink href={`/therapist/${id}`} className="min-w-0 hover:opacity-90 transition-opacity">
                         <span className="block text-[14px] font-black truncate" style={{ color: nameColor }}>{name || '—'}</span>
-                      </Link>
+                      </CardLink>
                       {bodySizes && (
                         <span className="flex-shrink-0 text-[10px] font-bold whitespace-nowrap" style={{ color: nameColor }}>{bodySizes}</span>
                       )}
                       {nano && (
-                        <Link
+                        <CardLink
                           href={`/therapist/${id}`}
                           className="ml-auto self-center flex-shrink-0 inline-flex items-center gap-0.5 rounded-full text-white text-[9px] font-bold px-1.5 py-0.5 shadow-sm hover:opacity-90 transition-opacity"
                           style={{ background: m.button }}
                         >
                           見る<span aria-hidden>→</span>
-                        </Link>
+                        </CardLink>
                       )}
                     </div>
                     {/* スリーサイズがあった場所に 出勤バッジ＋地域バッジ */}
@@ -243,7 +243,7 @@ export function RankingTherapistShowcase({
                             → 【2つ描いて片方を隠す】。★ 隠れている側は幅0で min まで縮むが、見えないので害はない
                               （画面幅を変えると resize で測り直される）。
                           ★ 4位以降（tight）は今までどおり1つだけ。 */}
-                    <Link href={`/therapist/${id}`} className="block hover:opacity-90 transition-opacity">
+                    <CardLink href={`/therapist/${id}`} className="block hover:opacity-90 transition-opacity">
                       {!tight ? (
                         <>
                           <div className="lg:hidden">
@@ -256,7 +256,7 @@ export function RankingTherapistShowcase({
                       ) : (
                         <AutoFitText text={name || '—'} max={18} min={12} className="font-black text-center" style={{ color: nameColor }} />
                       )}
-                    </Link>
+                    </CardLink>
                     {/* スリーサイズ（名前の下・こちらも1行に自動フィット） */}
                     {bodySizes && (
                       !tight ? (
@@ -332,14 +332,14 @@ export function RankingTherapistShowcase({
                 )
               )}
               {!nano && (
-                <Link
+                <CardLink
                   href={`/therapist/${id}`}
                   className={`flex items-center justify-center gap-1.5 rounded-full text-white font-bold shadow-sm hover:opacity-90 transition-opacity ${tight ? 'py-2 text-[13px]' : 'py-2 text-[13px] lg:py-3 lg:text-[17px]'}`}
                   style={{ background: m.button }}
                 >
                   このセラピストを見る
                   <span aria-hidden>→</span>
-                </Link>
+                </CardLink>
               )}
               {/* 店名（中央寄せ） */}
               {!nano && salonName && (
