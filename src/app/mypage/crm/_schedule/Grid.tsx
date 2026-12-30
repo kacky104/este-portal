@@ -8,12 +8,15 @@ import { CRM_GROUP_BADGE_LABEL, crmGroupBadge } from '@/lib/crmGroup';
 import { shiftRangeText, shiftNextDayMarks } from '@/lib/scheduleFormat';
 import { crmOrdinalLabel } from '@/lib/crmBookingOrdinal';
 import { PX_PER_MIN, NAME_W, MEMO_W, ROW_H, FREE_ROWS_MAX, splitFreeLanes, DAY_START_MIN, WINDOW_END_MIN, CLICK_STEP_MIN, hourLabel, hm, useNarrow, type Row } from './shared';
+import { useRowDrag } from './useRowDrag';
 
 export function Grid({
-  rows, startMin, endMin, baseMs, nowMs, pickedId, onPick, onMemo, confirms, onConfirm, workDayOf, roomBandsOf, partnerRooms, roomColorOf, toggleDefs, onWork, onMoveRow, endTypeOf, onToggleEnd, onEmpty, date, castNotifyOn, nowJump,
+  rows, startMin, endMin, baseMs, nowMs, pickedId, onPick, onMemo, confirms, onConfirm, workDayOf, roomBandsOf, partnerRooms, roomColorOf, toggleDefs, onWork, onMoveRow, onReorderRows, endTypeOf, onToggleEnd, onEmpty, date, castNotifyOn, nowJump,
 }: {
   /** ★ 第1410便: 行を上下に動かす（ids … 同じ組の方の id を上から順に） */
   onMoveRow: (ids: number[], therapistId: number, dir: -1 | 1) => void;
+  /** ★ 第2205便: 長押しで動かして離した（next … 同じ組の方の id を、新しい順に上から） */
+  onReorderRows: (next: number[]) => void;
   /** いま開いている日（YYYY-MM-DD）。「LINE」で知らせる文面とリンクに使う（第1209便） */
   date: string;
   /** 設定「セラピストへの公開」が ON か。OFF だとセラピストページにスケジュールが出ないので、「LINE」は押せない形で出す（第1209便） */
@@ -112,6 +115,10 @@ export function Grid({
   //   ★ 「今」ボタン（nowJump が増えたとき）でも同じ位置へ動かす。
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrolledFor = useRef<number | null>(null);
+  // ★ 第2205便（アロマメイ様）: 左の名前・女子メモのところを長押しして、行を上下に動かす
+  const rowDrag = useRowDrag({ scrollRef, zoom, rowH: ROW_H, onDrop: onReorderRows });
+  /** 並べ替えの同じ組（確定していない方どうし／確定した方どうし）の id を上から順に */
+  const groupIdsOf = (r: Row): number[] => rows.filter((x) => x.therapist && !!x.done === !!r.done).map((x) => x.therapist!.id);
   const jumpToNow = () => {
     const el = scrollRef.current;
     if (!el || !showNow || nowMin == null) return;
@@ -220,9 +227,19 @@ export function Grid({
             <div className="flex-none" style={{ width }} />
           </div>
         ) : (
-          <div key={r.key} className={`relative flex border-b hover:z-[25] ${r.done ? 'border-slate-300' : 'border-slate-200'}`} style={{ height: ROW_H }}>
+          <div key={r.key}
+            className={`relative flex border-b ${r.therapist && rowDrag.drag?.id === r.therapist.id ? 'z-[28] bg-white shadow-xl outline outline-2 outline-[#3f51b5]' : 'hover:z-[25]'} ${r.done ? 'border-slate-300' : 'border-slate-200'}`}
+            style={{
+              height: ROW_H,
+              ...(rowDrag.drag && r.therapist ? {
+                transform: `translateY(${rowDrag.offsetOf(r.therapist.id)}px)`,
+                transition: rowDrag.drag.id === r.therapist.id ? 'none' : 'transform 120ms',
+              } : {}),
+            }}>
             {/* 名前と女子メモ（左に固定） */}
-            <div className={`sticky left-0 z-20 flex flex-none border-r border-slate-300 ${r.done ? 'bg-slate-300' : 'bg-white'}`} style={{ width: leftW }}>
+            <div className={`sticky left-0 z-20 flex flex-none border-r border-slate-300 ${r.done ? 'bg-slate-300' : 'bg-white'} ${rowDrag.drag ? 'cursor-grabbing' : ''}`}
+              style={{ width: leftW, ...(r.therapist ? { WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none' } : {}) }}
+              onPointerDown={r.therapist ? (e) => rowDrag.onPressStart(e, r.therapist!.id, groupIdsOf(r)) : undefined}>
             <div className={`flex flex-none flex-col justify-center ${narrow ? 'px-1' : 'px-2'}`} style={{ width: nameW }}>
               {r.therapist ? (
                 <>
@@ -328,13 +345,13 @@ export function Grid({
                         {/* ★ 第1410便（ラビリンス様のご要望）: 並べ替え ▲▼（同じ組＝確定していない方どうし／確定した方どうし）。決めた順はコネックエフのセラピスト一覧にも効く。
                             ★ 第1411便: 1行目（名前の行）だとスマホで名前が「な…」まで縮んだので、いちばん空いている3行目の右端へ移した */}
                         {(() => {
-                          const ids = rows.filter((x) => x.therapist && !!x.done === !!r.done).map((x) => x.therapist!.id);
+                          const ids = groupIdsOf(r);
                           if (ids.length < 2) return null;
                           const i = ids.indexOf(r.therapist!.id);
                           // ★ 第1980便: 第1976便で横並び 22×22px に大きくしたが、報酬が5桁になると右にはみ出し、当欠などの札にも被った → 元の大きさ（縦に重ねた 14×10px）に戻した（カッキーさん）
                           const btn = 'block h-[10px] w-[14px] text-[8px] leading-[10px] text-slate-500 hover:bg-indigo-100 hover:text-indigo-700 disabled:opacity-25 disabled:hover:bg-transparent';
                           return (
-                            <span className="ml-auto flex flex-none flex-col border border-slate-300 bg-white">
+                            <span data-no-row-drag className="ml-auto flex flex-none flex-col border border-slate-300 bg-white">
                               <button type="button" aria-label="上へ" title="上へ" disabled={i <= 0} onClick={() => onMoveRow(ids, r.therapist!.id, -1)} className={btn}>▲</button>
                               <button type="button" aria-label="下へ" title="下へ" disabled={i >= ids.length - 1} onClick={() => onMoveRow(ids, r.therapist!.id, 1)} className={btn}>▼</button>
                             </span>

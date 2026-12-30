@@ -192,6 +192,15 @@ function ScheduleBody({ salonId, adminSalonQuery }: { salonId: number; adminSalo
   // ★ 第1410便: 行の並べ替え（▲▼）。同じ組（確定していない／確定した）の中で、となりの方と入れ替える。
   //   ★ 画面はすぐ入れ替え、保存はコネックエフと同じ表へ（saveCrmTherapistOrder がその日の方の順だけを全体に差し込む）。
   const orderBusyRef = useRef(false);
+  // ★ 第2205便: 長押しで動かしたときも同じ保存。続けて動かしても順番に1つずつ保存する（あとの並びが先の保存に消されない）
+  const orderQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const reorderRows = (next: number[]) => {
+    setData((d) => (d ? { ...d, therapistOrder: [...next, ...d.therapistOrder.filter((x) => !next.includes(x))] } : d));
+    orderQueueRef.current = orderQueueRef.current.then(async () => {
+      const r = await safeCall(() => saveCrmTherapistOrder(salonId, next));
+      if (!r.ok) { setErr(r.error); reload(); }
+    });
+  };
   const moveRow = async (ids: number[], tid: number, dir: -1 | 1) => {
     if (orderBusyRef.current) return;
     const i = ids.indexOf(tid);
@@ -486,6 +495,7 @@ function ScheduleBody({ salonId, adminSalonQuery }: { salonId: number; adminSalo
           nowJump={nowJump}
           onWork={setWorkFor}
           onMoveRow={moveRow}
+          onReorderRows={reorderRows}
           endTypeOf={(tid) => data?.workEnds[tid] ?? data?.settings.defaultEndType ?? 'finish'}
           onToggleEnd={toggleEnd}
           onEmpty={async (therapistId, min) => {
