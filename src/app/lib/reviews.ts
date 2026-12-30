@@ -604,32 +604,38 @@ export async function syncSalonRating(salonId: number): Promise<void> {
   const svc = createServiceClient();
 
   // 1. 在籍（is_active=true）セラピストの id 群。
-  const { data: therapists } = await svc
+  // ★ 第2207便（2026-12-30）: 下の3つの読み取りのどれかが失敗したら、書き込まずに戻る。
+  //   これまでは読めないと「口コミ0件」として rating=0・review_count=0 を焼いてしまうおそれがあった。
+  //   （戻っても、次に口コミを承認・却下・削除したときにまた計算し直される）
+  const { data: therapists, error: tErr } = await svc
     .from('therapists')
     .select('id')
     .eq('salon_id', salonId)
     .eq('is_active', true);
+  if (tErr || !therapists) { console.error('[syncSalonRating] therapists を読めないので書き込まない', salonId, tErr?.message); return; }
   const ids = (therapists ?? []).map((t) => t.id as number);
 
   // 2. その therapist_id 群の承認済み口コミ3軸（0人/0件なら空配列＝rating0/count0）。
   let rows: ReviewRow[] = [];
   if (ids.length > 0) {
-    const { data } = await svc
+    const { data, error: rErr } = await svc
       .from('therapist_reviews')
       .select('rating_service, rating_technique, rating_reception')
       .in('therapist_id', ids)
       .eq('status', 'approved');
+    if (rErr || !data) { console.error('[syncSalonRating] 口コミを読めないので書き込まない', salonId, rErr?.message); return; }
     rows = (data ?? []) as unknown as ReviewRow[];
   }
 
   // 2b. 店舗宛ての承認済み口コミ（無料掲載枠・第368便。therapist_id NULL・salon_id 一致）も足す。
   //     ★ 無料掲載店には在籍セラピストがいないので、この行が無いと rating/review_count が焼けない。
-  const { data: storeRows } = await svc
+  const { data: storeRows, error: sErr } = await svc
     .from('therapist_reviews')
     .select('rating_service, rating_technique, rating_reception')
     .eq('salon_id', salonId)
     .is('therapist_id', null)
     .eq('status', 'approved');
+  if (sErr || !storeRows) { console.error('[syncSalonRating] 店舗宛ての口コミを読めないので書き込まない', salonId, sErr?.message); return; }
   rows = rows.concat((storeRows ?? []) as unknown as ReviewRow[]);
 
   // 3. getSalonReviewStats と同一の計算（statsFromRows）で総合平均・件数。

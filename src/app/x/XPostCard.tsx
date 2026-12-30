@@ -46,7 +46,7 @@ function ImageGrid({
         {linkOf(0) ? (
           <Link href={linkOf(0)!} onClick={(e) => e.stopPropagation()} className="relative bg-[color:var(--x-inset)] block w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={images[0]} alt={`${alt}-1`} className="w-full h-auto max-h-[80vh] object-contain" />
+            <img loading="lazy" decoding="async" src={images[0]} alt={`${alt}-1`} className="w-full h-auto max-h-[80vh] object-contain" />
           </Link>
         ) : (
         <button
@@ -59,7 +59,7 @@ function ImageGrid({
           className="relative bg-[color:var(--x-inset)] cursor-zoom-in p-0 border-0 block w-full"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[0]} alt={`${alt}-1`} className="w-full h-auto max-h-[80vh] object-contain" />
+          <img loading="lazy" decoding="async" src={images[0]} alt={`${alt}-1`} className="w-full h-auto max-h-[80vh] object-contain" />
         </button>
         )}
       </div>
@@ -78,7 +78,7 @@ function ImageGrid({
           return (
             <Link key={i} href={href} onClick={(e) => e.stopPropagation()} className={`relative bg-[color:var(--x-inset)] block w-full ${shape}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`${alt}-${i + 1}`} className="absolute inset-0 w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={src} alt={`${alt}-${i + 1}`} className="absolute inset-0 w-full h-full object-cover" />
             </Link>
           );
         }
@@ -94,7 +94,7 @@ function ImageGrid({
           className={`relative bg-[color:var(--x-inset)] cursor-zoom-in p-0 border-0 block w-full ${shape}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={`${alt}-${i + 1}`} className="absolute inset-0 w-full h-full object-cover" />
+          <img loading="lazy" decoding="async" src={src} alt={`${alt}-${i + 1}`} className="absolute inset-0 w-full h-full object-cover" />
         </button>
         );
       })}
@@ -249,7 +249,7 @@ export function XPostCard({
         >
           {a.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={a.avatarUrl} alt={a.displayName} className="w-full h-full object-cover" />
+            <img loading="lazy" decoding="async" src={a.avatarUrl} alt={a.displayName} className="w-full h-full object-cover" />
           ) : (
             <span className="text-white font-bold text-sm">{a.displayName.charAt(0) || '?'}</span>
           )}
@@ -481,7 +481,7 @@ export function XPostCard({
             className="ml-[50px] mt-2 block max-w-full overflow-hidden rounded-2xl border border-[color:var(--x-border)] bg-[color:var(--x-inset)] hover:opacity-95 transition-opacity"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={view.linkImage} alt="" className="w-full aspect-[1.91/1] object-cover" />
+            <img loading="lazy" decoding="async" src={view.linkImage} alt="" className="w-full aspect-[1.91/1] object-cover" />
             <div className="p-3">
               {view.linkTitle && (
                 <div className="text-sm font-bold text-[color:var(--x-text-primary)] line-clamp-2">{view.linkTitle}</div>

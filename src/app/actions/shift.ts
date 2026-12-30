@@ -58,12 +58,16 @@ function toView(r: ReqRow): ShiftRequestView {
 }
 
 /** 出勤の正本（is_active の行だけ）を therapist × 日付 → 分 で読む */
-async function readSchedules(svc: Svc, therapistIds: number[], from: string, to: string): Promise<Map<string, { s: number; e: number }>> {
+// ★ 第2207便（2026-12-30）: strict=true は、読めなかったら throw する（確定・取り消しの判断に使う所）。
+//   これまでは読めないと「出勤なし」と同じ扱いになり、部屋数を超えていても確定できてしまうおそれがあった。
+//   表示だけの所は今までどおり（読めなければ空）。
+async function readSchedules(svc: Svc, therapistIds: number[], from: string, to: string, strict = false): Promise<Map<string, { s: number; e: number }>> {
   const out = new Map<string, { s: number; e: number }>();
   if (therapistIds.length === 0) return out;
-  const { data } = await readAllRows((lo, hi) => svc.from('therapist_schedules').select('therapist_id, schedule_date, is_active, start_time, end_time')
+  const { data, error } = await readAllRows((lo, hi) => svc.from('therapist_schedules').select('therapist_id, schedule_date, is_active, start_time, end_time')
     .in('therapist_id', therapistIds).gte('schedule_date', from).lte('schedule_date', to)
     .order('therapist_id').order('schedule_date').range(lo, hi));
+  if (strict && (error || !data)) throw new Error('出勤を読み込めませんでした');
   for (const x of data ?? []) {
     if (x.is_active !== true) continue;
     const m = scheduleToMin(x.start_time as string | null, x.end_time as string | null);
@@ -312,9 +316,13 @@ export async function confirmShift(input: { therapistId: number; date: string; s
   // ── 部屋数（出勤の正本で数える・本人のその日の行は入れ替わるので外す）──
   const settings = await readSettings(r.svc, r.salonId);
   if (settings.roomCount > 0) {
-    const { data: ts } = await r.svc.from('therapists').select('id').eq('salon_id', r.salonId);
+    const { data: ts, error: tsErr } = await r.svc.from('therapists').select('id').eq('salon_id', r.salonId);
+    // ★ 第2207便: 読めないときは確定しない（空のまま進むと、部屋数の確認をすり抜ける）
+    if (tsErr || !ts) return { ok: false, error: '部屋数を確認できませんでした。少し待ってから、もう一度お試しください' };
     const ids = (ts ?? []).map((x) => Number(x.id));
-    const scheds = await readSchedules(r.svc, ids, addDays(date, -1), addDays(date, 1));
+    let scheds: Map<string, { s: number; e: number }>;
+    try { scheds = await readSchedules(r.svc, ids, addDays(date, -1), addDays(date, 1), true); }
+    catch { return { ok: false, error: '部屋数を確認できませんでした。少し待ってから、もう一度お試しください' }; }
     const others: OccupyShift[] = [];
     for (const [k, m] of scheds) {
       const [tid, d] = k.split('#');
@@ -412,7 +420,10 @@ export async function unconfirmShift(input: { therapistId: number; date: string 
 
   // ── 週間スケジュールの出勤（確定と同じ時間のときだけ外す）──
   let removed = false;
-  const scheds = await readSchedules(r.svc, [therapistId], date, date);
+  // ★ 第2207便: 読めないときは取り消さない（出勤が残ったまま、希望だけ「未確定」に戻ってしまうのを防ぐ）
+  let scheds: Map<string, { s: number; e: number }>;
+  try { scheds = await readSchedules(r.svc, [therapistId], date, date, true); }
+  catch { return { ok: false, error: '出勤を読み込めませんでした。少し待ってから、もう一度お試しください' }; }
   const now = scheds.get(`${therapistId}#${date}`);
   if (now && now.s === Number(req.conf_start_min) && now.e === Number(req.conf_end_min)) {
     const { error } = await r.svc.from('therapist_schedules').upsert([{

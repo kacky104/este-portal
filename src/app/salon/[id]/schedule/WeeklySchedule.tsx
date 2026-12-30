@@ -131,7 +131,7 @@ function TherapistCard({ t, isToday, salonId }: { t: DaySchedule; isToday: boole
       <div className="relative w-[140px] flex-shrink-0 overflow-hidden bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center">
         {t.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={t.imageUrl} alt={t.name} className="absolute inset-0 w-full h-full object-cover" />
+          <img src={t.imageUrl} alt={t.name} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
         ) : (
           <span className="text-white/70 font-bold text-2xl">{t.name.charAt(0)}</span>
         )}

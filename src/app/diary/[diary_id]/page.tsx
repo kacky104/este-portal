@@ -9,7 +9,7 @@ import { toJsonLdString, buildBreadcrumbJsonLd } from '@/app/lib/jsonLd';
 import { getTheme, breadcrumbCurrentColor } from '@/app/lib/themes';
 import { DiaryFeed } from './DiaryFeed';
 import { DiaryListCrumb } from './DiaryListCrumb';
-import { fetchDiaryFeed } from './feedShared';
+import { fetchDiaryWindow } from './feedShared';
 import { SiteNoticeBanner } from '@/app/components/SiteNoticeBanner';
 
 // ISR：10分ごとに再生成（保存時は /api/revalidate で /salon/[id] 配下を 'layout' 無効化）。
@@ -85,21 +85,24 @@ export default async function DiaryDetailPage({
   // 現在の日記から投稿者(セラピスト)と所属サロンを特定（id は UUID/bigint 両対応で文字列のまま照合）。
   const { data: current, error } = await supabase
     .from('diary_posts')
-    .select('therapist_id, salon_id')
+    .select('therapist_id, salon_id, created_at')
     .eq('id', diary_id)
     .single();
   if (error || !current) notFound();
 
   const therapistId = (current as { therapist_id: number | string }).therapist_id;
   const salonId = (current as { salon_id: number | string }).salon_id;
+  const currentIso = String((current as { created_at: string }).created_at);
 
   // 既定（セラピスト）フィードと所属サロン情報は互いに独立なので並列取得。
   // ?from=salon のときはクライアント側（DiaryFeed）でサロン全体フィードへ差し替える。
-  const [list, { data: salonRow }] = await Promise.all([
-    fetchDiaryFeed(supabase, { fromSalon: false, salonId, therapistId }),
+  // ★ 第2207便: 開いた日記の前後だけ（全件は読まない）。続きは DiaryFeed の「さらに見る」で読む。
+  const [win, { data: salonRow }] = await Promise.all([
+    fetchDiaryWindow(supabase, { fromSalon: false, salonId, therapistId }, String(diary_id), currentIso),
     supabase.from('salons').select('name, theme').eq('id', salonId).maybeSingle(),
   ]);
 
+  const list = win.list;
   if (list.length === 0) notFound();
 
   const theme = getTheme((salonRow?.theme as string | null) ?? null);
@@ -186,7 +189,10 @@ export default async function DiaryDetailPage({
         <Suspense fallback={null}>
           <DiaryFeed
             initialList={list}
+            initialHasNewer={win.hasNewer}
+            initialHasOlder={win.hasOlder}
             currentId={String(diary_id)}
+            currentIso={currentIso}
             salonId={String(salonId)}
             therapistId={String(therapistId)}
           />

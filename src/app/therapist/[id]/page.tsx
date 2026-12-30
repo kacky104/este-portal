@@ -212,7 +212,8 @@ export default async function TherapistPublicPage({
     .from('diary_posts')
     .select('id, images, title, created_at')
     .eq('therapist_id', Number(id))
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(6); // ★ 第2207便: このページで使うのは新しい6件だけ（これまでは全件読んでいた）
   const diaryPosts: DiaryPostView[] = (diaryRows ?? []).map((p) => ({
     id: p.id as number,
     images: (p.images as string[] | null) ?? [],

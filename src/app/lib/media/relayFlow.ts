@@ -12,6 +12,7 @@
 //   'stop' が返ったらそこで終わり。人が直すまで再開しない。
 
 import { readAllRows } from '@/lib/readAllRows';
+import { STORAGE_CACHE_CONTROL } from '@/app/lib/storage';
 import { isRelayVideoUrl } from '@/lib/relayMultipart';
 import type { EsutamaCastEditValues } from '@/lib/esutamaCastEdit';
 import { createServiceClient } from '@/app/lib/supabase/service';
@@ -3959,7 +3960,7 @@ async function fetchDiaryImage(
       const path = therapistId + '/ekichika_' + diaryId + '.' + ext;
       const { error: upErr } = await supabase.storage
         .from(DIARY_BUCKET)
-        .upload(path, buf, { contentType: saveType, upsert: true });
+        .upload(path, buf, { contentType: saveType, cacheControl: STORAGE_CACHE_CONTROL, upsert: true }); // ★ 第2207便: ほかの画像と同じ1年（これまで未指定＝1時間）
       if (upErr) return { publicUrl: null, note: '写真を保存できなかった: ' + upErr.message.slice(0, 80) };
 
       const { data } = supabase.storage.from(DIARY_BUCKET).getPublicUrl(path);

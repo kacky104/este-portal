@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/app/lib/supabase/client';
 import { ExpandableText } from './ExpandableText';
-import { fetchDiaryFeed, type DiaryEntry } from './feedShared';
+import { fetchDiaryPage, fetchDiaryWindow, DIARY_MORE, type DiaryEntry } from './feedShared';
 import { DiaryDate } from '@/components/DiaryDate';
 import { DiaryNewBadge } from '@/components/DiaryNewBadge';
 import { DiaryGoodButton, getVoterKey, type GoodState } from './DiaryGood';
@@ -14,30 +14,88 @@ import { DiaryGoodButton, getVoterKey, type GoodState } from './DiaryGood';
 // 既定（therapist フィード）はサーバーで取得済みの initialList を SSR 表示（ISR キャッシュ対象）。
 // ?from=salon のときだけクライアントでサロン全体フィードに差し替える（searchParams 依存をクライアントへ隔離）。
 // 表示マークアップは従来のサーバー版と同一。
+// ★ 第2207便（2026-12-30）: 開いた日記の前後だけを出し、「さらに見る」で DIARY_MORE 件ずつ足す。
+//   これまでは全件（店なら最大1,000件・画像約2,000枚）を一度に並べていた。画像は開いた日記より下を lazy にする。
 export function DiaryFeed({
   initialList,
+  initialHasNewer,
+  initialHasOlder,
   currentId,
+  currentIso,
   salonId,
   therapistId,
 }: {
   initialList: DiaryEntry[];
+  initialHasNewer: boolean;
+  initialHasOlder: boolean;
   currentId: string;
+  currentIso: string;
   salonId: string;
   therapistId: string;
 }) {
   const fromSalon = useSearchParams().get('from') === 'salon';
   const [list, setList] = useState<DiaryEntry[]>(initialList);
+  const [hasNewer, setHasNewer] = useState(initialHasNewer);
+  const [hasOlder, setHasOlder] = useState(initialHasOlder);
+  const [loading, setLoading] = useState<null | 'newer' | 'older'>(null);
+  const [loadError, setLoadError] = useState<null | 'newer' | 'older'>(null);
+  // 並びを丸ごと入れ替えた回数（＝開いた日記までスクロールし直す合図。「さらに見る」では増やさない）
+  const [baseKey, setBaseKey] = useState(0);
+  // いま出している並びが店全体か（「さらに見る」の読み先。差し替えに失敗したらセラピスト別のまま）
+  const [salonScope, setSalonScope] = useState(false);
 
   // from=salon のときのみサロン全体フィードへ差し替える（既定は初期stateのサーバー取得分をそのまま使用）。
   useEffect(() => {
     if (!fromSalon) return;
     let cancelled = false;
     (async () => {
-      const data = await fetchDiaryFeed(createClient(), { fromSalon: true, salonId, therapistId });
-      if (!cancelled && data.length > 0) setList(data);
+      try {
+        const w = await fetchDiaryWindow(createClient(), { fromSalon: true, salonId, therapistId }, currentId, currentIso);
+        if (cancelled || w.list.length === 0) return;
+        setList(w.list); setHasNewer(w.hasNewer); setHasOlder(w.hasOlder);
+        setSalonScope(true); setLoadError(null);
+        setBaseKey((k) => k + 1);
+      } catch { /* 読めないときはセラピスト別の並びのまま */ }
     })();
     return () => { cancelled = true; };
-  }, [fromSalon, salonId, therapistId]);
+  }, [fromSalon, salonId, therapistId, currentId, currentIso]);
+
+  // 上に足したとき、見ていた位置がずれないようにする（足す前のいちばん上の日記の位置を覚えておく）
+  const keepRef = useRef<{ id: string; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const k = keepRef.current;
+    if (!k) return;
+    keepRef.current = null;
+    const el = document.getElementById(`diary-${k.id}`);
+    if (!el) return;
+    const diff = el.getBoundingClientRect().top - k.top;
+    if (Math.abs(diff) > 1) window.scrollBy(0, diff);
+  }, [list]);
+
+  const loadMore = useCallback(async (dir: 'newer' | 'older') => {
+    if (loading || list.length === 0) return;
+    const edge = dir === 'newer' ? list[0] : list[list.length - 1];
+    setLoading(dir); setLoadError(null);
+    try {
+      const r = await fetchDiaryPage(
+        createClient(), { fromSalon: salonScope, salonId, therapistId },
+        dir, edge.createdAt, new Set(list.map((d) => d.id)), DIARY_MORE,
+      );
+      if (dir === 'newer') {
+        const el = document.getElementById(`diary-${edge.id}`);
+        if (el && r.list.length > 0) keepRef.current = { id: edge.id, top: el.getBoundingClientRect().top };
+        setList((cur) => { const have = new Set(cur.map((d) => d.id)); return [...r.list.filter((d) => !have.has(d.id)), ...cur]; });
+        setHasNewer(r.hasMore);
+      } else {
+        setList((cur) => { const have = new Set(cur.map((d) => d.id)); return [...cur, ...r.list.filter((d) => !have.has(d.id))]; });
+        setHasOlder(r.hasMore);
+      }
+    } catch {
+      setLoadError(dir);
+    } finally {
+      setLoading(null);
+    }
+  }, [loading, list, salonScope, salonId, therapistId]);
 
   // ★ 第1591便: グッドの数と「自分が押したか」をまとめて取る。
   //   RPC が無い・失敗したときは goods=null のまま＝ボタン自体を出さない（SQL 適用前に push しても壊れない）。
@@ -63,12 +121,31 @@ export function DiaryFeed({
   useEffect(() => {
     const el = document.getElementById(`diary-${currentId}`);
     if (el) el.scrollIntoView({ block: 'center' });
-  }, [list, currentId]);
+    // ★ 第2207便: 「さらに見る」で足しただけのときは動かさない（並びを入れ替えたときだけ）
+  }, [baseKey, currentId]);
+
+  const curIdx = list.findIndex((d) => d.id === String(currentId));
+  const moreBtn = (dir: 'newer' | 'older', label: string) => (
+    <div className="text-center">
+      <button
+        type="button"
+        onClick={() => loadMore(dir)}
+        disabled={loading !== null}
+        className="w-full py-3 bg-white border border-pink-300 text-pink-600 text-sm font-bold shadow-sm hover:bg-pink-50 disabled:opacity-60"
+      >
+        {loading === dir ? '読み込み中…' : label}
+      </button>
+      {loadError === dir && <p className="mt-2 text-xs text-red-600">読み込めませんでした。もう一度押してください。</p>}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
-      {list.map((d) => {
+      {hasNewer && moreBtn('newer', '↑ 新しい日記をもっと見る')}
+      {list.map((d, i) => {
         const isCurrent = d.id === String(currentId);
+        // 開いた日記より下は、近づいたときだけ画像を読む（上はスクロール位置がずれないよう先に読む）
+        const lazy = curIdx >= 0 && i > curIdx;
         return (
           <article
             key={d.id}
@@ -83,7 +160,7 @@ export function DiaryFeed({
                 <Link href={`/therapist/${d.therapistId}`} className="w-14 h-14 rounded-full overflow-hidden border-2 border-pink-100 shadow-sm flex-shrink-0 bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center">
                   {d.therapistImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={d.therapistImage} alt={d.therapistName} className="w-full h-full object-cover" />
+                    <img src={d.therapistImage} alt={d.therapistName} loading={lazy ? 'lazy' : undefined} decoding="async" className="w-full h-full object-cover" />
                   ) : (
                     <span className="text-white text-xl font-bold">{(d.therapistName || '?').charAt(0)}</span>
                   )}
@@ -103,7 +180,7 @@ export function DiaryFeed({
               {(d.image || d.therapistImage) && (
                 <div className="-mx-5 sm:-mx-6">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={(d.image || d.therapistImage) as string} alt={d.title ?? d.therapistName} className={`block w-full max-h-[70vh] object-cover${d.image ? '' : ' object-top'}`} />
+                  <img src={(d.image || d.therapistImage) as string} alt={d.title ?? d.therapistName} loading={lazy ? 'lazy' : undefined} decoding="async" className={`block w-full max-h-[70vh] object-cover${d.image ? '' : ' object-top'}`} />
                 </div>
               )}
 
@@ -146,6 +223,7 @@ export function DiaryFeed({
           </article>
         );
       })}
+      {hasOlder && moreBtn('older', '前の日記をもっと見る')}
     </div>
   );
 }
