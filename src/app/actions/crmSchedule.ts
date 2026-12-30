@@ -323,7 +323,7 @@ export async function saveCrmTherapistMemo(
   if (!auth.ok) return auth;
   const svc = auth.svc;
   const text = String(memo ?? '').replace(/\r\n/g, '\n').trim();
-  if (text.length > 500) return { ok: false, error: '女子メモは500文字までです' };
+  if (text.length > 500) return { ok: false, error: 'メモは500文字までです' };
 
   // その店のセラピストか確かめる
   const { data: t } = await svc.from('therapists').select('salon_id').eq('id', therapistId).maybeSingle();

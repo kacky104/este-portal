@@ -186,15 +186,15 @@ export function Grid({
             <span className={`flex items-center ${narrow ? 'px-1' : 'px-2'}`} style={{ width: nameW }}>
               女子
               {!memoOpen && (
-                <button type="button" onClick={toggleMemo} title="女子メモの列を開く" className="ml-auto whitespace-nowrap px-1 text-[11px] font-bold text-amber-700 hover:bg-amber-100">
-                  女子メモ ▶
+                <button type="button" onClick={toggleMemo} title="メモの列を開く" className="ml-auto whitespace-nowrap px-1 text-[11px] font-bold text-amber-700 hover:bg-amber-100">
+                  メモ ▶
                 </button>
               )}
             </span>
             {memoOpen && (
-              <button type="button" onClick={toggleMemo} title="女子メモの列を閉じる（時間軸が広がります）" className={`flex items-center whitespace-nowrap border-l border-slate-300 text-left hover:bg-amber-100 ${narrow ? 'px-1' : 'px-2'}`} style={{ width: memoW }}>
+              <button type="button" onClick={toggleMemo} title="メモの列を閉じる（時間軸が広がります）" className={`flex items-center whitespace-nowrap border-l border-slate-300 text-left hover:bg-amber-100 ${narrow ? 'px-1' : 'px-2'}`} style={{ width: memoW }}>
                 {/* ★ 第1979便: スマホで「女子メ／モ」と2行に折れていた → 折り返さない・スマホは左右の余白を詰める */}
-                女子メモ<span className="ml-auto pl-0.5 text-[11px] text-amber-700">◀</span>
+                メモ<span className="ml-auto pl-0.5 text-[11px] text-amber-700">◀</span>
               </button>
             )}
           </div>
@@ -403,7 +403,7 @@ export function Grid({
               <button
                 type="button"
                 onClick={() => onMemo(r.therapist!)}
-                title={r.therapist.memo ? undefined : '女子メモを書く'}
+                title={r.therapist.memo ? undefined : 'メモを書く'}
                 className="h-full w-full overflow-hidden border-l border-slate-200 bg-amber-50/40 px-2 py-1 text-left hover:bg-amber-100"
               >
                 {r.therapist.memo ? (
@@ -415,7 +415,7 @@ export function Grid({
               </button>
               {r.therapist.memo && (
                 <div className="pointer-events-none invisible absolute left-0 top-full z-50 w-[320px] max-w-[80vw] whitespace-pre-line border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] leading-relaxed text-slate-800 shadow-xl group-hover:visible">
-                  <p className="mb-1 text-[11px] font-bold text-amber-700">女子メモ（押すと書き直せます）</p>
+                  <p className="mb-1 text-[11px] font-bold text-amber-700">メモ（押すと書き直せます）</p>
                   {r.therapist.memo}
                 </div>
               )}

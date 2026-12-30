@@ -41,9 +41,9 @@ export function MemoDialog({
     <>
       <div className="fixed inset-0 z-40 bg-black/30" onClick={busy ? undefined : onClose} />
       <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3">
-        <div ref={dlgRef} role="dialog" aria-modal="true" aria-label={`女子メモ：${therapist.name}`} tabIndex={-1} className="pointer-events-auto w-full max-w-[460px] bg-white shadow-2xl outline-none">
+        <div ref={dlgRef} role="dialog" aria-modal="true" aria-label={`メモ：${therapist.name}`} tabIndex={-1} className="pointer-events-auto w-full max-w-[460px] bg-white shadow-2xl outline-none">
           <div className="flex items-center bg-amber-500 px-4 py-2.5 text-white">
-            <span className="text-[15px] font-black">女子メモ：{therapist.name}</span>
+            <span className="text-[15px] font-black">メモ：{therapist.name}</span>
             <button type="button" onClick={onClose} className="ml-auto px-2 text-[20px] font-bold" aria-label="閉じる">×</button>
           </div>
           <div className="p-4">
