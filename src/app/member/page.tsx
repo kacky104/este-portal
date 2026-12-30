@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import Image from 'next/image';
@@ -167,13 +166,13 @@ export default async function MemberPage() {
           )}
           </div>
           {pointBalance !== null && (
-            <Link href="/member/points" className="flex-none rounded-2xl border border-pink-100 bg-white px-4 py-2.5 text-right shadow-sm hover:border-pink-300">
+            <CardLink href="/member/points" className="flex-none rounded-2xl border border-pink-100 bg-white px-4 py-2.5 text-right shadow-sm hover:border-pink-300">
               <span className="block text-[11px] font-bold text-slate-400">フクエスポイント</span>
               <span className="block font-black leading-none">
                 <span className="text-2xl sm:text-3xl" style={{ background: 'linear-gradient(95deg,#FB923C,#DB2777)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{pointBalance.toLocaleString()}</span>
                 <span className="ml-0.5 text-sm text-pink-600">pt</span>
               </span>
-            </Link>
+            </CardLink>
           )}
         </section>
         {/* ★ 第1453便: はじめての口コミのポイントの案内（対象の会員だけ） */}
@@ -187,7 +186,7 @@ export default async function MemberPage() {
         {/* ─── 保存サマリー（2カード横並び） ─── */}
         <section className="grid grid-cols-2 gap-3 sm:gap-4 mb-10">
           {/* サロン */}
-          <Link
+          <CardLink
             href="/saved#salons"
             className="group flex flex-col justify-center gap-3 rounded-2xl border border-pink-100 bg-white p-4 sm:p-5 shadow-sm hover:border-pink-300 hover:shadow-md transition-all"
           >
@@ -204,10 +203,10 @@ export default async function MemberPage() {
                 見る <span aria-hidden>→</span>
               </span>
             </div>
-          </Link>
+          </CardLink>
 
           {/* セラピスト */}
-          <Link
+          <CardLink
             href="/saved#therapists"
             className="group flex flex-col justify-center gap-3 rounded-2xl border border-purple-100 bg-white p-4 sm:p-5 shadow-sm hover:border-purple-300 hover:shadow-md transition-all"
           >
@@ -225,7 +224,7 @@ export default async function MemberPage() {
                 見る <span aria-hidden>→</span>
               </span>
             </div>
-          </Link>
+          </CardLink>
         </section>
 
         {/* ─── 最近保存したサロン ─── */}
@@ -301,7 +300,7 @@ export default async function MemberPage() {
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {/* プロフィール編集（ニックネーム設定/編集の入口） */}
-            <Link
+            <CardLink
               href="/member/profile"
               className="group rounded-2xl border border-pink-100 bg-white p-4 shadow-sm hover:border-pink-300 hover:shadow-md transition-all"
             >
@@ -314,10 +313,10 @@ export default async function MemberPage() {
               <p className="text-xs text-slate-400 mt-1.5">
                 {nickname ? 'プロフィールの確認・編集' : 'ニックネームを設定'}
               </p>
-            </Link>
+            </CardLink>
 
             {/* ★ 第1444便: フクエスポイント */}
-            <Link
+            <CardLink
               href="/member/points"
               className="group rounded-2xl border border-pink-100 bg-white p-4 shadow-sm hover:border-pink-300 hover:shadow-md transition-all"
             >
@@ -328,10 +327,10 @@ export default async function MemberPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-1.5">来店で貯まる・1,000ptで1,000円引き</p>
-            </Link>
+            </CardLink>
 
             {/* 閲覧履歴（最近見たサロン・セラピスト） */}
-            <Link
+            <CardLink
               href="/member/history"
               className="group rounded-2xl border border-pink-100 bg-white p-4 shadow-sm hover:border-pink-300 hover:shadow-md transition-all"
             >
@@ -342,10 +341,10 @@ export default async function MemberPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-1.5">最近見た店舗・セラピスト</p>
-            </Link>
+            </CardLink>
 
             {/* VIPレター受信ボックス（保存店から届く特別メッセージ） */}
-            <Link
+            <CardLink
               href="/member/vip-letters"
               className="group rounded-2xl border border-pink-100 bg-white p-4 shadow-sm hover:border-pink-300 hover:shadow-md transition-all"
             >
@@ -356,7 +355,7 @@ export default async function MemberPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-1.5">保存しているお店から届く特別メッセージと新着</p>
-            </Link>
+            </CardLink>
           </div>
         </section>
       </main>

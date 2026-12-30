@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { WorkMatchForm } from './WorkMatchForm';
 import { MatchingFlow } from './MatchingFlow';
@@ -54,9 +54,9 @@ export default async function JobMatchingPage() {
         { name: 'お仕事マッチング', path: '/jobs/matching' },
       ])) }} />
       <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-        <Link href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
+        <CardLink href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
           フクエスワーク
-        </Link>
+        </CardLink>
         <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
         <span aria-current="page" className="font-semibold" style={{ color: '#4D7C0F' }}>
           お仕事マッチング
@@ -78,7 +78,7 @@ export default async function JobMatchingPage() {
         ・ご入力内容はお店探しと、ご紹介先のお店からのご連絡のためだけに利用します。無理な勧誘は行いません。<br />
         ・掲載店舗への就業をお手伝いする無料のサービスです（お祝い金がもらえるお店もあります）。<br />
         ・個人情報の取り扱いは
-        <Link href="/jobs/privacy" className="hover:underline" style={{ color: '#059669' }}>フクエスワークプライバシーポリシー</Link>
+        <CardLink href="/jobs/privacy" className="hover:underline" style={{ color: '#059669' }}>フクエスワークプライバシーポリシー</CardLink>
         をご確認ください。
       </p>
       </div>

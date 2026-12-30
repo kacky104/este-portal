@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
 import type { HeaderSlide } from '@/app/lib/headerSlider';
 
@@ -40,7 +40,7 @@ export default function HeaderImageSlider({ slides }: { slides: HeaderSlide[] })
           }`}
         >
           {/* ★ 第1608便: 見えている1枚だけ押せる（透明なスライドは pointer-events-none）。前後・ドットのボタンはこの上にある */}
-          <Link href={HERO_HREF} aria-label="フクエスポイントのご案内へ" tabIndex={index === current ? 0 : -1} className="absolute inset-0 block">
+          <CardLink href={HERO_HREF} aria-label="フクエスポイントのご案内へ" tabIndex={index === current ? 0 : -1} className="absolute inset-0 block">
           {/* ★ 第1076便: PC用（sm 以上・約2.6:1）／SP用（4:3）を <picture> で出し分け。1枚目だけ priority（fetchpriority=high）。
               hero は object-cover で枠いっぱいに敷くので fill。sizes は 100vw（表示される側しか取らないので 1px の小細工は不要）。 */}
           <ResponsivePicture
@@ -53,7 +53,7 @@ export default function HeaderImageSlider({ slides }: { slides: HeaderSlide[] })
             priority={index === 0}
             className="object-cover"
           />
-          </Link>
+          </CardLink>
         </div>
       ))}
 

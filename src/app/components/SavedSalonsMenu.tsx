@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { getSavedCount, SAVED_SALONS_EVENT } from '@/lib/savedSalons';
 import { getSavedTherapistCount, SAVED_THERAPISTS_EVENT } from '@/lib/savedTherapists';
 import { useHydrated } from '@/lib/useHydrated';
@@ -39,7 +39,7 @@ export function SavedSalonsMenu() {
 
   return (
     <div className="relative inline-flex flex-shrink-0">
-      <Link
+      <CardLink
         href="/saved"
         aria-label="保存した一覧"
         className="inline-flex items-center justify-center w-9 h-9 rounded-full transition-colors hover:bg-amber-50"
@@ -56,23 +56,23 @@ export function SavedSalonsMenu() {
         >
           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
         </svg>
-      </Link>
+      </CardLink>
 
       {/* 件数バッジ（店舗＝ピンク 上 / セラピスト＝紫 下）。縦並び・右上起点。 */}
       <span className="absolute -top-0.5 -right-0.5 flex flex-col items-end gap-0.5">
         {salons > 0 && (
-          <Link href="/saved#salons" aria-label={`保存した店舗 ${salons}件`} className={`${badgeBase} bg-[#EC4899]`}>
+          <CardLink href="/saved#salons" aria-label={`保存した店舗 ${salons}件`} className={`${badgeBase} bg-[#EC4899]`}>
             {salons}
-          </Link>
+          </CardLink>
         )}
         {therapists > 0 && (
-          <Link
+          <CardLink
             href="/saved#therapists"
             aria-label={`保存したセラピスト ${therapists}件`}
             className={`${badgeBase} bg-[#A855F7]`}
           >
             {therapists}
-          </Link>
+          </CardLink>
         )}
       </span>
     </div>

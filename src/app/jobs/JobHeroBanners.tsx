@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import type { HeroBanner } from '@/app/lib/heroBanners';
 import { featureLabel, featureTagColor, pickOnePerFeatureCategory } from '@/app/lib/jobs';
@@ -77,7 +77,7 @@ export function JobHeroBanners({
       {hasBanners && (
       <div className="space-y-4">
         {banners.map((b, i) => (
-          <Link
+          <CardLink
             key={b.id}
             href={`/jobs/${b.id}`}
             className="block rounded-2xl overflow-hidden shadow-md hover:shadow-lg transition-shadow border border-emerald-100"
@@ -114,7 +114,7 @@ export function JobHeroBanners({
                 </div>
               )}
             </div>
-          </Link>
+          </CardLink>
         ))}
       </div>
       )}

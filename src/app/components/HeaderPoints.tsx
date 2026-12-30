@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { getHeaderPoints } from '@/app/actions/headerPoints';
 import { POINT_FIRST_REVIEW, POINT_SIGNUP, POINT_USE_UNIT, POINT_USE_YEN, POINT_VISIT, pointsToNextUse } from '@/lib/points';
 import { POINTS_EVENT, type PointsEventDetail } from '@/lib/pointsEvents';
@@ -177,16 +177,16 @@ export function HeaderPoints({ userId }: { userId: string }) {
               )}
               {pts.expiresAt && <p className="mt-2.5 text-xs text-slate-500">有効期限 {dayJa(pts.expiresAt)}まで</p>}
             </div>
-            <Link href="/member/points" onClick={() => setOpen(false)}
+            <CardLink href="/member/points" onClick={() => setOpen(false)}
               className="flex items-center justify-between min-h-12 px-[18px] border-t border-slate-100 text-sm font-bold text-slate-600 hover:bg-slate-50">
               ポイントの履歴・使い方
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-            </Link>
-            <Link href="/member" onClick={() => setOpen(false)}
+            </CardLink>
+            <CardLink href="/member" onClick={() => setOpen(false)}
               className="flex items-center justify-between min-h-12 px-[18px] border-t border-slate-100 text-sm font-bold text-pink-700 hover:bg-pink-50">
               マイページを開く
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-            </Link>
+            </CardLink>
           </div>
         </>
       )}
@@ -197,7 +197,7 @@ export function HeaderPoints({ userId }: { userId: string }) {
 /** 未ログインのときの「会員登録で 50pt」（→ /join） */
 export function SignupPointsPill() {
   return (
-    <Link
+    <CardLink
       href="/join"
       className="flex-shrink-0 inline-flex items-center gap-1 sm:gap-1.5 h-8 pl-[7px] sm:pl-2 pr-2.5 sm:pr-3 rounded-full border border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100 transition-colors"
     >
@@ -208,6 +208,6 @@ export function SignupPointsPill() {
       </svg>
       <span className="text-[11px] sm:text-xs font-bold"><span className="hidden sm:inline">会員</span>登録で</span>
       <span className="text-sm sm:text-[15px] font-extrabold">{POINT_SIGNUP}pt</span>
-    </Link>
+    </CardLink>
   );
 }

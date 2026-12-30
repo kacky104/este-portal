@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { LISTING_MINCHO } from './listingStyle';
 import { LISTING_HP_YEARLY_YEN, LISTING_TAX_LABEL, listingYen } from '@/lib/listingPlan';
 import { Jp } from '@/app/lib/jpPhrase';
@@ -83,12 +83,12 @@ export function ListingHpPromo() {
           ))}
         </dl>
 
-        <Link
+        <CardLink
           href="/hp/templates"
           className="mt-9 inline-block bg-[#c8402f] px-7 py-4 text-[15px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f7efe0] sm:text-[16px]"
         >
           ホームページ制作を見る
-        </Link>
+        </CardLink>
       </div>
     </section>
     </Jp>

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
@@ -12,7 +13,7 @@ import type { ReactNode } from 'react';
 export function LogoHomeLink({ className, children }: { className?: string; children: ReactNode }) {
   const pathname = usePathname();
   return (
-    <Link
+    <CardLink
       href="/"
       className={className}
       aria-label="フクエス トップへ"
@@ -25,6 +26,6 @@ export function LogoHomeLink({ className, children }: { className?: string; chil
       }}
     >
       {children}
-    </Link>
+    </CardLink>
   );
 }

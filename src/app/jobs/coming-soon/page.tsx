@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 
 // 求人準備中ページ。サロン詳細の「女性求人」アイコンから、まだアクティブな求人が無い店舗の
@@ -43,7 +43,7 @@ export default function JobsComingSoonPage() {
           この店舗の求人情報は現在準備中です。公開までしばらくお待ちください。
         </p>
 
-        <Link
+        <CardLink
           href="/jobs"
           className="inline-flex items-center gap-1.5 mt-8 text-sm font-bold px-5 py-2.5 rounded-xl border transition-colors hover:bg-emerald-50"
           style={{ borderColor: '#6EE7B7', color: '#059669' }}
@@ -52,7 +52,7 @@ export default function JobsComingSoonPage() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>
-        </Link>
+        </CardLink>
       </div>
     </main>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { createClient } from '@/app/lib/supabase/client';
 import { fetchSalons, type Salon } from '@/app/lib/salons';
@@ -264,7 +264,7 @@ export default function SavedPage() {
 
         {/* パンくず */}
         <nav className="flex items-center gap-1.5 text-[13px] text-slate-400 mb-3" aria-label="パンくずリスト">
-          <Link href="/" className="hover:text-pink-600 transition-colors">トップ</Link>
+          <CardLink href="/" className="hover:text-pink-600 transition-colors">トップ</CardLink>
           <span className="text-slate-300">›</span>
           <span className="text-slate-600 font-medium">保存した一覧</span>
         </nav>

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { fetchJobById, fetchPublishedWorkNews, WORK_NEWS_PAGE_SIZE } from '@/app/lib/jobs';
@@ -100,13 +100,13 @@ export default async function JobNewsArchivePage({
         { name: '新着情報', path: `/jobs/${jobId}/news/${pageNum}` },
       ])) }} />
       <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-        <Link href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
+        <CardLink href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
           フクエスワーク
-        </Link>
+        </CardLink>
         <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-        <Link href={`/jobs/${jobId}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#059669' }}>
+        <CardLink href={`/jobs/${jobId}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#059669' }}>
           {job.salon.name}の求人
-        </Link>
+        </CardLink>
         <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
         <span aria-current="page" className="flex-shrink-0 whitespace-nowrap font-semibold" style={{ color: '#4D7C0F' }}>
           新着情報
@@ -129,7 +129,7 @@ export default async function JobNewsArchivePage({
 
       {/* 求人詳細へ戻る導線 */}
       <div className="mt-8 text-center">
-        <Link
+        <CardLink
           href={`/jobs/${jobId}`}
           className="inline-flex items-center gap-1.5 text-sm font-bold px-5 py-2.5 rounded-xl border transition-colors hover:bg-emerald-50"
           style={{ borderColor: '#6EE7B7', color: '#059669' }}
@@ -138,7 +138,7 @@ export default async function JobNewsArchivePage({
             <path d="M15 18l-6-6 6-6" />
           </svg>
           求人詳細に戻る
-        </Link>
+        </CardLink>
       </div>
     </main>
   );

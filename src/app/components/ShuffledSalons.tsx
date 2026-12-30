@@ -711,9 +711,9 @@ export function AreaLinkTabsBlock({ areas, currentArea }: { areas: string[]; cur
             return (
               <Fragment key={area}>
                 {i === Math.ceil(areas.length / 2) && <span aria-hidden="true" className="basis-full h-0 sm:hidden" />}
-                <Link href={areaHref(area)} className={cls} aria-current={active ? 'page' : undefined}>
+                <CardLink href={areaHref(area)} className={cls} aria-current={active ? 'page' : undefined}>
                   {areaLabel(area)}
-                </Link>
+                </CardLink>
               </Fragment>
             );
           })}
@@ -773,9 +773,9 @@ export function ShuffledSalons({ salons, areas, showAge = false, areaNextToDuty 
             <Fragment key={area}>
               {i === Math.ceil(areas.length / 2) && <span aria-hidden="true" className="basis-full h-0 sm:hidden" />}
               {tabsAsLinks ? (
-                <Link href={areaHref(area)} className={cls} aria-current={active ? 'page' : undefined}>
+                <CardLink href={areaHref(area)} className={cls} aria-current={active ? 'page' : undefined}>
                   {inner}
-                </Link>
+                </CardLink>
               ) : (
                 <button onClick={() => setActiveArea(area)} className={cls}>
                   {inner}
@@ -929,7 +929,7 @@ export function ShuffledSalons({ salons, areas, showAge = false, areaNextToDuty 
                 親の flex 行は店舗一覧の高さなので、一覧をスクロールしている間ついてくる。 */}
           <div className="hidden lg:flex lg:flex-1 flex-col gap-5 lg:self-start lg:sticky lg:top-[72px]">
             {/* fukuX バナー（独立ブロック・「準備中」の直前）。クリックで /x へ。アスペクト比1200:630維持で歪ませない。 */}
-            <Link
+            <CardLink
               href="/x"
               aria-label="fukuX メンズエステ専用SNS"
               className="block border border-pink-100 overflow-hidden shadow-sm"
@@ -942,9 +942,9 @@ export function ShuffledSalons({ salons, areas, showAge = false, areaNextToDuty 
                 height={630}
                 className="w-full h-auto"
               />
-            </Link>
+            </CardLink>
             {/* ★ 第1561便（カッキーさん）: fukuX の下にフクエスポイントのバナー（同じ幅・同じ枠） */}
-            <Link
+            <CardLink
               href="/points"
               aria-label="フクエスポイント"
               className="block border border-pink-100 overflow-hidden shadow-sm"
@@ -956,7 +956,7 @@ export function ShuffledSalons({ salons, areas, showAge = false, areaNextToDuty 
                 height={503}
                 className="w-full h-auto"
               />
-            </Link>
+            </CardLink>
             {/* 右カラムの中身。sideNode が渡されていればそれを、無ければ従来の
                 「PRこの枠は準備中です」を出す＝渡さないページ（エリアページ等）は何も変わらない。
                 ★ 呼び出し側は「出すものが無いとき」に undefined を渡すこと。

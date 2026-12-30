@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useSearchParams } from 'next/navigation';
 import { requestPasswordReset } from '@/lib/auth';
 
@@ -45,12 +45,12 @@ function ForgotPasswordInner() {
         <div className="absolute -bottom-10 -right-10 w-24 h-24 bg-fuchsia-100/40 rounded-full blur-xl" />
 
         <div className="text-center mb-6 relative z-10">
-          <Link href="/" className="inline-flex items-center gap-2">
+          <CardLink href="/" className="inline-flex items-center gap-2">
             {/* ★ 第866便: ◆ の仮アイコンをフクエスのロゴ（/logo.png・ヘッダーの Logo と同じ画像）に */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="" width={32} height={32} className="w-8 h-8 flex-shrink-0" />
             <span className="flex items-baseline gap-1"><span className="font-bold text-[22px] tracking-wide leading-none inline-block" style={{ background: 'linear-gradient(95deg,#FB923C,#DB2777)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent' }}>フクエス</span></span>
-          </Link>
+          </CardLink>
           <h1 className="text-lg font-black text-slate-900 mt-3">パスワード再設定</h1>
         </div>
 
@@ -65,7 +65,7 @@ function ForgotPasswordInner() {
               再設定メールを送信しました。メールをご確認ください。<br />
               （ご登録のない場合はメールは届きません）
             </p>
-            <Link href={backHref} className="block text-sm text-pink-600 hover:underline">ログイン画面へ戻る</Link>
+            <CardLink href={backHref} className="block text-sm text-pink-600 hover:underline">ログイン画面へ戻る</CardLink>
           </div>
         ) : (
           <form onSubmit={submit} className="relative z-10 space-y-4">
@@ -98,9 +98,9 @@ function ForgotPasswordInner() {
             >
               {loading ? '送信中...' : '再設定メールを送信'}
             </button>
-            <Link href={backHref} className="block text-center text-sm text-slate-400 hover:text-pink-500 transition-colors">
+            <CardLink href={backHref} className="block text-center text-sm text-slate-400 hover:text-pink-500 transition-colors">
               ← ログインに戻る
-            </Link>
+            </CardLink>
           </form>
         )}
       </div>

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
@@ -88,13 +88,13 @@ export default async function JobTagPage({
         { name: label, path: `/jobs/tag/${slug}` },
       ])) }} />
       <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-        <Link href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
+        <CardLink href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
           フクエスワーク
-        </Link>
+        </CardLink>
         <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-        <Link href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
+        <CardLink href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
           求人一覧
-        </Link>
+        </CardLink>
         <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
         <span aria-current="page" className="font-semibold" style={{ color: '#4D7C0F' }}>
           {label}
@@ -120,13 +120,13 @@ export default async function JobTagPage({
         {jobs.length === 0 ? (
           <div className="rounded-2xl border border-emerald-100 bg-white p-10 text-center shadow-sm">
             <p className="text-slate-500 text-sm">現在この条件の求人はありません</p>
-            <Link
+            <CardLink
               href="/jobs"
               className="inline-block mt-4 text-sm font-bold px-5 py-2.5 rounded-xl border transition-colors hover:bg-emerald-50"
               style={{ borderColor: '#6EE7B7', color: '#059669' }}
             >
               すべての求人を見る →
-            </Link>
+            </CardLink>
           </div>
         ) : (
           <ul className="space-y-3">

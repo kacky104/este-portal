@@ -691,10 +691,10 @@ function TodayCardCarousel({ list, moreHref, moreImageUrl = null }: { list: Ther
               <MiniCard therapist={list[i]} index={i} fill />
             ) : (
               // ★ 末尾「一覧を見る」（画像だけ・角は直角・週間出勤へ）
-              <Link href={moreHref} className="block w-full h-full rounded-none overflow-hidden shadow-md bg-slate-100">
+              <CardLink href={moreHref} className="block w-full h-full rounded-none overflow-hidden shadow-md bg-slate-100">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={moreImageUrl ?? ''} alt="一覧を見る" className="w-full h-full object-cover" />
-              </Link>
+              </CardLink>
             )}
           </div>
         );

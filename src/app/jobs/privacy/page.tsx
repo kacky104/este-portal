@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 
 // フクエスワーク プライバシーポリシー（フクエス本体プライバシーポリシーの特則）。
@@ -45,7 +45,7 @@ export default function JobsPrivacyPage() {
 
         <p className={P}>
           フクエス運営事務局（以下「当事務局」）は、求人情報サービス「フクエスワーク」（以下「本サービス」）における個人情報等の取り扱いについて、
-          <Link href="/privacy" className={A} style={ACCENT}>フクエスプライバシーポリシー</Link>
+          <CardLink href="/privacy" className={A} style={ACCENT}>フクエスプライバシーポリシー</CardLink>
           （以下「本体ポリシー」）の特則として、以下のとおり定めます。ここに定めのない事項は本体ポリシーに従います。
         </p>
 
@@ -95,9 +95,9 @@ export default function JobsPrivacyPage() {
         </div>
 
         <div className="mt-4 pt-4 border-t text-xs" style={{ borderColor: '#D6EFE0' }}>
-          <Link href="/jobs/terms" className={A} style={ACCENT}>フクエスワーク利用規約</Link>
+          <CardLink href="/jobs/terms" className={A} style={ACCENT}>フクエスワーク利用規約</CardLink>
           <span className="mx-2 text-slate-300">｜</span>
-          <Link href="/privacy" className={A} style={ACCENT}>フクエスプライバシーポリシー（本体）</Link>
+          <CardLink href="/privacy" className={A} style={ACCENT}>フクエスプライバシーポリシー（本体）</CardLink>
         </div>
       </div>
     </main>

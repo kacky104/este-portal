@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useRouter } from 'next/navigation';
 import { saveMyNickname } from '@/app/actions/memberProfile';
 
@@ -104,9 +104,9 @@ export function ProfileForm({ initialNickname }: { userId: string; initialNickna
             {saving ? '保存中...' : '保存する'}
           </button>
         )}
-        <Link href="/member" className="text-sm font-medium text-slate-500 hover:text-pink-600 transition-colors">
+        <CardLink href="/member" className="text-sm font-medium text-slate-500 hover:text-pink-600 transition-colors">
           マイページに戻る
-        </Link>
+        </CardLink>
       </div>
     </div>
   );

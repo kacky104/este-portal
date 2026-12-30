@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { articleCategoryLabel, articleCategoryBadge } from '@/app/lib/articleCategories';
 import type { WorkArticleListItem } from '@/app/lib/workArticles';
@@ -10,7 +10,7 @@ import { formatColumnDate } from './format';
 // 一覧の並び順も「公開日と更新日の新しい方」の降順なので、表示と順序が一致する。
 export function ArticleCard({ article }: { article: WorkArticleListItem }) {
   return (
-    <Link
+    <CardLink
       href={`/jobs/column/${article.slug}`}
       className="group flex gap-4 rounded-2xl border border-emerald-100 bg-white p-3 shadow-sm hover:shadow-md transition-shadow"
     >
@@ -53,6 +53,6 @@ export function ArticleCard({ article }: { article: WorkArticleListItem }) {
           <p className="mt-1 text-xs text-slate-500 leading-relaxed line-clamp-2">{article.excerpt}</p>
         )}
       </div>
-    </Link>
+    </CardLink>
   );
 }

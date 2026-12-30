@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { mainArticleCategoryLabel, mainArticleCategoryBadge } from '@/app/lib/mainArticleCategories';
 import type { MainArticleListItem } from '@/app/lib/mainArticles';
@@ -9,7 +9,7 @@ import { formatColumnDate } from './format';
 // カード全体が詳細ページ /column/[slug] へのリンク。
 export function ArticleCard({ article }: { article: MainArticleListItem }) {
   return (
-    <Link
+    <CardLink
       href={`/column/${article.slug}`}
       className="group flex gap-4 rounded-2xl border border-pink-100 bg-white p-3 shadow-sm hover:shadow-md transition-shadow"
     >
@@ -52,6 +52,6 @@ export function ArticleCard({ article }: { article: MainArticleListItem }) {
           <p className="mt-1 text-xs text-slate-500 leading-relaxed line-clamp-2">{article.excerpt}</p>
         )}
       </div>
-    </Link>
+    </CardLink>
   );
 }

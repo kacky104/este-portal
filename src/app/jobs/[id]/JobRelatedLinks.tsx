@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { type JobDetail } from '@/app/lib/jobs';
 import { getWorkColumnFile } from '@/app/lib/workColumnFiles';
 import { getWorkGlossaryEntry } from '@/app/lib/workGlossary';
@@ -70,9 +70,9 @@ export function JobRelatedLinks({ job }: { job: JobDetail }) {
         <section className="mt-8" aria-labelledby="related-columns">
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 id="related-columns" className="font-bold text-slate-900">応募前に読んでおきたいコラム</h2>
-            <Link href="/jobs/column" className="flex-shrink-0 text-xs font-bold hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
+            <CardLink href="/jobs/column" className="flex-shrink-0 text-xs font-bold hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
               コラム一覧 →
-            </Link>
+            </CardLink>
           </div>
           <ul className="space-y-3">
             {columns.map((a) => (
@@ -88,17 +88,17 @@ export function JobRelatedLinks({ job }: { job: JobDetail }) {
         <section className="mt-8 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm" aria-labelledby="related-terms">
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 id="related-terms" className="font-bold text-slate-900">この求人でよく出る用語</h2>
-            <Link href="/jobs/glossary" className="flex-shrink-0 text-xs font-bold hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
+            <CardLink href="/jobs/glossary" className="flex-shrink-0 text-xs font-bold hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
               用語集 →
-            </Link>
+            </CardLink>
           </div>
           <ul className="divide-y divide-emerald-50">
             {terms.map((m) => (
               <li key={m.slug}>
-                <Link href={`/jobs/glossary/${m.slug}`} className="block py-2.5 hover:bg-emerald-50/60 -mx-2 px-2 rounded-lg transition-colors">
+                <CardLink href={`/jobs/glossary/${m.slug}`} className="block py-2.5 hover:bg-emerald-50/60 -mx-2 px-2 rounded-lg transition-colors">
                   <span className="font-bold text-sm" style={{ color: '#059669' }}>{m.term}</span>
                   <span className="block text-xs text-slate-600 mt-0.5 leading-relaxed">{m.summary}</span>
-                </Link>
+                </CardLink>
               </li>
             ))}
           </ul>

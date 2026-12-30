@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -157,13 +157,13 @@ export default async function ColumnDetailPage({
       <main className="max-w-3xl mx-auto px-4 py-8">
         {/* パンくず：フクエスワーク › コラム › 記事タイトル */}
         <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-          <Link href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
+          <CardLink href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
             フクエスワーク
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
-          <Link href="/jobs/column" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
+          <CardLink href="/jobs/column" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
             コラム
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="flex-1 min-w-0 truncate font-semibold" style={{ color: '#4D7C0F' }}>
             {article.title}
@@ -173,13 +173,13 @@ export default async function ColumnDetailPage({
         <article>
           {/* カテゴリバッジ → h1 → 日付 */}
           <div className="mb-3">
-            <Link
+            <CardLink
               href={`/jobs/column/category/${article.category}`}
               className="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded"
               style={articleCategoryBadge(article.category)}
             >
               {articleCategoryLabel(article.category)}
-            </Link>
+            </CardLink>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug break-words">
             {article.title}
@@ -263,7 +263,7 @@ export default async function ColumnDetailPage({
           <div className="flex items-center gap-2.5 mb-3">
             <h2 className="font-bold text-slate-900">福岡のセラピスト求人を探す</h2>
           </div>
-          <Link
+          <CardLink
             href="/jobs"
             className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-bold text-white shadow-sm hover:opacity-90 transition-opacity"
             style={{ background: 'linear-gradient(to right,#10B981,#84CC16)' }}
@@ -272,25 +272,25 @@ export default async function ColumnDetailPage({
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
-          </Link>
+          </CardLink>
           <div className="mt-4 flex flex-wrap gap-2">
             {areaLinks.map((area) => (
-              <Link
+              <CardLink
                 key={area}
                 href={jobsAreaHref(area)}
                 className="text-xs font-bold px-3 py-1.5 rounded-full border transition-colors hover:bg-emerald-50"
                 style={{ borderColor: '#A7F3D0', color: '#059669' }}
               >
                 {areaLabel(area)}の求人
-              </Link>
+              </CardLink>
             ))}
           </div>
         </section>
 
         <div className="mt-8 text-center">
-          <Link href="/jobs/column" className="text-sm text-slate-500 hover:text-emerald-600 transition-colors">
+          <CardLink href="/jobs/column" className="text-sm text-slate-500 hover:text-emerald-600 transition-colors">
             ← コラム一覧へ戻る
-          </Link>
+          </CardLink>
         </div>
       </main>
     </>

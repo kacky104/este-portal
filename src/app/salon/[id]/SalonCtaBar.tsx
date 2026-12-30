@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { TelNoticeLink } from '@/app/components/TelNoticeLink';
@@ -94,9 +94,9 @@ export function SalonCtaBar({ salonId, phone, lineUrl, bookHref, reserveUrl, boo
     >
       <div className="mx-auto max-w-md flex items-stretch gap-2">
         {barBook && (bookHref ? (
-          <Link href={bookHref} tabIndex={shown ? 0 : -1} onClick={() => logSalonAction(salonId, 'book')} className={`${barBtn} text-white hover:brightness-105`} style={reserveStyle}>
+          <CardLink href={bookHref} tabIndex={shown ? 0 : -1} onClick={() => logSalonAction(salonId, 'book')} className={`${barBtn} text-white hover:brightness-105`} style={reserveStyle}>
             {calendarIcon}ネット予約
-          </Link>
+          </CardLink>
         ) : (
           <a href={reserveUrl!} tabIndex={shown ? 0 : -1} onClick={() => logSalonAction(salonId, 'book')} target="_blank" rel="noopener noreferrer" className={`${barBtn} text-white hover:brightness-105`} style={reserveStyle}>
             {calendarIcon}ネット予約

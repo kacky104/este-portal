@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 
 // 新着情報（work_news）過去ページ用のページャ。ルートセグメント型リンクを生成する
 // （DiaryPagination は ?page= 型固定で流用不可のため最小新設）。
@@ -40,7 +40,7 @@ export function WorkNewsPager({
   return (
     <nav aria-label="ページネーション" className="flex flex-wrap items-center justify-center gap-1.5 mt-8">
       {page > 1 ? (
-        <Link href={href(page - 1)} className={link} style={linkStyle} aria-label="前のページ">‹</Link>
+        <CardLink href={href(page - 1)} className={link} style={linkStyle} aria-label="前のページ">‹</CardLink>
       ) : (
         <span className={disabled} aria-disabled="true">‹</span>
       )}
@@ -58,12 +58,12 @@ export function WorkNewsPager({
             {it}
           </span>
         ) : (
-          <Link key={it} href={href(it)} className={link} style={linkStyle}>{it}</Link>
+          <CardLink key={it} href={href(it)} className={link} style={linkStyle}>{it}</CardLink>
         )
       )}
 
       {page < totalPages ? (
-        <Link href={href(page + 1)} className={link} style={linkStyle} aria-label="次のページ">›</Link>
+        <CardLink href={href(page + 1)} className={link} style={linkStyle} aria-label="次のページ">›</CardLink>
       ) : (
         <span className={disabled} aria-disabled="true">›</span>
       )}

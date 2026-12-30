@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
@@ -84,13 +84,13 @@ export default async function MainColumnCategoryPage({
         { name: label, path: `/column/category/${key}` },
       ])) }} />
       <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-        <Link href="/" className="text-pink-600 hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap">
+        <CardLink href="/" className="text-pink-600 hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap">
           フクエス
-        </Link>
+        </CardLink>
         <span aria-hidden className="flex-shrink-0 text-slate-400">›</span>
-        <Link href="/column" className="text-pink-600 hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap">
+        <CardLink href="/column" className="text-pink-600 hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap">
           コラム
-        </Link>
+        </CardLink>
         <span aria-hidden className="flex-shrink-0 text-slate-400">›</span>
         <span aria-current="page" className="font-semibold text-pink-700">
           {label}

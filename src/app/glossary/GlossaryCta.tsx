@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { AREA_ORDER, ALL_AREA, DISPATCH_AREA, LEGACY_AREA_SLUGS, areaHref } from '@/app/lib/areas';
 import { areaLabel } from '@/app/lib/areaLabel';
 import styles from './glossary.module.css';
@@ -23,18 +23,18 @@ export function GlossaryCta({ areas = [], className }: { areas?: string[]; class
         <span className={styles.h2Bar} aria-hidden="true" />
         福岡のメンズエステを探す
       </h2>
-      <Link href="/" className={styles.ctaButton}>
+      <CardLink href="/" className={styles.ctaButton}>
         店舗一覧を見る
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12h14M12 5l7 7-7 7" />
         </svg>
-      </Link>
+      </CardLink>
       <ul className={styles.chipList}>
         {areaLinks.map((area) => (
           <li key={area}>
-            <Link href={areaHref(area)} className={styles.chip}>
+            <CardLink href={areaHref(area)} className={styles.chip}>
               {area === DISPATCH_AREA ? '出張対応' : areaLabel(area)}の店舗
-            </Link>
+            </CardLink>
           </li>
         ))}
       </ul>

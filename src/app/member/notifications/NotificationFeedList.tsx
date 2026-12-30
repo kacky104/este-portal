@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { CardLink } from '@/components/CardLink';
 import type { NotificationFeed } from '@/app/lib/notifications';
 
@@ -80,7 +79,7 @@ export function NotificationFeedList({ items, cappedSalons }: { items: Notificat
               <p>
                 新着のあるお店が多いため、ここには表示しきれていないお店が{cappedSalons}店あります。
                 保存したお店は
-                <Link href="/saved#salons" className="text-pink-600 hover:underline mx-0.5">保存したお店</Link>
+                <CardLink href="/saved#salons" className="text-pink-600 hover:underline mx-0.5">保存したお店</CardLink>
                 からご覧いただけます。
               </p>
             )}

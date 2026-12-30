@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { createClient } from '@/app/lib/supabase/client';
 import { getBrowserUser } from '@/lib/browserUser';
 import { getVipUnreadCount } from '@/app/lib/vipLetters';
@@ -53,7 +53,7 @@ export function VipLetterIcon() {
   const hasUnread = unread > 0;
 
   return (
-    <Link
+    <CardLink
       href="/member/vip-letters"
       aria-label={unknown ? 'VIPレター・お知らせ（未読数を読み取れませんでした）' : hasUnread ? `VIPレター・お知らせ ${unread}件の未読` : 'VIPレター・お知らせ'}
       title={unknown ? '未読数を読み取れませんでした。開いて確かめてください' : undefined}
@@ -100,6 +100,6 @@ export function VipLetterIcon() {
           {badge}
         </span>
       ) : null}
-    </Link>
+    </CardLink>
   );
 }

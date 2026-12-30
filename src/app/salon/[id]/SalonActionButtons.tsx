@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useEffect, useRef, useState } from 'react';
 import { SaveButton } from '@/app/components/SaveButton';
 import { TelNoticeLink } from '@/app/components/TelNoticeLink';
@@ -78,9 +78,9 @@ export function SalonActionButtons({
       <div ref={rowRef} className="flex items-stretch gap-1.5 sm:gap-3">
         {/* ── ネット予約（主CTA）。★ 第1718便: 予約受付OFF・予約コース無し（bookable=false）の店は出さない＝電話・LINE が横に伸びる ── */}
         {bookable === false ? null : bookHref ? (
-          <Link href={bookHref} onClick={() => logSalonAction(salonId, 'book')} className={`${base} text-white hover:brightness-105`} style={reserveStyle}>
+          <CardLink href={bookHref} onClick={() => logSalonAction(salonId, 'book')} className={`${base} text-white hover:brightness-105`} style={reserveStyle}>
             {calendarIcon}ネット予約
-          </Link>
+          </CardLink>
         ) : reserveUrl ? (
           <a href={reserveUrl} onClick={() => logSalonAction(salonId, 'book')} target="_blank" rel="noopener noreferrer" className={`${base} text-white hover:brightness-105`} style={reserveStyle}>
             {calendarIcon}ネット予約

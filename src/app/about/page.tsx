@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -95,7 +95,7 @@ export default function AboutPage() {
               <tr>
                 <th className="w-32 bg-slate-50 px-4 py-3 text-left font-medium text-slate-500 align-top">お問い合わせ</th>
                 <td className="px-4 py-3 text-slate-700">
-                  <Link href="/contact" className="text-pink-600 hover:underline">お問い合わせフォーム</Link>よりご連絡ください。
+                  <CardLink href="/contact" className="text-pink-600 hover:underline">お問い合わせフォーム</CardLink>よりご連絡ください。
                 </td>
               </tr>
             </tbody>
@@ -110,20 +110,20 @@ export default function AboutPage() {
         </p>
         <p className="text-sm text-slate-600 leading-relaxed mt-3">
           本サイトは18歳未満の方はご利用いただけません。掲載をご希望の店舗様は
-          <Link href="/listing" className="text-pink-600 hover:underline">掲載について</Link>をご覧ください。
+          <CardLink href="/listing" className="text-pink-600 hover:underline">掲載について</CardLink>をご覧ください。
         </p>
 
         <h2 className="text-lg font-bold text-slate-800 mt-8 mb-3">口コミの掲載方針</h2>
         <p className="text-sm text-slate-600 leading-relaxed">
-          ユーザーの皆さまから投稿された口コミは、<Link href="/terms" className="text-pink-600 hover:underline">利用規約</Link>のガイドラインに沿って
+          ユーザーの皆さまから投稿された口コミは、<CardLink href="/terms" className="text-pink-600 hover:underline">利用規約</CardLink>のガイドラインに沿って
           運営が内容を確認したうえで掲載しています。誹謗中傷・虚偽・法令や公序良俗に反する内容は掲載しません。
           店舗にとって不利な内容であることだけを理由に非掲載とすることはなく、利用者の店舗選びの参考になる情報を公平に扱います。
         </p>
 
         <h2 className="text-lg font-bold text-slate-800 mt-8 mb-3">コラムの編集ポリシー</h2>
         <p className="text-sm text-slate-600 leading-relaxed">
-          <Link href="/column" className="text-pink-600 hover:underline">コラム</Link>および
-          <Link href="/jobs/column" className="text-pink-600 hover:underline">フクエスワークのコラム</Link>は、フクエス運営事務局が編集しています。
+          <CardLink href="/column" className="text-pink-600 hover:underline">コラム</CardLink>および
+          <CardLink href="/jobs/column" className="text-pink-600 hover:underline">フクエスワークのコラム</CardLink>は、フクエス運営事務局が編集しています。
           初めての方にも分かりやすいことを第一に、実際のサービス内容・料金の仕組みに即した正確な記述を心がけ、誇大な表現や特定店舗への誘導を目的とした記述は行いません。
           記事は公開後も内容を見直し、必要に応じて更新しています（各記事には更新日を表示しています）。
         </p>
@@ -136,11 +136,11 @@ export default function AboutPage() {
 
         <h2 className="text-lg font-bold text-slate-800 mt-8 mb-3">関連ページ</h2>
         <ul className="list-disc pl-5 space-y-1 text-sm text-slate-600 leading-relaxed">
-          <li><Link href="/terms" className="text-pink-600 hover:underline">利用規約</Link></li>
-          <li><Link href="/privacy" className="text-pink-600 hover:underline">プライバシーポリシー</Link></li>
-          <li><Link href="/join" className="text-pink-600 hover:underline">会員登録について</Link></li>
-          <li><Link href="/listing" className="text-pink-600 hover:underline">掲載について</Link></li>
-          <li><Link href="/contact" className="text-pink-600 hover:underline">お問い合わせ</Link></li>
+          <li><CardLink href="/terms" className="text-pink-600 hover:underline">利用規約</CardLink></li>
+          <li><CardLink href="/privacy" className="text-pink-600 hover:underline">プライバシーポリシー</CardLink></li>
+          <li><CardLink href="/join" className="text-pink-600 hover:underline">会員登録について</CardLink></li>
+          <li><CardLink href="/listing" className="text-pink-600 hover:underline">掲載について</CardLink></li>
+          <li><CardLink href="/contact" className="text-pink-600 hover:underline">お問い合わせ</CardLink></li>
         </ul>
 
         <div className="mt-10 text-sm text-slate-500 leading-relaxed">

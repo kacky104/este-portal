@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { GlossaryMeta } from '@/lib/glossaryParse';
 import styles from './glossary.module.css';
 
@@ -16,14 +16,14 @@ export function toCardData(m: Pick<GlossaryMeta, 'term' | 'reading' | 'slug' | '
 
 export function GlossaryCard({ m }: { m: GlossaryCardData }) {
   return (
-    <Link href={`/jobs/glossary/${m.slug}`} className={styles.card} aria-label={`${m.term}（${m.reading}）の解説を見る`}>
+    <CardLink href={`/jobs/glossary/${m.slug}`} className={styles.card} aria-label={`${m.term}（${m.reading}）の解説を見る`}>
       <span className={styles.cardHead}>
         <span className={styles.cardTerm}>{m.term}</span>
         <span className={styles.cardReading}>{m.reading}</span>
       </span>
       <span className={styles.cardSummary}>{m.summary}</span>
       <span className={styles.cardMore} aria-hidden="true">詳しく見る →</span>
-    </Link>
+    </CardLink>
   );
 }
 

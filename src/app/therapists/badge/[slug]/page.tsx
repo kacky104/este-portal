@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/app/components/Logo';
 import { TherapistSearch } from '@/app/components/TherapistSearch';
@@ -83,7 +83,7 @@ export default async function BadgeLandingPage({ params }: { params: Promise<{ s
       <main className="max-w-5xl mx-auto px-4 py-6">
         {/* パンくず的な戻り導線 */}
         <div className="mb-2 text-sm">
-          <Link href="/therapists" className="text-slate-500 hover:text-pink-600">特徴からセラピストを探す</Link>
+          <CardLink href="/therapists" className="text-slate-500 hover:text-pink-600">特徴からセラピストを探す</CardLink>
           <span className="text-slate-300 mx-1.5">/</span>
           <span className="text-slate-700">{label}</span>
         </div>
@@ -105,14 +105,14 @@ export default async function BadgeLandingPage({ params }: { params: Promise<{ s
                 if (!s) return null;
                 const c = getBadgeColors(b);
                 return (
-                  <Link
+                  <CardLink
                     key={b}
                     href={`/therapists/badge/${s}`}
                     className="px-3 py-1 rounded-full text-xs font-bold border hover:opacity-80 transition-opacity"
                     style={c ? { background: c.fill, color: c.text, borderColor: c.border } : undefined}
                   >
                     {b}
-                  </Link>
+                  </CardLink>
                 );
               })}
             </div>

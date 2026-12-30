@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { WorkNewsFeedItem } from '@/app/lib/workNewsFeed';
 // 名前・タイトルの1行自動縮小フィット。★ フクエス本体の新着ブロックと同じものを流用。
 import { AutoFitName } from '@/app/x/AutoFitName';
@@ -30,7 +30,7 @@ export function WorkNewsFeedList({ items }: { items: WorkNewsFeedItem[] }) {
         const publishedMs = n.publishedAt ? new Date(n.publishedAt).getTime() : NaN;
         const isNew = !Number.isNaN(publishedMs) && publishedMs >= newCutoffMs;
         return (
-          <Link
+          <CardLink
             key={n.id}
             href={`/jobs/${n.jobId}`}
             className="flex items-center gap-3 px-3 py-[3px] hover:bg-emerald-50/60 transition-colors"
@@ -77,7 +77,7 @@ export function WorkNewsFeedList({ items }: { items: WorkNewsFeedItem[] }) {
             <span className="text-slate-300 flex-shrink-0" aria-hidden>
               ›
             </span>
-          </Link>
+          </CardLink>
         );
       })}
     </div>

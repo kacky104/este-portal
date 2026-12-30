@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import type { PickupJob } from '@/app/lib/jobs';
 
@@ -155,7 +155,7 @@ export function PickupSlider({ jobs, title = 'おすすめ求人' }: { jobs: Pic
       >
         <div className="flex gap-3">
           {displayJobs.map((job) => (
-            <Link
+            <CardLink
               key={job.id}
               href={`/jobs/${job.id}`}
               data-card
@@ -203,7 +203,7 @@ export function PickupSlider({ jobs, title = 'おすすめ求人' }: { jobs: Pic
                   <p className="text-emerald-600 font-bold text-sm mt-1.5 line-clamp-1">{job.salaryText}</p>
                 )}
               </div>
-            </Link>
+            </CardLink>
           ))}
         </div>
       </div>

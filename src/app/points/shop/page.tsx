@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import type { Metadata } from 'next';
 import { Logo } from '@/app/components/Logo';
@@ -176,14 +176,14 @@ export default function PointsShopGuidePage() {
         <section className="mt-8 rounded-3xl border border-blue-100 bg-white p-6 text-center shadow-sm">
           <p className="text-[13px] font-bold text-slate-400">まだフクエスCRM をご契約でないお店</p>
           <p className="mt-1 text-[17px] font-black text-slate-800">ご契約で、加盟店になれます</p>
-          <Link
+          <CardLink
             href="/mypage?tab=support"
             className="mt-4 block rounded-xl py-3.5 text-[16px] font-black text-white shadow-md hover:opacity-95"
             style={{ background: GRAD }}
           >
             運営に問い合わせる
-          </Link>
-          <Link href="/points" className="mt-3 inline-block text-[13px] font-bold text-blue-600 hover:underline">お客様向けのご案内を見る →</Link>
+          </CardLink>
+          <CardLink href="/points" className="mt-3 inline-block text-[13px] font-bold text-blue-600 hover:underline">お客様向けのご案内を見る →</CardLink>
         </section>
       </main>
     </div>

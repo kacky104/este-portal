@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { getSavedJobSalons, SAVED_JOB_SALONS_EVENT } from '@/lib/savedJobSalons';
 import { fetchActiveJobsBySalonIds, type JobListItem } from '@/app/lib/jobs';
 import { JobCard } from '../JobCard';
@@ -74,7 +75,7 @@ export function SavedJobsList() {
     return (
       <div className="rounded-2xl border border-emerald-100 bg-white p-10 text-center shadow-sm">
         <p className="text-slate-500 text-sm">保存した求人はまだありません</p>
-        <Link
+        <CardLink
           href="/jobs"
           className="inline-flex items-center gap-1 mt-4 text-sm font-bold hover:opacity-80 transition-opacity"
           style={{ color: '#059669' }}
@@ -83,7 +84,7 @@ export function SavedJobsList() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>
-        </Link>
+        </CardLink>
       </div>
     );
   }

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { getTheme } from '@/app/lib/themes';
@@ -147,7 +146,7 @@ export default async function PointsPage() {
             <li>・来店ポイントは1日1回まで</li>
             <li>・有効期限は、最後に貯めた日から1年</li>
           </ul>
-          <Link href="/member/points" className="mt-4 inline-block font-bold text-blue-600 hover:underline">自分のポイントを見る →</Link>
+          <CardLink href="/member/points" className="mt-4 inline-block font-bold text-blue-600 hover:underline">自分のポイントを見る →</CardLink>
         </section>
 
         <section className="mt-8">

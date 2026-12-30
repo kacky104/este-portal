@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { createClient } from '@/app/lib/supabase/server';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -49,7 +49,7 @@ export default async function ProfilePage() {
 
         {/* パンくず */}
         <nav className="flex items-center gap-1.5 text-[13px] text-slate-400 mb-3" aria-label="パンくずリスト">
-          <Link href="/member" className="hover:text-pink-600 transition-colors">マイページ</Link>
+          <CardLink href="/member" className="hover:text-pink-600 transition-colors">マイページ</CardLink>
           <span className="text-slate-300">›</span>
           <span className="text-slate-600 font-medium">プロフィール編集</span>
         </nav>

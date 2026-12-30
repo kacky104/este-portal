@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { buildBreadcrumbJsonLd, toJsonLdString } from '@/app/lib/jsonLd';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -84,9 +84,9 @@ export default async function ListingPage() {
         ])) }} />
         <div className="max-w-3xl mx-auto px-4 pt-4 pb-4">
           <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-            <Link href="/" className="text-pink-600 hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap">
+            <CardLink href="/" className="text-pink-600 hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap">
               トップ
-            </Link>
+            </CardLink>
             <span aria-hidden className="flex-shrink-0 text-slate-400">›</span>
             <span aria-current="page" className="flex-shrink-0 whitespace-nowrap font-semibold text-slate-600">
               掲載について

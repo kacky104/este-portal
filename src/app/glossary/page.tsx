@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, toJsonLdString } from '@/app/lib/jsonLd';
 import { getAllGlossaryMeta } from '@/app/lib/glossary';
@@ -101,7 +101,7 @@ export default function GlossaryHubPage() {
 
       {/* パンくず：フクエス › 用語集 */}
       <nav aria-label="パンくずリスト" className={styles.crumbs}>
-        <Link href="/" className={styles.crumbLink}>フクエス</Link>
+        <CardLink href="/" className={styles.crumbLink}>フクエス</CardLink>
         <span aria-hidden="true" className={styles.crumbSep}>›</span>
         <span aria-current="page" className={styles.crumbCurrent}>用語集</span>
       </nav>
@@ -117,14 +117,14 @@ export default function GlossaryHubPage() {
             ★ 注意文の箱（第389便）と同じ判断。右の矢印だけで「押して進む」は伝わる。
             ★ CSS の .linkCardIcon は残す（第372便の作法: 消すのは画面だけ）。 */}
       <div className="mt-6">
-        <Link href="/column/category/glossary" className={styles.linkCard}>
+        <CardLink href="/column/category/glossary" className={styles.linkCard}>
           <span>用語解説のコラムも読む</span>
           <span className={styles.linkCardArrow} aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
           </span>
-        </Link>
+        </CardLink>
       </div>
 
       {/* 店舗検索 CTA（ページの締め・個別ページと共通の部品） */}

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import { headingId } from '@/app/lib/articleToc';
 
@@ -32,9 +32,9 @@ function MarkdownLink({ href, children }: { href?: string; children?: React.Reac
   const target = href ?? '';
   if (target.startsWith('/')) {
     return (
-      <Link href={target} className="font-semibold underline underline-offset-2 text-pink-600">
+      <CardLink href={target} className="font-semibold underline underline-offset-2 text-pink-600">
         {children}
-      </Link>
+      </CardLink>
     );
   }
   if (target.startsWith('#')) {

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { JobsLogo } from '@/components/JobsLogo';
 import { JobsSavedMenu } from '@/components/JobsSavedMenu';
 import { HamburgerMenu, type MenuItem } from '@/app/components/HamburgerMenu';
@@ -102,22 +102,22 @@ export default async function JobsLayout({ children }: { children: React.ReactNo
               運営者情報
             </a>
             {' ／ '}
-            <Link href="/jobs/terms" className="font-medium hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
+            <CardLink href="/jobs/terms" className="font-medium hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
               利用規約
-            </Link>
+            </CardLink>
             {' ／ '}
-            <Link href="/jobs/privacy" className="font-medium hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
+            <CardLink href="/jobs/privacy" className="font-medium hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
               プライバシーポリシー
-            </Link>
+            </CardLink>
             {' ／ '}
-            <Link href="/jobs/banner" className="font-medium hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
+            <CardLink href="/jobs/banner" className="font-medium hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
               リンクバナー
-            </Link>
+            </CardLink>
             {' ／ '}
             {/* ★ 第970便: セラピスト用語集（/jobs/glossary）への常設の入口 */}
-            <Link href="/jobs/glossary" className="font-medium hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
+            <CardLink href="/jobs/glossary" className="font-medium hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
               セラピスト用語集
-            </Link>
+            </CardLink>
           </p>
           <p className="text-xs text-slate-400">
             運営:{' '}

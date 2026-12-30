@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -128,7 +127,7 @@ export default async function SalonFreePage({
           { name: title || 'ページ', path: `/salon/${id}/p/${pid}` },
         ])) }} />
         <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-          <Link href="/" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>トップ</Link>
+          <CardLink href="/" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>トップ</CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <CardLink href={`/salon/${id}`} className="hover:opacity-80 transition-opacity inline-block max-w-[45%] truncate align-middle" style={{ color: '#ec4899' }}>{salonName || '店舗'}</CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
 import { VipLetterIcon } from '@/app/components/VipLetterIcon';
@@ -111,14 +112,14 @@ export default async function TherapistsPage() {
               if (!slug) return null;
               const c = getBadgeColors(label);
               return (
-                <Link
+                <CardLink
                   key={label}
                   href={`/therapists/badge/${slug}`}
                   className="px-3 py-1 rounded-full text-xs font-bold border hover:opacity-80 transition-opacity"
                   style={c ? { background: c.fill, color: c.text, borderColor: c.border } : undefined}
                 >
                   {label}
-                </Link>
+                </CardLink>
               );
             })}
           </div>

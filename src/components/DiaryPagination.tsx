@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 
 // 写メ日記一覧用のページネーション（URLクエリ ?page=N 方式・ISR/キャッシュと相性が良い）。
 // Link のみのプレゼンテーション（サーバーコンポーネントのまま）。1ページ目は ?page を付けず basePath そのまま。
@@ -38,7 +39,7 @@ export function DiaryPagination({
   return (
     <nav aria-label="ページネーション" className="flex flex-wrap items-center justify-center gap-1.5 mt-8">
       {page > 1 ? (
-        <Link href={href(page - 1)} className={link} aria-label="前のページ">‹</Link>
+        <CardLink href={href(page - 1)} className={link} aria-label="前のページ">‹</CardLink>
       ) : (
         <span className={disabled} aria-disabled="true">‹</span>
       )}
@@ -56,12 +57,12 @@ export function DiaryPagination({
             {it}
           </span>
         ) : (
-          <Link key={it} href={href(it)} className={link}>{it}</Link>
+          <CardLink key={it} href={href(it)} className={link}>{it}</CardLink>
         )
       )}
 
       {page < totalPages ? (
-        <Link href={href(page + 1)} className={link} aria-label="次のページ">›</Link>
+        <CardLink href={href(page + 1)} className={link} aria-label="次のページ">›</CardLink>
       ) : (
         <span className={disabled} aria-disabled="true">›</span>
       )}

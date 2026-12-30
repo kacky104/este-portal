@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -49,7 +49,7 @@ export default async function MemberPointsPage() {
 
       <main className="max-w-3xl mx-auto px-4 py-8 sm:py-10">
         <nav className="flex items-center gap-1.5 text-[13px] text-slate-400 mb-3" aria-label="パンくずリスト">
-          <Link href="/member" className="hover:text-pink-600 transition-colors">マイページ</Link>
+          <CardLink href="/member" className="hover:text-pink-600 transition-colors">マイページ</CardLink>
           <span className="text-slate-300">›</span>
           <span className="text-slate-600 font-medium">フクエスポイント</span>
         </nav>
@@ -100,7 +100,7 @@ export default async function MemberPointsPage() {
                 <li>・来店ポイントは1日1回まで</li>
                 <li>・有効期限は、最後に貯めた日から1年</li>
               </ul>
-              <Link href="/points" className="mt-3 inline-block font-bold text-pink-600 hover:underline">加盟店を見る →</Link>
+              <CardLink href="/points" className="mt-3 inline-block font-bold text-pink-600 hover:underline">加盟店を見る →</CardLink>
             </section>
 
             <section className="mt-6">

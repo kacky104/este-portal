@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
 import { AccountMenu } from '@/app/components/AccountMenu';
@@ -142,7 +142,7 @@ export default async function XShopsPage() {
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {therapists.map((t) => (
-                  <Link
+                  <CardLink
                     key={t.id}
                     href={`/x/u/${encodeURIComponent(t.handle)}`}
                     className="block rounded-2xl overflow-hidden bg-white border border-blue-100 shadow-sm hover:shadow-md transition-shadow"
@@ -163,7 +163,7 @@ export default async function XShopsPage() {
                       </div>
                       {t.shopName && <p className="mt-0.5 text-[11px] text-slate-500 truncate">{t.shopName}</p>}
                     </div>
-                  </Link>
+                  </CardLink>
                 ))}
               </div>
             )}
@@ -177,7 +177,7 @@ export default async function XShopsPage() {
         ) : (
           <div className="space-y-4">
             {shops.map((s) => (
-              <Link
+              <CardLink
                 key={s.id}
                 href={`/x/u/${encodeURIComponent(s.handle)}`}
                 className="block rounded-2xl shadow-sm border p-3 hover:shadow-md hover:brightness-110 transition-all"
@@ -211,7 +211,7 @@ export default async function XShopsPage() {
                   gridClassName="grid grid-cols-4 gap-0.5"
                   tileClassName="aspect-square w-full rounded-sm"
                 />
-              </Link>
+              </CardLink>
             ))}
           </div>
         )

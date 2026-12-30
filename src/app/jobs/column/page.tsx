@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { fetchPublishedArticles } from '@/app/lib/workArticles';
 import { ArticleCard } from './ArticleCard';
@@ -50,9 +50,9 @@ export default async function ColumnListPage() {
         { name: 'コラム', path: '/jobs/column' },
       ])) }} />
       <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-        <Link href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
+        <CardLink href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
           フクエスワーク
-        </Link>
+        </CardLink>
         <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
         <span aria-current="page" className="font-semibold" style={{ color: '#4D7C0F' }}>
           コラム

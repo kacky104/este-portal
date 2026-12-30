@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { CardLink } from '@/components/CardLink';
 import type { SalonTheme } from '@/app/lib/themes';
 import { AutoFitLine } from '@/app/components/AutoFitLine';
@@ -91,7 +90,7 @@ export function DailyShiftNews({
           </div>
         )}
         <p>
-          <Link href={scheduleHref} className="font-bold text-pink-600 underline underline-offset-2">週間の出勤予定を見る →</Link>
+          <CardLink href={scheduleHref} className="font-bold text-pink-600 underline underline-offset-2">週間の出勤予定を見る →</CardLink>
         </p>
       </div>
     </article>

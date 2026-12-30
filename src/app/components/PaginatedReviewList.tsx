@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useSearchParams, usePathname } from 'next/navigation';
 import type { ApprovedReview } from '@/app/lib/reviews';
 import { ReviewList } from './ReviewList';
@@ -55,7 +56,7 @@ export function PaginatedReviewList({
           {page <= 1 ? (
             <span aria-disabled="true" className={disabledClass}>← 前へ</span>
           ) : (
-            <Link href={hrefFor(page - 1)} scroll={false} className={btnClass}>← 前へ</Link>
+            <CardLink href={hrefFor(page - 1)} scroll={false} className={btnClass}>← 前へ</CardLink>
           )}
           <span className="text-sm font-bold text-slate-500 tabular-nums">
             {page} / {totalPages}
@@ -63,7 +64,7 @@ export function PaginatedReviewList({
           {page >= totalPages ? (
             <span aria-disabled="true" className={disabledClass}>次へ →</span>
           ) : (
-            <Link href={hrefFor(page + 1)} scroll={false} className={btnClass}>次へ →</Link>
+            <CardLink href={hrefFor(page + 1)} scroll={false} className={btnClass}>次へ →</CardLink>
           )}
         </div>
       )}

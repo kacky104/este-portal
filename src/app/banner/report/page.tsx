@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { Logo } from '@/app/components/Logo';
 import { SiteNoticeBanner } from '@/app/components/SiteNoticeBanner';
@@ -31,13 +31,13 @@ export default function BannerReportPage() {
         <h1 className="text-xl font-bold text-slate-900 mb-4">リンクバナー設置のご報告</h1>
 
         <p className="text-sm text-slate-600 leading-relaxed mb-2">
-          <Link href="/banner" className="text-pink-600 hover:underline">リンクバナー</Link>
+          <CardLink href="/banner" className="text-pink-600 hover:underline">リンクバナー</CardLink>
           の設置ありがとうございます。下記フォームからご報告ください。当事務局で設置を確認のうえ、対応いたします。
         </p>
         <p className="text-sm text-slate-600 leading-relaxed mb-2">
           フクエス・フクエスワーク・fukuX の3つすべてを設置いただいた店舗様は、
-          <Link href="/listing" className="text-pink-600 hover:underline">無料掲載</Link>
-          （<Link href="/salons" className="text-pink-600 hover:underline">店舗一覧</Link>へのテキスト掲載）の対象になります。
+          <CardLink href="/listing" className="text-pink-600 hover:underline">無料掲載</CardLink>
+          （<CardLink href="/salons" className="text-pink-600 hover:underline">店舗一覧</CardLink>へのテキスト掲載）の対象になります。
         </p>
         <p className="text-xs text-slate-500 leading-relaxed mb-6">
           ※ 確認・掲載には数日いただく場合があります。設置が確認できなかった場合、または返信が必要な内容の場合は、ご記入のメールアドレスへご連絡いたします。

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { CardLink } from '@/components/CardLink';
 import { createClient } from '@/app/lib/supabase/client';
 import { submitReview } from '@/app/actions/reviews';
@@ -77,19 +76,19 @@ export function SalonReviewForm({
       <div className="bg-white border border-pink-100 rounded-2xl p-6 text-center shadow-sm">
         <p className="text-sm text-slate-600 mb-4">口コミの投稿には会員登録が必要です</p>
         <div className="flex items-center justify-center gap-3">
-          <Link
+          <CardLink
             href="/login"
             className="inline-block px-5 py-2.5 rounded-xl text-white font-bold text-sm shadow-sm"
             style={{ background: 'linear-gradient(95deg,#FB923C,#DB2777)' }}
           >
             ログイン
-          </Link>
-          <Link
+          </CardLink>
+          <CardLink
             href="/login"
             className="inline-block px-5 py-2.5 rounded-xl border border-pink-300 text-pink-600 font-bold text-sm hover:bg-pink-50 transition-colors"
           >
             新規登録
-          </Link>
+          </CardLink>
         </div>
       </div>
     );

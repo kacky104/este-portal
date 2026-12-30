@@ -1,7 +1,7 @@
 import { Logo } from '@/app/components/Logo';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { fetchSalons, fetchFreeListings, CARD_BOOST_WEIGHT, withBumpedFirst } from '@/app/lib/salons';
 import { FreeListingCards } from '@/app/components/FreeListingCards';
@@ -117,13 +117,13 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
       <p className="text-[13px] text-slate-500">お店は、こちらから探せます</p>
       <div className="flex flex-wrap justify-center gap-2">
         {areasWithSalons([...salons, ...freeAll], area).map((a) => (
-          <Link key={a} href={areaHref(a)} className="inline-flex items-center px-4 py-2 border border-pink-300 bg-white text-[13px] font-bold text-pink-600 hover:bg-pink-50">
+          <CardLink key={a} href={areaHref(a)} className="inline-flex items-center px-4 py-2 border border-pink-300 bg-white text-[13px] font-bold text-pink-600 hover:bg-pink-50">
             {areaLabel(a)}のお店を見る
-          </Link>
+          </CardLink>
         ))}
-        <Link href="/salons" className="inline-flex items-center px-4 py-2 border border-slate-300 bg-white text-[13px] font-bold text-slate-600 hover:bg-slate-50">
+        <CardLink href="/salons" className="inline-flex items-center px-4 py-2 border border-slate-300 bg-white text-[13px] font-bold text-slate-600 hover:bg-slate-50">
           すべてのお店を見る
-        </Link>
+        </CardLink>
       </div>
     </div>
   ) : undefined;

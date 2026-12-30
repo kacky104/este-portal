@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
@@ -200,7 +199,7 @@ export default async function JobsPage() {
             角の外側が透けるので、背景色が変わっても白い角が浮かない。
           ★ .hero-shine-loop（白帯スイープ）は残す。直上のヒーローと同時に光らないよう周期は 6s のまま。
           ★ 出し分けの境目は md（ヒーローと同じ）。 */}
-      <Link
+      <CardLink
         href="/jobs/matching"
         className="hero-shine-loop group relative block mb-6 overflow-hidden rounded-3xl transition-transform duration-300 hover:-translate-y-1"
         style={{ '--hero-shine-duration': '6s' } as CSSProperties}
@@ -213,7 +212,7 @@ export default async function JobsPage() {
           sizes="(max-width: 768px) 100vw, 768px"
           className="w-full h-auto"
         />
-      </Link>
+      </CardLink>
 
       {/* ★★ 店舗新着情報（第275便・2026-09-11・カッキーさんの指示）。
           ★ 置き場所は【マッチングのブロックの下】。★ フクエス本体のTOPと同じ形。
@@ -227,9 +226,9 @@ export default async function JobsPage() {
             <div className="flex items-center gap-2.5 min-w-0">
               <h2 className="font-bold text-slate-900">店舗新着情報</h2>
             </div>
-            <Link href="/jobs/news" className="flex-shrink-0 text-xs font-bold hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
+            <CardLink href="/jobs/news" className="flex-shrink-0 text-xs font-bold hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
               もっと見る →
-            </Link>
+            </CardLink>
           </div>
           <WorkNewsFeedList items={workNews} />
         </section>
@@ -260,9 +259,9 @@ export default async function JobsPage() {
             <div className="flex items-center gap-2.5 min-w-0">
               <h2 className="font-bold text-slate-900">お仕事コラム</h2>
             </div>
-            <Link href="/jobs/column" className="flex-shrink-0 text-xs font-bold hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
+            <CardLink href="/jobs/column" className="flex-shrink-0 text-xs font-bold hover:opacity-80 transition-opacity" style={{ color: '#059669' }}>
               すべて見る →
-            </Link>
+            </CardLink>
           </div>
           <ul className="space-y-3">
             {columnArticles.map((a) => (
@@ -276,7 +275,7 @@ export default async function JobsPage() {
 
       {/* ★ 第978便（カッキーさん）: セラピスト用語集（/jobs/glossary）へのバナー。お仕事コラムのすぐ下。
           ★ 写真は用語集のタイトル部分と同じ public/work-glossary/hero-bg.webp（右に女性）。文字は左に HTML で重ねる。 */}
-      <Link
+      <CardLink
         href="/jobs/glossary"
         className="group relative mt-8 block overflow-hidden rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition-shadow"
         aria-label="セラピスト用語集を見る"
@@ -308,7 +307,7 @@ export default async function JobsPage() {
             </span>
           </div>
         </div>
-      </Link>
+      </CardLink>
 
       {/* ── セラピスト求人（テキスト一覧）：ページ最下部＝コラム枠より下に配置 ──
           見出しは常に h2（h1 は上部の JobHeroBanners が常設で担うため、ここを昇格させない）。 */}
@@ -389,9 +388,9 @@ export default async function JobsPage() {
             return (
               <li key={area} className="py-2.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <Link href={jobsAreaHref(area)} className="text-[14px] font-bold hover:underline" style={{ color: '#059669' }}>
+                  <CardLink href={jobsAreaHref(area)} className="text-[14px] font-bold hover:underline" style={{ color: '#059669' }}>
                     {areaLabel(area)}のメンズエステ求人
-                  </Link>
+                  </CardLink>
                   <span className="flex-none text-[12px] font-bold text-slate-700">
                     {n > 0 ? `${n}件` : '募集準備中'}
                   </span>

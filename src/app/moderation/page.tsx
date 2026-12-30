@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { ReviewModeration } from './ReviewModeration';
 import { loadModerationReviews } from './loadReviews';
@@ -26,9 +26,9 @@ export default async function ModerationPage() {
         <div className="max-w-3xl mx-auto px-2 h-14 flex items-center justify-between">
           <Logo />
           <div className="flex items-center gap-4">
-            <Link href="/" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-slate-500 hover:text-pink-600 transition-colors">
+            <CardLink href="/" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-slate-500 hover:text-pink-600 transition-colors">
               サイトを見る
-            </Link>
+            </CardLink>
           </div>
         </div>
       </header>

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 // 「出勤中のセラピスト」と同じ Card・同じスクロール体裁を流用（改変しない）。
 import { Card, MoreCard, type TherapistItem } from '@/app/components/TherapistScroller';
 
@@ -33,7 +33,7 @@ export function NewFaceScroller({ therapists, moreImageUrl = null }: { therapist
           </h2>
         </div>
         {/* タイトル行の右端に「もっと見る →」（スマホ・PC 共通表示。末尾カードでも導線を確保） */}
-        <Link
+        <CardLink
           href="/therapist/new"
           className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold flex-shrink-0 whitespace-nowrap"
           style={{
@@ -45,7 +45,7 @@ export function NewFaceScroller({ therapists, moreImageUrl = null }: { therapist
           }}
         >
           もっと見る →
-        </Link>
+        </CardLink>
       </div>
 
       {/* カード横スクロール（TherapistScroller と同じ overflow-x-auto ＋ scrollbar-pink） */}

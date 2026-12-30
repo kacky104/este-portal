@@ -262,9 +262,9 @@ export default async function JobDetailPage({
             1行維持（nowrap）。末尾の「{サロン名}の求人」は flex-1 min-w-0 truncate で
             残り幅を使いつつ省略＝長いサロン名でもモバイルで折り返さない。 */}
         <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-          <Link href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
+          <CardLink href="/jobs" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#059669' }}>
             フクエスワーク
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="flex-1 min-w-0 truncate font-semibold" style={{ color: '#4D7C0F' }}>
             {job.salon.name}の求人
@@ -336,7 +336,7 @@ export default async function JobDetailPage({
               {/* 21件以上（最新20件で収まらない）なら過去ページの専用ルートへ誘導。 */}
               {hasMoreNews && (
                 <div className="mt-5 text-center">
-                  <Link
+                  <CardLink
                     href={`/jobs/${job.id}/news/2`}
                     className="inline-flex items-center gap-1.5 text-sm font-bold px-5 py-2.5 rounded-xl border transition-colors hover:bg-emerald-50"
                     style={{ borderColor: '#6EE7B7', color: '#059669' }}
@@ -345,7 +345,7 @@ export default async function JobDetailPage({
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M9 18l6-6-6-6" />
                     </svg>
-                  </Link>
+                  </CardLink>
                 </div>
               )}
             </>
@@ -374,14 +374,14 @@ export default async function JobDetailPage({
                 // ★ 第933便: カテゴリー別の色・角だけ丸い長方形
                 const c = featureTagColor(slug);
                 return (
-                  <Link
+                  <CardLink
                     key={slug}
                     href={`/jobs/tag/${slug}`}
                     className="text-xs font-bold px-3 py-1 rounded-md border transition-[filter] hover:brightness-95"
                     style={{ borderColor: c.border, color: c.text, backgroundColor: c.bg }}
                   >
                     {featureLabel(slug)}
-                  </Link>
+                  </CardLink>
                 );
               })}
             </div>
@@ -500,9 +500,9 @@ export default async function JobDetailPage({
         <JobRelatedLinks job={job} />
 
         <div className="mt-8 text-center">
-          <Link href="/jobs" className="text-sm text-slate-500 hover:text-emerald-600 transition-colors">
+          <CardLink href="/jobs" className="text-sm text-slate-500 hover:text-emerald-600 transition-colors">
             ← 求人一覧へ戻る
-          </Link>
+          </CardLink>
         </div>
       </main>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getSession, onAuthChange } from '@/lib/auth';
 import { setMyPassword } from '@/app/actions/memberAccount';
@@ -101,13 +101,13 @@ function ResetPasswordInner() {
             <p className="text-sm text-slate-600 leading-relaxed">
               リンクが無効か、有効期限が切れている可能性があります。<br />お手数ですが、再度お試しください。
             </p>
-            <Link
+            <CardLink
               href={fromOwner ? '/forgot-password?from=owner' : '/forgot-password'}
               className="block w-full py-3 rounded-xl bg-pink-600 text-white font-bold text-sm hover:bg-pink-700 transition-colors"
             >
               再設定メールを送り直す
-            </Link>
-            <Link href={backHref} className="block text-sm text-slate-400 hover:text-pink-500 transition-colors">ログインに戻る</Link>
+            </CardLink>
+            <CardLink href={backHref} className="block text-sm text-slate-400 hover:text-pink-500 transition-colors">ログインに戻る</CardLink>
           </div>
         ) : (
           <form onSubmit={submit} className="relative z-10 space-y-4">

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useState, type ReactNode } from 'react';
 
 // /moderation のタブ切替。上段タブ＝口コミ審査／求人／書類。口コミ審査の中はさらに
@@ -45,7 +45,7 @@ export function ModerationTabs({
           </button>
         ))}
         {/* ★ 第867便: 請求書（別ページ /moderation/billing・中身は管理画面の請求書と同じ・⚙ 設定は管理者だけ） */}
-        <Link href="/moderation/billing" className={pill(false, true)}>請求書</Link>
+        <CardLink href="/moderation/billing" className={pill(false, true)}>請求書</CardLink>
       </div>
 
       <div className={tab === 'reviews' ? '' : 'hidden'}>

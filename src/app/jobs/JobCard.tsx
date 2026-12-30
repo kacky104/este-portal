@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { areaLabel } from '@/app/lib/areaLabel';
 import { featureLabel, featureTagColor, isNewJob, pickOnePerFeatureCategory, type JobListItem } from '@/app/lib/jobs';
 
@@ -14,7 +14,7 @@ export function JobCard({ job, reserveTopRight = false }: { job: JobListItem; re
   const isNew = isNewJob(job);
 
   return (
-    <Link
+    <CardLink
       href={`/jobs/${job.id}`}
       className="block rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm hover:border-emerald-300 hover:shadow-md transition-all"
     >
@@ -66,6 +66,6 @@ export function JobCard({ job, reserveTopRight = false }: { job: JobListItem; re
           )}
         </div>
       )}
-    </Link>
+    </CardLink>
   );
 }

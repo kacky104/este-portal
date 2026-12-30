@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import { ReviewBonusNote } from '@/app/components/ReviewBonusNote';
-import Link from 'next/link';
 import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 import { Logo } from '@/app/components/Logo';
@@ -481,13 +480,13 @@ export default async function TherapistPublicPage({
 
         {/* ─── パンくずリスト（シンプル矢印形式）：トップ › サロン名 › セラピスト名 ─── */}
         <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-          <Link
+          <CardLink
             href="/"
             className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap"
             style={{ color: '#ec4899' }}
           >
             トップ
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <CardLink
             href={`/salon/${therapist.salonId}`}
@@ -626,7 +625,7 @@ export default async function TherapistPublicPage({
                       const badgeStyle = { backgroundColor: c.fill, color: c.text, borderColor: c.border };
                       const slug = badgeToSlug(label);
                       return slug ? (
-                        <Link
+                        <CardLink
                           key={label}
                           href={`/therapists/badge/${slug}`}
                           className={`${badgeClass} hover:opacity-80 transition-opacity`}
@@ -634,7 +633,7 @@ export default async function TherapistPublicPage({
                           title={`「${label}」のセラピストを探す`}
                         >
                           {label}
-                        </Link>
+                        </CardLink>
                       ) : (
                         <span key={label} className={badgeClass} style={badgeStyle}>
                           {label}
@@ -655,7 +654,7 @@ export default async function TherapistPublicPage({
             {/* 連携している fukuX（approved・handleあり）セラピストのみ表示。カード全体が /x/u/{handle} へのリンク。 */}
             {/* 1行構成：アバター／fukuX／表示名（＋認証）／＠ハンドル。グラデは fukuX 本体背景（x-theme.css .x-bg）と同色。 */}
             {linkedX && (
-              <Link
+              <CardLink
                 href={`/x/u/${encodeURIComponent(linkedX.handle)}`}
                 className="flex items-center justify-center gap-2.5 rounded-2xl px-4 py-2 border border-white/15 shadow-sm hover:shadow-md transition-shadow text-white"
                 style={{ background: 'linear-gradient(100deg,#2a1760 0%,#4c1d95 55%,#7c3aed 100%)' }}
@@ -685,7 +684,7 @@ export default async function TherapistPublicPage({
                     <span className="text-[11px] font-bold text-white whitespace-nowrap">認証済み</span>
                   </span>
                 )}
-              </Link>
+              </CardLink>
             )}
 
             {/* 写メ日記（新着6件 + 全部見る）— プロフィールの上に表示 */}
@@ -889,7 +888,7 @@ export default async function TherapistPublicPage({
             )}
 
             {/* Back CTA */}
-            <Link
+            <CardLink
               href="/"
               className="flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-pink-300 text-pink-600 text-sm font-medium hover:bg-pink-50 transition-colors"
             >
@@ -897,7 +896,7 @@ export default async function TherapistPublicPage({
                 <path d="M19 12H5M12 5l-7 7 7-7" />
               </svg>
               一覧へ戻る
-            </Link>
+            </CardLink>
           </div>
         </div>
       </main>

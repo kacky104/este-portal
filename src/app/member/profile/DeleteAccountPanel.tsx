@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { deleteMyMemberAccount } from '@/app/actions/memberAccount';
 import { signOut } from '@/lib/auth';
 
@@ -113,9 +113,9 @@ export function DeleteAccountPanel({ email }: { email: string }) {
               {hasXAccount && (
                 <>
                   <br />
-                  <Link href="/x/settings" className="underline font-bold">
+                  <CardLink href="/x/settings" className="underline font-bold">
                     fukuX の設定ページを開く →
-                  </Link>
+                  </CardLink>
                 </>
               )}
             </div>

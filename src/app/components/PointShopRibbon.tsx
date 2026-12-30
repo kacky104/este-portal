@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 
 // ★ 第1456便（2026-10-14・カッキーさん）: 店舗カードの「フクエスポイント加盟店」のリボン。
 //   ・置き場所は店名の帯の下・白い枠のいちばん上（ShuffledSalons の SalonCard）。カードの左端から出る。
@@ -23,13 +23,13 @@ export function PointShopRibbon() {
         className="absolute left-[6px] top-0 h-[34px] w-[34px]"
         style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.25))' }}
       />
-      <Link
+      <CardLink
         href="/points"
         onClick={(e) => e.stopPropagation()}
         className="ml-auto pl-2 text-[11.5px] font-bold text-[#2563EB] whitespace-nowrap hover:underline"
       >
         来店で貯まる・使える ›
-      </Link>
+      </CardLink>
     </div>
   );
 }

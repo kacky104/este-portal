@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { createClient } from '@/app/lib/supabase/client';
 import { getBrowserUser } from '@/lib/browserUser';
 import { getNotificationFeed } from '@/app/lib/notifications';
@@ -40,7 +40,7 @@ export function NotificationBell() {
   const badge = unread > 9 ? '9+' : String(unread);
 
   return (
-    <Link
+    <CardLink
       href="/member/notifications"
       aria-label={unread > 0 ? `通知 ${unread}件の未読` : '通知'}
       className="relative flex-shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full border border-slate-200 bg-white hover:border-pink-300 transition-colors"
@@ -54,6 +54,6 @@ export function NotificationBell() {
           {badge}
         </span>
       )}
-    </Link>
+    </CardLink>
   );
 }

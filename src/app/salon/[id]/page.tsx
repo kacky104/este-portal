@@ -1,5 +1,4 @@
 import { getCalendarDateJST } from '@/lib/dutyStatus';
-import Link from "next/link";
 import { CardLink } from '@/components/CardLink';
 import { PointShopBadgeCenter } from "@/app/components/PointShopBadgeCenter";
 import type { Metadata } from "next";
@@ -551,9 +550,9 @@ export default async function SalonPage({
         {/* ★ 第930便: スマホだけ、パンくず行の右端に店舗メニューの三本線（右ドロワーは SalonMobileNav） */}
         <div className="flex items-center gap-2 mb-3">
         <nav aria-label="パンくずリスト" className="flex-1 min-w-0 flex items-center gap-1.5" style={{ fontSize: '13px' }}>
-          <Link href="/" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>
+          <CardLink href="/" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>
             トップ
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="inline-block max-w-[60%] truncate align-middle" style={{ color: breadcrumbCurrentColor(theme.key), fontWeight: 600 }}>
             {salon.name || '店舗'}
@@ -806,9 +805,9 @@ export default async function SalonPage({
                   未契約・準備中（アクティブ求人ゼロ）は fukuX 未設定時と同じ opacity-50 のクリック不可表示。
                   お客様向けページのため「別サイトへ移動」を強調せず、他セルと同一デザインで自然に馴染ませる。 */}
               {activeJobHref ? (
-                <Link href={activeJobHref} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+                <CardLink href={activeJobHref} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
                   {jobsCellInner}
-                </Link>
+                </CardLink>
               ) : (
                 // 未契約・準備中：リンクなし・opacity-50 で無効であることを視覚化（aria-disabled）。
                 <div aria-disabled="true" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm opacity-50 cursor-default" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
@@ -881,7 +880,7 @@ export default async function SalonPage({
                     </picture>
                   );
                   return b.link ? (
-                    <Link key={i} href={b.link} className="block">{img}</Link>
+                    <CardLink key={i} href={b.link} className="block">{img}</CardLink>
                   ) : (
                     <div key={i}>{img}</div>
                   );

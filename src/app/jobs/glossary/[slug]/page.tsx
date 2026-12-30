@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
@@ -123,9 +123,9 @@ export default async function WorkGlossaryTermPage({ params }: { params: Promise
       <main className={styles.page}>
         {/* パンくず：フクエス › 用語集 › 用語 */}
         <nav aria-label="パンくず" className={styles.crumbs}>
-          <Link href="/jobs" className={styles.crumbLink}>フクエスワーク</Link>
+          <CardLink href="/jobs" className={styles.crumbLink}>フクエスワーク</CardLink>
           <span aria-hidden="true" className={styles.crumbSep}>›</span>
-          <Link href="/jobs/glossary" className={styles.crumbLink}>セラピスト用語集</Link>
+          <CardLink href="/jobs/glossary" className={styles.crumbLink}>セラピスト用語集</CardLink>
           <span aria-hidden="true" className={styles.crumbSep}>›</span>
           <span aria-current="page" className={styles.crumbCurrent}>{meta.term}</span>
         </nav>
@@ -144,9 +144,9 @@ export default async function WorkGlossaryTermPage({ params }: { params: Promise
 
           <div className={styles.termHeroInner}>
             <p className={styles.eyebrow}>THERAPIST GLOSSARY</p>
-            <Link href="/jobs/glossary" className={styles.termBadge}>
+            <CardLink href="/jobs/glossary" className={styles.termBadge}>
               {WORK_GLOSSARY_CATEGORIES[meta.category]}
-            </Link>
+            </CardLink>
 
             {/* h1 に「メンズエステの」を前置き（第350便）。title には「メンズエステ」が入っているが h1 に
                 無かった。一般的な検索（メンズエステ ○○ とは）への一致を h1 側でも揃える。 */}
@@ -167,12 +167,12 @@ export default async function WorkGlossaryTermPage({ params }: { params: Promise
             <p className={styles.termLead}>{meta.summary}</p>
 
             <div className={styles.termMetaRow}>
-              <Link href={`/jobs/glossary#row-${rowId}`} className={styles.termRowLink}>
+              <CardLink href={`/jobs/glossary#row-${rowId}`} className={styles.termRowLink}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M19 12H5M12 19l-7-7 7-7" />
                 </svg>
                 {rowLabel}の用語一覧へ戻る
-              </Link>
+              </CardLink>
             </div>
           </div>
         </section>
@@ -249,15 +249,15 @@ export default async function WorkGlossaryTermPage({ params }: { params: Promise
 
           {/* 用語集へ戻る導線（ブラウザの「戻る」に頼らせない） */}
           <nav className={`${styles.backLinks} ${styles.section}`} aria-label="用語集へ戻る">
-            <Link href="/jobs/glossary" className={styles.backPrimary}>
+            <CardLink href="/jobs/glossary" className={styles.backPrimary}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
               セラピスト用語集に戻る
-            </Link>
-            <Link href={`/jobs/glossary#row-${rowId}`} className={styles.backSecondary}>
+            </CardLink>
+            <CardLink href={`/jobs/glossary#row-${rowId}`} className={styles.backSecondary}>
               {rowLabel}の用語を見る
-            </Link>
+            </CardLink>
           </nav>
         </div>
 

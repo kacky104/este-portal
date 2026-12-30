@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 
 // フクエスワーク（求人サイト）専用ロゴ。本体ヘッダー（肉球マーク＋サイト名）と同じ構成に揃える。
@@ -9,7 +9,7 @@ import Image from 'next/image';
 // ヘッダー常設で LCP 相当のため priority 付与で初回から即表示。
 export function JobsLogo() {
   return (
-    <Link href="/jobs" className="flex items-center gap-2 min-w-0">
+    <CardLink href="/jobs" className="flex items-center gap-2 min-w-0">
       <Image
         src="/logo-fukuwork.png"
         alt="フクエスワーク"
@@ -38,6 +38,6 @@ export function JobsLogo() {
           ～福岡メンズエステ求人～
         </span>
       </span>
-    </Link>
+    </CardLink>
   );
 }

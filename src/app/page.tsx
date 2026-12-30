@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { ShuffledSalons, AreaLinkTabsBlock } from "./components/ShuffledSalons";
@@ -315,9 +314,9 @@ export default async function Home() {
                   <h2 className="text-xl font-bold text-slate-600 leading-none flex items-center gap-2.5">
                     店舗新着情報
                   </h2>
-                  <Link href="/news" className="text-xs font-bold text-pink-700 flex-shrink-0 hover:opacity-80 transition-opacity">
+                  <CardLink href="/news" className="text-xs font-bold text-pink-700 flex-shrink-0 hover:opacity-80 transition-opacity">
                     もっと見る →
-                  </Link>
+                  </CardLink>
                 </div>
                 <SalonNewsList items={salonNews} />
               </div>
@@ -370,7 +369,7 @@ export default async function Home() {
                 </div>
               </div>
               {/* デスクトップのみ：タイトル行の右端に「一覧を見る →」 */}
-              <Link
+              <CardLink
                 href="/working"
                 className="hidden sm:inline-flex items-center gap-1 text-sm font-bold flex-shrink-0"
                 style={{
@@ -382,7 +381,7 @@ export default async function Home() {
                 }}
               >
                 一覧を見る →
-              </Link>
+              </CardLink>
             </div>
             <TherapistScroller showAge bleedMobile largeMobile moreImageUrl={moreCardImage} />
           </div>
@@ -501,12 +500,12 @@ export default async function Home() {
                       ))}
                     </ul>
                     <div className="flex justify-center mt-4">
-                      <Link
+                      <CardLink
                         href="/column"
                         className="text-xs font-bold px-5 py-2 rounded-full border border-pink-200 text-pink-700 transition-colors hover:bg-pink-50"
                       >
                         コラムをもっと見る →
-                      </Link>
+                      </CardLink>
                     </div>
                   </div>
                 </details>
@@ -568,12 +567,12 @@ export default async function Home() {
                 見出しは無し。中央の丸ボタンのみで /salons へ内部リンク。 */}
             <section className="mt-12">
               <div className="flex justify-center">
-                <Link
+                <CardLink
                   href="/salons"
                   className="text-xs font-bold px-5 py-2 rounded-full border border-pink-200 text-pink-700 transition-colors hover:bg-pink-50"
                 >
                   福岡のメンズエステ店一覧を見る→
-                </Link>
+                </CardLink>
               </div>
             </section>
           </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { submitBannerReport } from '@/app/actions/bannerReport';
 
 // フクエス本体テーマのリンクバナー設置報告フォーム（/banner/report・2026-08-08 新設）。
@@ -82,14 +82,14 @@ export function BannerReportForm() {
           当事務局でバナーの設置を確認のうえ、対応いたします。確認には数日いただく場合があります。
           <br />
           無料掲載をご希望の場合は、確認完了後に
-          <Link href="/salons" className="text-pink-600 hover:underline">店舗一覧</Link>
+          <CardLink href="/salons" className="text-pink-600 hover:underline">店舗一覧</CardLink>
           へ掲載いたします。
           <br />
           設置が確認できなかった場合、または返信が必要な内容の場合は、ご記入のメールアドレスへご連絡いたします。
         </p>
-        <Link href="/listing" className="inline-block mt-4 text-sm font-bold text-pink-600 hover:underline">
+        <CardLink href="/listing" className="inline-block mt-4 text-sm font-bold text-pink-600 hover:underline">
           掲載についてのページへ戻る
-        </Link>
+        </CardLink>
       </div>
     );
   }
@@ -187,7 +187,7 @@ export function BannerReportForm() {
       <div className="rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-4">
         <p className="text-xs font-bold text-slate-700 mb-1">無料掲載をご希望の場合（任意）</p>
         <p className="text-[11px] text-slate-500 leading-relaxed mb-3">
-          <Link href="/salons" className="text-pink-600 hover:underline">店舗一覧</Link>
+          <CardLink href="/salons" className="text-pink-600 hover:underline">店舗一覧</CardLink>
           へのテキスト掲載に使用する情報です。ご記入いただくと確認後の掲載がスムーズです。
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { useEffect, useState } from 'react';
 import { getSalonCastLinkRoster } from '@/app/actions/castInvite';
 // ★ 第893便: 「招待する」の左横に「QR」（リンク・QRで招待の小窓）
@@ -89,14 +89,14 @@ export function CastLinkProgress({ salonId, editHref, tone = 'indigo', onToast, 
         <div className="flex items-baseline gap-x-3 gap-y-1 flex-wrap">
           <h3 className="text-[16px] font-bold text-slate-700 whitespace-nowrap">セラピストページ連携</h3>
           {aboutHref && (
-            <Link href={aboutHref} target="_blank" rel="noopener noreferrer" className={`text-[13px] font-bold underline underline-offset-2 hover:opacity-80 whitespace-nowrap ${T.num}`}>
+            <CardLink href={aboutHref} target="_blank" rel="noopener noreferrer" className={`text-[13px] font-bold underline underline-offset-2 hover:opacity-80 whitespace-nowrap ${T.num}`}>
               セラピストページとは
-            </Link>
+            </CardLink>
           )}
           {guideHref && (
-            <Link href={guideHref} target="_blank" rel="noopener noreferrer" className={`text-[13px] font-bold underline underline-offset-2 hover:opacity-80 whitespace-nowrap ${T.num}`}>
+            <CardLink href={guideHref} target="_blank" rel="noopener noreferrer" className={`text-[13px] font-bold underline underline-offset-2 hover:opacity-80 whitespace-nowrap ${T.num}`}>
               作り方
-            </Link>
+            </CardLink>
           )}
         </div>
         <p className="text-[14px] text-slate-500 tabular-nums">
@@ -145,10 +145,10 @@ export function CastLinkProgress({ salonId, editHref, tone = 'indigo', onToast, 
                     onClosed={() => setReload((n) => n + 1)}
                     triggerClassName={`flex-none h-8 px-3 inline-flex items-center border bg-white text-[12.5px] font-bold ${T.btn}`}
                   />
-                  <Link href={editHref(g.id)}
+                  <CardLink href={editHref(g.id)}
                     className={`flex-none h-8 px-3 inline-flex items-center border text-[12.5px] font-bold ${T.btn}`}>
                     {inv ? '確認する' : '招待する'}
-                  </Link>
+                  </CardLink>
                 </li>
               );
             })}
@@ -184,10 +184,10 @@ export function CastLinkProgress({ salonId, editHref, tone = 'indigo', onToast, 
                     ページを見る
                   </a>
                 )}
-                <Link href={editHref(g.id)}
+                <CardLink href={editHref(g.id)}
                   className={`flex-none h-8 px-3 inline-flex items-center border text-[12.5px] font-bold ${T.btn}`}>
                   確認する
-                </Link>
+                </CardLink>
               </li>
             ))}
           </ul>

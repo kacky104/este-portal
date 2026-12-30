@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import type { Metadata } from 'next';
 
 // フクエスワーク利用規約（フクエス本体利用規約の特則）。fukuX版 /x/terms と同じ「特則」構成。
@@ -44,7 +44,7 @@ export default function JobsTermsPage() {
 
         <p className={P}>
           本規約（以下「ワーク特則」）は、フクエス運営事務局（以下「当事務局」）が提供する求人情報サービス「フクエスワーク」（以下「本サービス」）の利用条件を、
-          <Link href="/terms" className={A} style={ACCENT}>フクエス利用規約</Link>
+          <CardLink href="/terms" className={A} style={ACCENT}>フクエス利用規約</CardLink>
           （以下「本体規約」）の特則として定めるものです。ユーザーは、本サービスを利用することにより、ワーク特則および本体規約に同意したものとみなします。
         </p>
 
@@ -103,9 +103,9 @@ export default function JobsTermsPage() {
         </div>
 
         <div className="mt-4 pt-4 border-t text-xs" style={{ borderColor: '#D6EFE0' }}>
-          <Link href="/jobs/privacy" className={A} style={ACCENT}>フクエスワークプライバシーポリシー</Link>
+          <CardLink href="/jobs/privacy" className={A} style={ACCENT}>フクエスワークプライバシーポリシー</CardLink>
           <span className="mx-2 text-slate-300">｜</span>
-          <Link href="/terms" className={A} style={ACCENT}>フクエス利用規約（本体）</Link>
+          <CardLink href="/terms" className={A} style={ACCENT}>フクエス利用規約（本体）</CardLink>
         </div>
       </div>
     </main>

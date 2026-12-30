@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { CardLink } from '@/components/CardLink';
 import { ReviewBonusNote } from '@/app/components/ReviewBonusNote';
 import { areaLabel } from "@/app/lib/areaLabel";
@@ -81,9 +80,9 @@ export async function FreeSalonPage({ id, row }: { id: number; row: Record<strin
 
         {/* ─── パンくずリスト：トップ › サロン名 ─── */}
         <nav aria-label="パンくずリスト" className="flex items-center gap-1.5 mb-3" style={{ fontSize: '13px' }}>
-          <Link href="/" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>
+          <CardLink href="/" className="hover:opacity-80 transition-opacity flex-shrink-0 whitespace-nowrap" style={{ color: '#ec4899' }}>
             トップ
-          </Link>
+          </CardLink>
           <span aria-hidden className="flex-shrink-0" style={{ color: '#999' }}>›</span>
           <span aria-current="page" className="inline-block max-w-[60%] truncate align-middle" style={{ color: breadcrumbCurrentColor(theme.key), fontWeight: 600 }}>
             {salon.name || '店舗'}

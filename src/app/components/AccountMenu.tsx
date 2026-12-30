@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { CardLink } from '@/components/CardLink';
 import { getSession, onAuthChange, signOut } from '@/lib/auth';
 import { createClient } from '@/app/lib/supabase/client';
 import { useHydrated } from '@/lib/useHydrated';
@@ -124,7 +124,7 @@ export function AccountMenu() {
     return (
       <>
       {mounted && checked && <SignupPointsPill />}
-      <Link
+      <CardLink
         href="/login"
         className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 h-8 rounded-full border border-pink-200 text-pink-600 text-sm font-medium hover:bg-pink-50 hover:border-pink-300 transition-colors"
         aria-label="ログイン"
@@ -135,7 +135,7 @@ export function AccountMenu() {
           <path d="M15 12H3" />
         </svg>
         <span className="hidden sm:inline">ログイン</span>
-      </Link>
+      </CardLink>
       </>
     );
   }
@@ -180,7 +180,7 @@ export function AccountMenu() {
           {/* マイページ：メニュー内で一番押したくなる控えめな華やかさ（淡ピンク地＋丸地アイコン＋ブランド色文字） */}
           {/* ★ 第2021便（2026-11-14・カッキーさん）: 店舗オーナー・セラピストのアカウントには、会員のマイページ（/member）を出さない（店舗マイページ／セラピストページだけ） */}
           {!isOwner && !isCast && (
-            <Link
+            <CardLink
               href="/member"
               onClick={() => setOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-pink-700 bg-pink-50/70 hover:bg-pink-100/80 transition-colors"
@@ -192,7 +192,7 @@ export function AccountMenu() {
                 </svg>
               </span>
               マイページ
-            </Link>
+            </CardLink>
           )}
           {/* ★ 第2024便（2026-11-16・カッキーさん）: 店舗マイページ／セラピストページへの入口は消した（店舗様から「サイトから行けるのは不安」の声）。
               ★ 店舗オーナー・セラピストのアカウントには会員のマイページも出さない（第2021便・上） */}
@@ -220,7 +220,7 @@ export function AccountMenu() {
               <p className="text-[15px] font-extrabold">ご登録ありがとうございます！</p>
               <p className="mt-1.5 text-[13px] leading-relaxed">マイページ（保存したお店・予約・ポイント）は、いつでもここから開けます。</p>
               <div className="mt-3 flex justify-end gap-2">
-                <Link href="/member" onClick={closeWelcome} className="inline-flex items-center min-h-10 px-3.5 rounded-full bg-white text-pink-700 text-sm font-extrabold">マイページを見る</Link>
+                <CardLink href="/member" onClick={closeWelcome} className="inline-flex items-center min-h-10 px-3.5 rounded-full bg-white text-pink-700 text-sm font-extrabold">マイページを見る</CardLink>
                 <button type="button" onClick={closeWelcome} className="min-h-10 px-3.5 rounded-full border border-white/60 text-white text-sm font-bold">OK</button>
               </div>
             </div>
