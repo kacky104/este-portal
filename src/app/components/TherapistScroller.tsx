@@ -105,7 +105,8 @@ export function Card({ therapist, index, showAge = false, large = false }: { the
       )}
 
       {/* bottom gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-black/10 to-transparent" />
+      {/* ★ 第2210便: 明るい写真の上で時刻・店名が読みにくかったので、下の影を濃くして文字を太く */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
 
       {/* 右上バッジ：今すぐの子は出勤中等を出さず、今すぐを点滅表示。それ以外は出勤状況バッジ。 */}
       {isImasuguLiveCamel(therapist) ? (
@@ -133,10 +134,10 @@ export function Card({ therapist, index, showAge = false, large = false }: { the
           {!showAge && isNewFaceActive(therapist.isNewFace, therapist.newFaceSince) && <NewBadge />}
         </div>
         {(displayHours || therapist.workHours) && (
-          <p className="text-[13px] text-pink-200 font-medium mt-0.5 text-center">{displayHours || therapist.workHours}</p>
+          <p className="text-[13px] text-pink-100 font-bold drop-shadow mt-0.5 text-center">{displayHours || therapist.workHours}</p>
         )}
         {therapist.salonName && (
-          <p className="text-[9px] sm:text-[10px] text-white/70 truncate text-center mt-0.5">{therapist.salonName}</p>
+          <p className="text-[10px] text-white/90 drop-shadow truncate text-center mt-0.5">{therapist.salonName}</p>
         )}
       </div>
     </CardLink>

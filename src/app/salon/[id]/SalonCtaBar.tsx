@@ -79,7 +79,10 @@ export function SalonCtaBar({ salonId, phone, lineUrl, bookHref, reserveUrl, boo
 
   if (barCount === 0) return null;
 
-  const barBtn = 'flex-1 min-w-0 inline-flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-bold whitespace-nowrap transition-all';
+  // ★ 第2210便: ボタンが1つだけ（「電話をする」だけ等）のときは、アイコンと文字を横1行にして帯を低くする（画面を広く使う）
+  const barBtn = barCount === 1
+    ? 'flex-1 min-w-0 inline-flex flex-row items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-bold whitespace-nowrap transition-all'
+    : 'flex-1 min-w-0 inline-flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-bold whitespace-nowrap transition-all';
 
   return (
     <div

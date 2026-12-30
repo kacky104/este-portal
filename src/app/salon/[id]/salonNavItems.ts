@@ -1,5 +1,5 @@
 // 店舗詳細（トップ・サブページ・セラピスト本人ページ）の【スマホ右ドロワー】の中身を作る（第219便・2026-09-08）。
-// ★ クイックナビと同じ11個・同じ順・同じ数字。★ 店舗トップは page.tsx が既に持っている数字を渡す（ここは呼ばない）。
+// ★ クイックナビと同じ12個（第2210便で「新人」を追加）・同じ順・同じ数字。★ 店舗トップは page.tsx が既に持っている数字を渡す（ここは呼ばない）。
 //   サブページと本人ページはこの関数で数字を引く（head count の軽いクエリ 5本＋求人1本・すべて並列）。
 // ★ createPublicClient（anon）で読むので ISR を壊さない。★ 失敗しても数字が 0 になるだけ（一覧は出る）。
 import { createPublicClient } from '@/app/lib/supabase/public';
@@ -34,6 +34,8 @@ export function buildSalonNavItems(salonId: number, c: SalonNavCounts): SalonNav
     { key: 'therapists', label: 'セラピスト一覧', href: `/salon/${id}/therapists` },
     { key: 'news', label: 'お知らせ', href: `/salon/${id}/news`, count: c.announcementRecentCount },
     { key: 'info', label: '店舗情報', href: `/salon/${id}/info` },
+    // ★ 第2210便: クイックナビの空の枠を「新人」にしたので、ドロワーにも同じ位置に足す
+    { key: 'newface', label: '新人', href: `/salon/${id}/newface` },
     ...(c.fukuxUrl ? [{ key: 'fukux', label: 'fukuX', href: c.fukuxUrl, external: true }] : []),
     ...(c.activeJobHref ? [{ key: 'jobs', label: '女性求人', href: c.activeJobHref }] : []),
   ];

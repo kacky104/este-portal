@@ -770,12 +770,18 @@ export default async function SalonPage({
               </CardLink>
             </div>
 
-            {/* 4段目：空枠（将来用プレースホルダ）／ fukuX ／ 女性求人。
-                空枠は既存セルと同じ枠スタイル（bg/border）で中身なし・クリック不可のプレースホルダ。
-                グリッドの align-items:stretch により空枠の高さは他セルに自動で揃う。 */}
+            {/* 4段目：新人 ／ fukuX ／ 女性求人。
+                ★ 第2210便（2026-12-30・カッキーさん）: 左は空の枠（将来用）だったのを「新人」（/salon/[id]/newface）にした。 */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              {/* プレースホルダ①：将来アイコンを追加する枠（中身なし・非クリック） */}
-              <div className="rounded-lg border shadow-sm" style={{ backgroundColor: qn.bg, borderColor: qn.border }} aria-hidden />
+              {/* 新人（きらめき） */}
+              <CardLink href={`/salon/${id}/newface`} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-3 sm:py-4 shadow-sm cursor-pointer hover:shadow-md hover:brightness-95 transition-all" style={{ backgroundColor: qn.bg, borderColor: qn.border }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" style={{ color: qn.icon }}>
+                  <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+                  <path d="M20 3v4" />
+                  <path d="M22 5h-4" />
+                </svg>
+                <span className="text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap" style={{ color: qn.text }}>新人</span>
+              </CardLink>
               {/* fukuX：salons.fukux_url があればそのURL（外部）へ。未設定ならクリック不可の無効状態で表示。
                   アイコンは lucide の MessagesSquare（二重吹き出し）グリフをインライン化（本リポジトリはアイコンライブラリ非使用でSVG統一）。 */}
               {salon.fukuxUrl ? (

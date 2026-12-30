@@ -197,7 +197,7 @@ export default async function Home() {
 
           <div className="relative max-w-5xl mx-auto px-4 text-center">
             {/* 見出し（ページ唯一の h1。ピンク→オレンジのグラデ帯＋白文字。角丸なし＝直角方針） */}
-            <h1 className="bg-gradient-to-r from-[#FB923C] to-[#DB2777] text-white font-bold text-[18px] sm:text-[22px] leading-snug py-2.5 px-4">
+            <h1 className="bg-gradient-to-r from-[#FB923C] to-[#DB2777] text-white font-bold text-[clamp(14px,4.4vw,18px)] sm:text-[22px] leading-snug py-2.5 px-4 whitespace-nowrap">{/* ★ 第2210便: 狭いスマホで最後の「ト」だけ次の行に落ちていたので、幅に合わせて字を少し小さくして1行に収める */}
               福岡メンズエステ密着型ポータルサイト
             </h1>
 
