@@ -5,6 +5,7 @@ import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
 import { isOpsStopLevel, type OpsStopLevel } from '@/lib/opsStop';
+import { readAllRows } from '@/lib/readAllRows';
 
 // 店舗の利用の停止（第2217便・2026-12-31・カッキーさん）。★ 運営本人だけ。service role で読み書きする。
 //   止める＝salon_ops_stops に1行足す／戻す＝その行に released_at を入れる（履歴として残る）。
@@ -142,7 +143,7 @@ export async function endSalonListing(input: { salonId: number; note?: string })
   const [salonRes, curRes, thRes, jobRes, hpRes] = await Promise.all([
     svc.from('salons').select('id, listing_plan, jobs_enabled').eq('id', salonId).maybeSingle(),
     svc.from('salon_ops_stops').select('id, level, note').eq('salon_id', salonId).is('released_at', null).limit(1).maybeSingle(),
-    svc.from('therapists').select('id').eq('salon_id', salonId).eq('is_active', true).limit(2000),
+    readAllRows((lo, hi) => svc.from('therapists').select('id').eq('salon_id', salonId).eq('is_active', true).order('id').range(lo, hi)), // ★ 第2254便: .limit(2000) は効かない → 最後まで読む
     svc.from('salon_jobs').select('id').eq('salon_id', salonId).eq('is_active', true).limit(500),
     svc.from('salon_sites').select('status').eq('salon_id', salonId).maybeSingle(),
   ]);

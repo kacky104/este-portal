@@ -1336,13 +1336,14 @@ export async function getJobLineTaps(
   const since = new Date(Date.UTC(m === 0 ? y - 1 : y, m === 0 ? 11 : m - 1, 1) - 9 * 3600_000).toISOString();
 
   const svc = createServiceClient();
-  const { data, error } = await svc
+  // ★ 第2254便: .limit(2000) などは効かない（Supabase は1回 1,000件まで）→ 最後まで読む（readAllRows）
+  const { data, error } = await readAllRows((lo, hi) => svc
     .from('job_line_taps')
     .select('id, via, created_at')
     .eq('salon_id', salonId)
     .gte('created_at', since)
-    .order('created_at', { ascending: false })
-    .limit(2000);
+    .order('created_at', { ascending: false }).order('id', { ascending: false })
+    .range(lo, hi));
   if (error) {
     // 表がまだ無い（SQL を流す前）
     if (/job_line_taps/.test(error.message) && /(does not exist|schema cache|not find)/i.test(error.message)) {

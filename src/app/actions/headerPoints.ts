@@ -6,6 +6,7 @@
 // ★ 返すのはログインした本人の分だけ。テーブル・列・RLS は変えていない。
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
+import { readAllRows } from '@/lib/readAllRows';
 import { POINT_EARN_KINDS, pointExpiresAt, pointsExpired } from '@/lib/points';
 
 export async function getHeaderPoints(): Promise<{ ok: true; balance: number; expiresAt: string | null } | { ok: false }> {
@@ -13,9 +14,11 @@ export async function getHeaderPoints(): Promise<{ ok: true; balance: number; ex
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { ok: false };
-    const { data, error } = await createServiceClient()
+    // ★ 第2254便: .limit(2000) などは効かない（Supabase は1回 1,000件まで）→ 最後まで読む（readAllRows）
+    const svc = createServiceClient();
+    const { data, error } = await readAllRows((lo, hi) => svc
       .from('member_points').select('delta, kind, created_at')
-      .eq('user_id', user.id).limit(5000);
+      .eq('user_id', user.id).order('id').range(lo, hi));
     if (error) return { ok: false };
     const rows = data ?? [];
     const sum = rows.reduce((s, r) => s + (Number(r.delta) || 0), 0);

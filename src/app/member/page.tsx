@@ -17,6 +17,7 @@ import { fetchActiveAdBanners } from '@/app/lib/adBanners';
 import { SiteNoticeBanner } from '@/app/components/SiteNoticeBanner';
 import { PendingPointsBanner } from './PendingPointsBanner';
 import { SiteFooter } from '@/app/components/SiteFooter';
+import { readAllRows } from '@/lib/readAllRows';
 
 // 会員個別の内容（ログイン必須・保存状況に依存）のため ISR はかけず動的のままにする。
 // cookie を読む createClient() の時点で動的になるが、意図を明示しておく。
@@ -39,7 +40,7 @@ export default async function MemberPage() {
   // ★ 第1453便: まだ「はじめての口コミのポイント」の対象なら、ポイントの下に案内を出す
   const firstReviewBonus = await firstReviewPointOpen(createServiceClient(), user.id);
   // ★ 第1448便: いまのフクエスポイント（本人の行だけ読める・RLS）。読めないとき（SQL 前など）は出さない
-  const { data: pointRows, error: pointErr } = await supabase.from('member_points').select('delta').eq('user_id', user.id).limit(5000);
+  const { data: pointRows, error: pointErr } = await readAllRows((lo, hi) => supabase.from('member_points').select('delta').eq('user_id', user.id).order('id').range(lo, hi)); // ★ 第2254便: 最後まで読む
   const pointBalance: number | null = pointErr ? null : (pointRows ?? []).reduce((t, r) => t + (Number(r.delta) || 0), 0);
 
   // ── 保存アイテム＋プロフィール（ニックネーム）を並列取得（互いに独立）。実体は既存の saved_items / profiles。 ──

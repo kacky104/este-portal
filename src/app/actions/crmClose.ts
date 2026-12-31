@@ -1,6 +1,7 @@
 'use server';
 
 import { dbMessage } from '@/app/lib/crm/dbError';
+import { readAllRows } from '@/lib/readAllRows';
 import { pointsYenByBooking } from '@/app/lib/points/server';
 import { type CrmDaySummary, isUnreceived, type CrmPaymentSplit, parsePaymentSplit } from '@/app/lib/crm/types';
 import { type Svc, assertCrm, businessWindow, validDate, readFail, readConfirms, readReport, readMoneyOpts, aggBalance, moneyTotals } from '@/app/lib/crm/server/core';
@@ -13,13 +14,14 @@ type DayBooking = {
 
 async function readDayBookings(svc: Svc, salonId: number, dateISO: string): Promise<DayBooking[]> {
   const { startISO, endISO } = businessWindow(dateISO);
-  const { data, error } = await svc
+  // ★ 第2254便: .limit(2000) などは効かない（Supabase は1回 1,000件まで）→ 最後まで読む（readAllRows）
+  const { data, error } = await readAllRows((lo, hi) => svc
     .from('salon_bookings')
     .select('id, therapist_id, status, price_total, pay_total, payment_method, payment_split, received_by, slot_start')
     .eq('salon_id', salonId)
     .gte('slot_start', startISO)
     .lt('slot_start', endISO)
-    .limit(2000);
+    .order('slot_start').order('id').range(lo, hi));
   // ★ 2026-10-09 点検#1: 読めなかったら投げる（空のふりをすると 0本・報酬0円の確定や売上0の日報が書かれる）。第1219便と同じ
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => ({

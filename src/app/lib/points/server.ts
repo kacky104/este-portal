@@ -69,9 +69,10 @@ export type MyPoints = { balance: number; lastEarnAt: string | null; expiresAt: 
 export async function readMyPoints(svc: Svc, userId: string, historyLimit = 100): Promise<MyPoints | null> {
   try {
     await expireIfNeeded(svc, userId);
-    const { data, error } = await svc
+    // ★ 第2254便: .limit(2000) などは効かない（Supabase は1回 1,000件まで）→ 最後まで読む（readAllRows）
+    const { data, error } = await readAllRows((lo, hi) => svc
       .from('member_points').select('id, delta, kind, salon_id, created_at')
-      .eq('user_id', userId).order('created_at', { ascending: false }).limit(5000);
+      .eq('user_id', userId).order('created_at', { ascending: false }).order('id', { ascending: false }).range(lo, hi));
     if (error) return null;
     const all = data ?? [];
     const balance = all.reduce((s, r) => s + (Number(r.delta) || 0), 0);
@@ -102,7 +103,7 @@ export async function readMyPoints(svc: Svc, userId: string, historyLimit = 100)
 
 /** 最後に貯めた日から1年たった残高を 0 にする（expire の行を足す）。★ 何度呼んでも同じ */
 export async function expireIfNeeded(svc: Svc, userId: string): Promise<void> {
-  const { data, error } = await svc.from('member_points').select('delta, kind, created_at').eq('user_id', userId).limit(5000);
+  const { data, error } = await readAllRows((lo, hi) => svc.from('member_points').select('delta, kind, created_at').eq('user_id', userId).order('id').range(lo, hi)); // ★ 第2254便
   if (error || !data || data.length === 0) return;
   const balance = data.reduce((s, r) => s + (Number(r.delta) || 0), 0);
   if (balance <= 0) return;
@@ -197,7 +198,7 @@ export async function readUse(svc: Svc, token: string, userId: string | null): P
     if (!bk || bk.status === 'cancelled' || new Date(String(bk.slot_end)).getTime() < now || new Date(String(c.expires_at)).getTime() < now) return { kind: 'closed' };
     if (!userId) return { kind: 'open', balance: null };
     await expireIfNeeded(svc, userId);
-    const { data: pts, error: pErr } = await svc.from('member_points').select('delta').eq('user_id', userId).limit(5000);
+    const { data: pts, error: pErr } = await readAllRows((lo, hi) => svc.from('member_points').select('delta').eq('user_id', userId).order('id').range(lo, hi)); // ★ 第2254便
     if (pErr) return { kind: 'none' };
     return { kind: 'open', balance: (pts ?? []).reduce((a, r) => a + (Number(r.delta) || 0), 0) };
   } catch {

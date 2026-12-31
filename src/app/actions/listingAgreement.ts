@@ -14,6 +14,7 @@ import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
 import { notifyAdmin } from '@/app/lib/notifyAdmin';
 import { sendAgreementMail } from '@/app/lib/listing/sendAgreementMail';
+import { readAllRows } from '@/lib/readAllRows';
 import {
   AGREEMENT_VERSION, agreementBodyText, agreementInputError, normalizeAgreementInput, type AgreementInput,
 } from '@/lib/listingAgreement';
@@ -219,8 +220,9 @@ export async function getListingAgreementAdminList(): Promise<{ ok: true; curren
   if (!adm.ok) return adm;
   const svc = createServiceClient();
   const [salonsRes, agRes] = await Promise.all([
-    svc.from('salons').select('id, name, is_hidden').order('is_hidden', { ascending: true }).order('id', { ascending: true }).limit(2000),
-    svc.from('listing_agreements').select('id, salon_id, version, representative, signed_at').order('signed_at', { ascending: false }).limit(5000),
+    // ★ 第2254便: .limit(2000) などは効かない（Supabase は1回 1,000件まで）→ 最後まで読む（readAllRows）
+    readAllRows((lo, hi) => svc.from('salons').select('id, name, is_hidden').order('is_hidden', { ascending: true }).order('id', { ascending: true }).range(lo, hi)),
+    readAllRows((lo, hi) => svc.from('listing_agreements').select('id, salon_id, version, representative, signed_at').order('signed_at', { ascending: false }).order('id', { ascending: false }).range(lo, hi)),
   ]);
   if (salonsRes.error || agRes.error) return { ok: false, error: '読めませんでした' };
   const latestBySalon = new Map<number, AgreementAdminRow['latest']>();
