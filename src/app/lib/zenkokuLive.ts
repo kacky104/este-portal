@@ -6,6 +6,7 @@ import { fetchSiteImage, LIST_MORE_CARD_KEY } from '@/app/lib/siteImages';
 // ★ 第2223便（2026-12-31・カッキーさん OK）: 全国版の見本（/zenkoku）に出す、福岡の実際の情報。
 //   ★ 公開の情報を読むだけ（cookie を読まない匿名クライアント）。書き込みはしない。
 //   ★ 数え方・公開の条件は、今のトップ（app/page.tsx）と写メ日記の一覧（diary/DiaryListBody.tsx）に合わせてある。片方を変えたらこちらも見る。
+//   ★ 第2224便（カッキーさん）: 数は「全国の掲載数」として出す。県で絞らず全店を数えているので、ほかの県の店が増えれば自動で足される（いまは福岡だけ）。
 //   ★ 読めなかった項目は出さない（0 や空の枠を見せない）。
 
 export type ZenkokuStat = { label: string; count: number; unit: string };

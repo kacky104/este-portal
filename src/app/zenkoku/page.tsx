@@ -48,7 +48,7 @@ export default async function ZenkokuPage() {
   const { stats, reviews, diaries, moreCardImage } = await fetchZenkokuLive();
   return (
     <ZenkokuShell>
-      <section className="relative overflow-hidden bg-[#1a0409] h-[470px] sm:h-[480px]">
+      <section className="relative overflow-hidden bg-[#1a0409] h-[400px] sm:h-[440px]">
         <ResponsivePicture
           fill
           sp={{ src: '/hp-a/hero-sp-magenta.webp', width: 1080, height: 760 }}
@@ -64,13 +64,9 @@ export default async function ZenkokuPage() {
             全国のメンズエステを、<br />都道府県から探す。
           </h1>
           <p className="mt-2 sm:mt-4 text-sm sm:text-base leading-relaxed">店舗情報・出勤・口コミ・写メ日記をまとめて見られます。</p>
-          <CardLink href="/" className={`mt-4 sm:mt-7 self-stretch sm:self-start flex items-center justify-between gap-5 px-6 py-4 hover:brightness-110 transition ${OPEN_CLASS}`}>
-            <span>公開中の福岡を見る</span>
-            <span aria-hidden="true">→</span>
-          </CardLink>
           {stats.length > 0 && (
             <div className="mt-5 sm:mt-7">
-              <p className="text-xs">福岡の掲載数</p>
+              <p className="text-xs">全国の掲載数</p>
               <dl className="mt-1.5 flex justify-between sm:justify-start sm:gap-9">
                 {stats.map((x) => (
                   <div key={x.label} className="flex flex-col-reverse">
