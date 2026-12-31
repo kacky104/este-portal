@@ -64,7 +64,6 @@ export default async function ZenkokuPage() {
         <div className="max-w-5xl mx-auto px-4 text-center">
           {stats.length > 0 && (
             <>
-              <p className="text-[11px] sm:text-xs text-slate-500">全国の掲載数</p>
               <dl className="grid" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
                 {stats.map((x) => (
                   <div key={x.label} className="flex flex-col-reverse py-[5px]">
