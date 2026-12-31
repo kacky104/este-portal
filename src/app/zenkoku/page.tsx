@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { CardLink } from '@/components/CardLink';
-import { ResponsivePicture } from '@/app/components/ResponsivePicture';
 import { fetchZenkokuLive } from '@/app/lib/zenkokuLive';
 import { TherapistScroller } from '@/app/components/TherapistScroller';
 import { Stars } from '@/app/components/Stars';
 import { DiaryThumb } from '@/components/DiaryThumb';
 import { DiaryDate } from '@/components/DiaryDate';
 import { RegionPicker } from './RegionPicker';
+import { ZenkokuHeroSlider, type HeroSlide } from './ZenkokuHeroSlider';
 import { ZenkokuShell } from './ZenkokuShell';
 
 // ★ 第2221便（2026-12-31・カッキーさん）: 全国版トップの見本。代理店に見せるためのページ。
@@ -28,6 +28,13 @@ export const metadata: Metadata = {
   twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/logo.png'] },
 };
 
+// ★ 第2238便: いちばん上のスライダー（広告枠の予定）。いまは同じ写真の色違い3枚。
+const HERO_SLIDES: HeroSlide[] = [
+  { pc: '/hp-a/hero-pc-magenta.webp', sp: '/hp-a/hero-sp-magenta.webp' },
+  { pc: '/hp-a/hero-pc-gold.webp', sp: '/hp-a/hero-sp-gold.webp' },
+  { pc: '/hp-a/hero-pc-sienna.webp', sp: '/hp-a/hero-sp-sienna.webp' },
+];
+
 /** 「どこの情報か」の印。いまは福岡だけ。 */
 function PrefMark() {
   return <span className="flex-shrink-0 px-1.5 py-0.5 text-[11px] font-bold leading-none bg-pink-100 text-pink-800">福岡</span>;
@@ -47,17 +54,7 @@ export default async function ZenkokuPage() {
   return (
     <ZenkokuShell brand="全国メンズエステポータル">
       <h1 className="sr-only">至福のエステ探しなら フクエス</h1>
-      <section className="relative overflow-hidden bg-[#1a0409] h-[220px] sm:h-[420px]">
-        <ResponsivePicture
-          fill
-          sp={{ src: '/hp-a/hero-sp-magenta.webp', width: 1080, height: 760 }}
-          pc={{ src: '/hp-a/hero-pc-magenta.webp', width: 2400, height: 960 }}
-          alt=""
-          sizes="100vw"
-          priority
-          className="object-cover"
-        />
-      </section>
+      <ZenkokuHeroSlider slides={HERO_SLIDES} />
 
       {/* ★ 第2231便（カッキーさん）: 見出しと数は写真の外（下）に出す。今の福岡のトップと同じ並び（写真 → 帯 → 数）。 */}
       <section className="bg-white pt-2.5 pb-1">
