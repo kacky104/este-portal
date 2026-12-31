@@ -74,7 +74,8 @@ export async function fetchDiaryPage(
   limit: number,
 ): Promise<{ list: DiaryEntry[]; hasMore: boolean }> {
   // salons!inner＋is_hidden=false で、非表示サロンの投稿をフィードから除外する（多重防御）。
-  const base = supabase.from('diary_posts').select(DIARY_SELECT).eq('salons.is_hidden', false);
+  // ★ 第2219便: 無料掲載の店（契約が終わって無料枠へ移した店を含む）の写メ日記も出さない
+  const base = supabase.from('diary_posts').select(DIARY_SELECT).eq('salons.is_hidden', false).eq('salons.listing_plan', 'standard');
   const scoped = scope.fromSalon ? base.eq('salon_id', scope.salonId) : base.eq('therapist_id', scope.therapistId);
   const asc = dir === 'newer';
   const ranged = asc ? scoped.gte('created_at', cursorIso) : scoped.lte('created_at', cursorIso);

@@ -68,6 +68,8 @@ export async function DiaryListBody({ page }: { page: number }) {
     // salons!inner＋is_hidden=false で、非表示サロンの投稿を公開一覧から除外する（多重防御）。
     .select('id, images, title, created_at, salon_id, therapists(name, profile_image_url), salons!inner(name)', { count: 'exact' })
     .eq('salons.is_hidden', false)
+    // ★ 第2219便: 無料掲載の店（契約が終わって無料枠へ移した店を含む）の写メ日記は、公開の一覧に出さない
+    .eq('salons.listing_plan', 'standard')
     .order('created_at', { ascending: false })
     .range(offset, offset + PAGE_SIZE - 1);
 

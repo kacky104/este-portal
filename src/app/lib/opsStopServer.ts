@@ -28,3 +28,22 @@ export async function readOpsStop(svc: SupabaseClient, salonId: number): Promise
     return null;
   }
 }
+
+/**
+ * ★ 第2219便: 掲載を終了している店（level='ended'）の id。駅ちかの取り込みの対象から外すのに使う。
+ *   ★ 読めなかったときは空（＝外さない）。
+ */
+export async function readEndedSalonIds(svc: SupabaseClient): Promise<Set<number>> {
+  try {
+    const { data, error } = await svc
+      .from('salon_ops_stops').select('salon_id').eq('level', 'ended').is('released_at', null).limit(1000);
+    if (error) {
+      console.error('[opsStop] 掲載終了の店を読めませんでした（外さずに進める）', error.message);
+      return new Set();
+    }
+    return new Set((data ?? []).map((r) => Number(r.salon_id)).filter((n) => Number.isInteger(n) && n > 0));
+  } catch (e) {
+    console.error('[opsStop] 掲載終了の店を読めませんでした（外さずに進める）', e);
+    return new Set();
+  }
+}

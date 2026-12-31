@@ -124,7 +124,8 @@ export default async function Home() {
     supabase
       .from('diary_posts')
       .select('id, salons!inner(id)', { count: 'exact', head: true })
-      .eq('salons.is_hidden', false),
+      .eq('salons.is_hidden', false)
+      .eq('salons.listing_plan', 'standard'), // ★ 第2219便: /diary と同じ（無料掲載の店は数えない）
     // ★ 第963便: 掲載店舗＝非表示でない店（通常掲載＋無料掲載枠の合計）。
     supabase
       .from('salons')

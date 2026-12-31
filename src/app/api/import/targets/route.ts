@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { readEndedSalonIds } from '@/app/lib/opsStopServer';
 import { revalidatePath } from 'next/cache';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { businessDateJSTFrom } from '@/lib/dutyStatus';
@@ -80,7 +81,12 @@ export async function GET(req: Request) {
 
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
 
-  const all = (data ?? []).map((s) => ({
+  // ★ 第2219便: 運営が掲載を終了した店（salon_ops_stops の level='ended'）は取り込まない。
+  //   掲載終了のときセラピストを非公開にしてあるので、取り込みが新しい人を公開で足さないようにする。
+  //   ★ 読めなかったときは外さない（readEndedSalonIds が空を返す）。操作を止めているだけの店（'ops'）は今までどおり取り込む。
+  const endedSalonIds = await readEndedSalonIds(supabase);
+
+  const all = (data ?? []).filter((s) => !endedSalonIds.has(Number(s.salon_id))).map((s) => ({
     sourceId: s.id,
     salonId: s.salon_id,
     provider: s.provider,

@@ -40,6 +40,7 @@ export async function generateMetadata({
     .select('title, content, images, therapists(name), salons!inner(name, is_hidden)')
     .eq('id', diary_id)
     .eq('salons.is_hidden', false)
+    .eq('salons.listing_plan', 'standard') // ★ 第2219便: 無料掲載の店（契約が終わった店を含む）の日記は対象外
     .maybeSingle();
   if (!data) return {};
 

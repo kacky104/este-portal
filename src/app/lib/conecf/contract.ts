@@ -18,6 +18,7 @@ import { OPS_STOP_SEND_MESSAGE } from '@/lib/opsStop';
 //     ＝駅ちかで更新している店は、止めているあいだもフクエスの掲載が古くならない（第1段階は「掲載はそのまま」）。
 //   ・セットの契約と同じ作法：記録（salon_media_audit）は書かない・設定には触らない・戻せば次の周から元どおり。
 //   ・★ 読めなかったときは【止めない】（readOpsStop が null を返す）。
+//   ・第2219便: 掲載を終了した店（level='ended'）は、読むだけの流れも止める。
 
 type Svc = SupabaseClient;
 
@@ -47,9 +48,11 @@ export async function conecfStopNote(svc: Svc, salonId: number): Promise<string 
 export async function conecfFlowNote(svc: Svc, salonId: number, opts: { write: boolean }): Promise<string | null> {
   const [{ data, error }, opsStop] = await Promise.all([
     svc.from('salons').select('conecf_enabled_at, crm_until').eq('id', salonId).maybeSingle(),
-    opts.write ? readOpsStop(svc, salonId) : Promise.resolve(null),
+    readOpsStop(svc, salonId),
   ]);
-  if (opsStop) return OPS_STOP_SEND_MESSAGE; // ★ 第2218便: 書き換える流れだけ
+  // ★ 第2218便: 操作を止めている店（'ops'）は、書き換える流れだけ止める。
+  // ★ 第2219便: 掲載を終了した店（'ended'）は、読むだけの流れ（写メ日記の取り込みなど）も止める（セラピストを非公開にしてあるため）。
+  if (opsStop && (opts.write || opsStop.level === 'ended')) return OPS_STOP_SEND_MESSAGE;
   if (error) {
     console.error('[conecf] 店舗の設定を読めなかった（止めずに進める）', salonId, error.code, error.message);
     return null;

@@ -14,6 +14,9 @@ import { getRecordMonth } from '@/app/actions/castCustomers';
 import { isCastScheduleEnabled } from '@/app/actions/castSchedule';
 import { CastXIcon } from './CastXIcon';
 import { isCastShiftEnabled } from '@/app/actions/shift';
+import { createServiceClient } from '@/app/lib/supabase/service';
+import { readOpsStop } from '@/app/lib/opsStopServer';
+import { OPS_ENDED_CAST_TITLE, OPS_ENDED_CAST_BODY } from '@/lib/opsStop';
 
 // キャスト管理トップ（フェーズ1：最小実装）。
 // ガードはページ内 redirect 方式（proxy.ts は触らない）。
@@ -33,6 +36,29 @@ export default async function CastHomePage({ searchParams }: { searchParams: Pro
     .select(`id, name, salon_id, profile_image_url, cast_theme, ${IMASUGU_COLUMNS}`)
     .eq('user_id', user.id)
     .maybeSingle();
+
+  // ★★ 第2219便（2026-12-31・カッキーさん）: 運営が掲載を終了した店（salon_ops_stops の level='ended'）のセラピストには、中を出さない。
+  //   ・操作を止めているだけの店（'ops'）は、今までどおり使える（カッキーさん 12/31）。
+  //   ・読めなかったときは止めない（readOpsStop が null を返す）。ここで例外が出ても画面は出す。理由は書かない。
+  if (therapist?.salon_id != null) {
+    let ended = false;
+    try {
+      ended = (await readOpsStop(createServiceClient(), Number(therapist.salon_id)))?.level === 'ended';
+    } catch {
+      ended = false;
+    }
+    if (ended) {
+      return (
+        <div className="min-h-screen flex items-center justify-center px-4 bg-slate-50">
+          <div className="w-full max-w-sm bg-white border border-slate-200 shadow-sm p-7 text-center space-y-4">
+            <p className="text-[16px] font-black text-slate-800">{OPS_ENDED_CAST_TITLE}</p>
+            <p className="text-[14px] text-slate-500 leading-relaxed">{OPS_ENDED_CAST_BODY}</p>
+            <div className="flex justify-center"><CastSignOutButton /></div>
+          </div>
+        </div>
+      );
+    }
+  }
 
   // fukuX 連携：このセラピストの auth に approved な x_profiles(therapist) があれば、
   // 写メ日記を fukuX にも同時投稿できる。連携プロフィールの id（フォーク投稿の author_profile_id 用）を算出。
