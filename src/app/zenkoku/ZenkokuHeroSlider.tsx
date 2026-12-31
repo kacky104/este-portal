@@ -6,7 +6,7 @@ import { ResponsivePicture } from '@/app/components/ResponsivePicture';
 
 // ★ 第2238便（2026-12-31・カッキーさん）: 全国版の見本のいちばん上の写真。広告枠にする予定なので、3枚のスライダーにした。
 //   ★ いまは同じ写真の色違い3枚（public/hp-a）。広告が入ったら、page.tsx の HERO_SLIDES を差し替える（href を入れると押せる）。
-//   ★ 4秒ごとに切り替え。前後のボタン・点を押すと、そこから数え直す。「動きを減らす」設定の端末では自動で切り替えない。
+//   ★ 4秒ごとに切り替え。前後のボタンを押すと、そこから数え直す（下の点は第2239便で消した）。「動きを減らす」設定の端末では自動で切り替えない。
 export type HeroSlide = { pc: string; sp: string; href?: string; label?: string };
 
 const INTERVAL_MS = 4000;
@@ -52,13 +52,6 @@ export function ZenkokuHeroSlider({ slides }: { slides: HeroSlide[] }) {
         <>
           <button type="button" onClick={() => go(cur - 1)} aria-label="前の画像" className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 text-white text-xl">‹</button>
           <button type="button" onClick={() => go(cur + 1)} aria-label="次の画像" className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 text-white text-xl">›</button>
-          <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex">
-            {slides.map((s, i) => (
-              <button key={s.pc} type="button" onClick={() => go(i)} aria-label={`${i + 1}枚目を表示`} aria-current={i === cur} className="p-1.5">
-                <span className={`block w-2.5 h-2.5 rounded-full ${i === cur ? 'bg-white' : 'bg-white/50'}`} />
-              </button>
-            ))}
-          </div>
         </>
       )}
     </section>
