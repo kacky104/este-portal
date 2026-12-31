@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { getBusinessDateJST, getCalendarDateJST, getNowJSTMinutes } from '@/lib/dutyStatus';
 import { isConecfStopped } from '@/lib/setPlan';
+import { readOpsStop } from '@/app/lib/opsStopServer';
 import { imasuguMax, imasuguUntilISO, isCastLiveRow } from '@/lib/imasugu';
 import { isOnDutyNow, pickImasugu, type ImasuguOrderMode, type ImasuguPriorityRule } from '@/lib/conecfImasugu';
 
@@ -27,6 +28,8 @@ export async function runImasuguForSalon(svc: Svc, salonId: number, apply: boole
   if (isConecfStopped({ conecfEnabledAt: salon.conecf_enabled_at as string | null, crmUntil: (salon.crm_until as string | null) ?? null }, getCalendarDateJST())) {
     return { salonId, candidates: 0, on: [], off: 0, skipped: 'set-plan-off' };
   }
+  // ★ 第2218便: 運営が利用を止めている店も回さない（設定は触らない・戻せば次の回から元どおり。読めないときは止めない）
+  if (await readOpsStop(svc, salonId)) return { salonId, candidates: 0, on: [], off: 0, skipped: 'ops-stop' };
 
   // ★★ 第2212便（2026-12-31）: 下の4つの読み取りのどれかが失敗した回は、何も書かずに戻る（次の回でやり直す）。
   //   これまでは読めないと空として進み、

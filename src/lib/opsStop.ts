@@ -25,6 +25,12 @@ export const OPS_STOP_BODY = `お心当たりのない場合は、${OPS_STOP_CON
 /** 保存などをサーバーで断るときに返す1文 */
 export const OPS_STOP_MESSAGE = `${OPS_STOP_TITLE}。${OPS_STOP_BODY}`;
 
+/**
+ * ★ 第2218便: 止めている店では、他サイトへの更新（各サイトを書き換える流れ・写メ日記の転送・今すぐ一括・ココアの投稿）を始めない。
+ *   店舗様はコネックエフを開けないので、この文を見るのは運営（代わりに操作したとき）だけ。
+ */
+export const OPS_STOP_SEND_MESSAGE = '運営がこの店舗の利用を止めているため、各サイトへの更新を止めています（/admin の店舗編集「利用の停止」で元に戻せます）。';
+
 /** /admin に出す段階の名前 */
 export function opsStopLevelLabel(level: OpsStopLevel): string {
   return level === 'ended' ? '掲載終了' : '操作を停止中';

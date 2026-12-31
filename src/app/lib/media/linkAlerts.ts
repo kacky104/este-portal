@@ -4,6 +4,7 @@ import { judgeImportStall } from '@/lib/importStall';
 import { isWriteDirection, isInSyncConfirmation } from '@/lib/mediaLinkMode';
 import { getCalendarDateJST } from '@/lib/dutyStatus';
 import { findMediaSite } from '@/lib/mediaSites';
+import { readOpsStop } from '@/app/lib/opsStopServer';
 
 // 「止まっている連携」の赤帯の材料集め（第1117便・2026-10-03）。
 //
@@ -118,6 +119,11 @@ export async function computeMediaLinkAlerts(svc: Svc, salonId: number): Promise
   const fullLastRunAtBySource = new Map<number, string | null>();
   readSources.forEach((s, i) => fullLastRunAtBySource.set(Number(s.id), runRows[i]?.at ?? null));
 
+  // ★ 第2218便: 運営が利用を止めている店は、各サイトへ送らない（lib/conecf/contract.ts）。
+  //   送っていないのは運営が止めたからなので、書く向きの「止まっています」は出さない（運営へのメールも）。
+  //   読む向き（取り込み）は止めていないので、今までどおり見張る。読めないときは今までどおり全部見張る。
+  const opsStopped = (await readOpsStop(svc, salonId)) !== null;
+
   const now = new Date();
   const alerts: MediaLinkAlert[] = [];
   for (const s of sources) {
@@ -130,6 +136,7 @@ export async function computeMediaLinkAlerts(svc: Svc, salonId: number): Promise
     if (isWriteDirection(linkMode)) {
       // ★★ 鍵が使えないなら、そもそも送れない。★ それは「止まった」ではなく「送らない設定」
       if (!usableCred.has(k)) continue;
+      if (opsStopped) continue; // ★ 第2218便
       const verdict = judgeWriteStall({
         linkMode,
         switchedToWriteAt: switchedAt.get(k) ?? null,

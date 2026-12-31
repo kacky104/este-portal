@@ -4,6 +4,7 @@ import { COCOA_TEMPLATES_MAX, pickCocoaTemplate, cocoaMailBody, type CocoaTempla
 import { dayKeyJST } from '@/lib/announceAuto';
 import { getCalendarDateJST } from '@/lib/dutyStatus';
 import { isConecfStopped } from '@/lib/setPlan';
+import { readOpsStop } from '@/app/lib/opsStopServer';
 
 // ココア店長ブログの1店ぶんのメール投稿（第404便・1f 応用）。★ サーバー専用（'use server' ではない）。
 // ★ ココアは駅ちかと同じ ranking-deli 系。★ 写メ日記転送（forwardDiary）と同じ Resend で、件名＝タイトル・本文＝本文・添付＝写真1枚。
@@ -65,6 +66,8 @@ export async function postCocoaForSalon(svc: Svc, salonId: number, apply: boolea
   if (isConecfStopped({ conecfEnabledAt: salon.conecf_enabled_at as string | null, crmUntil: (salon as { crm_until?: string | null }).crm_until ?? null }, getCalendarDateJST())) {
     return { salonId, posted: false, skipped: 'set-plan-off' };
   }
+  // ★ 第2218便: 運営が利用を止めている店も投稿しない（手動・自動とも。読めないときは止めない）
+  if (await readOpsStop(svc, salonId)) return { salonId, posted: false, skipped: 'ops-stop' };
   // ★ 第474便: 駅ちかのID・PASSが無い（解除・一時停止）なら投稿しない
   if (!(await hasEkichikaLogin(svc, salonId))) return { salonId, posted: false, skipped: 'no-ekichika-login' };
 
@@ -120,6 +123,7 @@ export async function postCocoaForAccount(svc: Svc, salonId: number, slot: numbe
   if (isConecfStopped({ conecfEnabledAt: salon.conecf_enabled_at as string | null, crmUntil: (salon as { crm_until?: string | null }).crm_until ?? null }, getCalendarDateJST())) {
     return { ...base, posted: false, skipped: 'set-plan-off' };
   }
+  if (await readOpsStop(svc, salonId)) return { ...base, posted: false, skipped: 'ops-stop' }; // ★ 第2218便
   if (!(await hasEkichikaLogin(svc, salonId))) return { ...base, posted: false, skipped: 'no-ekichika-login' };
 
   const { data: acc } = await svc.from('conecf_cocoa_accounts').select('post_email').eq('salon_id', salonId).eq('slot', slot).maybeSingle();
