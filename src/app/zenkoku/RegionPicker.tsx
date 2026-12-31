@@ -3,14 +3,12 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
-import { PREFECTURES, REGIONS, prefectureHref, type RegionKey } from '@/app/lib/prefectures';
+import { PREFECTURES, REGIONS, type RegionKey } from '@/app/lib/prefectures';
 
 // ★ 第2229便（2026-12-31・カッキーさん「6ブロックで始まるのがまとまってよい」）: エリア選び。
 //   スマホ … 写真つきの6ブロック（3列×2段）だけを出し、押した地方の都道府県をその下に出す。
 //   sm 以上 … 今までどおり、ブロックの下に都道府県をいつも出す（押しても変わらない）。
 //   ★ マークアップは1つ（スマホは section を display: contents にして、ブロックと都道府県を同じ grid に並べる）。同じリンクを2回出さない。
-const OPEN_CLASS = 'bg-gradient-to-r from-[#EA580C] to-[#DB2777] text-white font-bold';
-
 export function RegionPicker() {
   const [open, setOpen] = useState<RegionKey | null>(null);
   return (
@@ -39,12 +37,16 @@ export function RegionPicker() {
             <ul className={`${on ? 'grid' : 'hidden'} order-last col-span-3 mt-2 grid-cols-4 gap-1.5 sm:order-none sm:col-span-1 sm:mt-1.5 sm:grid`}>
               {prefs.map((p) => (
                 <li key={p.slug}>
-                  <CardLink
-                    href={prefectureHref(p)}
-                    className={`flex items-center justify-center h-11 border text-[13px] whitespace-nowrap transition ${p.href ? `border-transparent hover:brightness-110 ${OPEN_CLASS}` : 'border-slate-300 bg-white text-slate-700 hover:border-pink-500 hover:text-pink-700'}`}
-                  >
-                    {p.short}
-                  </CardLink>
+                  {/* ★ 第2248便（カッキーさん）: 公開中の県（福岡）だけ白地で押せる。ほかの県は灰色で、押しても移動しない。 */}
+                  {p.href ? (
+                    <CardLink href={p.href} className="flex items-center justify-center h-11 border border-slate-300 bg-white text-slate-900 text-[13px] font-bold whitespace-nowrap transition hover:border-pink-500 hover:text-pink-700">
+                      {p.short}
+                    </CardLink>
+                  ) : (
+                    <span className="flex items-center justify-center h-11 border border-slate-200 bg-slate-100 text-slate-500 text-[13px] whitespace-nowrap">
+                      {p.short}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
