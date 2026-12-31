@@ -1,5 +1,6 @@
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
+import { readAllRows, readInChunks } from '@/lib/readAllRows';
 
 // トップのサロン一覧中（15枚目直下）に表示する「おすすめサロンバナー」。公開ページ専用のため anon
 // （createPublicClient）で読む＝cookie を触らないので ISR（revalidate）が有効。RLS の公開SELECT
@@ -46,23 +47,26 @@ export async function fetchActiveRecommendedSalonBanners(): Promise<RecommendedS
 
   const [{ data: salonData }, { data: therapistData }] = await Promise.all([
     supabase.from('salons').select('id, name, area').in('id', salonIds),
-    supabase
+    // ★ 第2253便: 1,000件を超えても最後まで読む（載っている店のセラピストが合わせて 1,000人を超えると、一部の店で欠けるところだった）。
+    readAllRows((lo, hi) => supabase
       .from('therapists')
       .select('id, salon_id, profile_image_url')
       .in('salon_id', salonIds)
-      .not('profile_image_url', 'is', null),
+      .not('profile_image_url', 'is', null)
+      .order('id').range(lo, hi)),
   ]);
 
   // 本日出勤セット（出勤中セラピストのサムネイルを前に並べるため。ピックアップと同ロジック）。
   const therapistIds = (therapistData ?? []).map((t) => t.id);
   let onDutySet = new Set<unknown>();
   if (therapistIds.length > 0) {
-    const { data: schedData } = await supabase
+    const { data: schedData } = await readInChunks(therapistIds, (chunk, lo, hi) => supabase
       .from('therapist_schedules')
       .select('therapist_id')
-      .in('therapist_id', therapistIds)
+      .in('therapist_id', chunk)
       .eq('schedule_date', todayJST)
-      .eq('is_active', true);
+      .eq('is_active', true)
+      .order('therapist_id').range(lo, hi));
     onDutySet = new Set((schedData ?? []).map((r) => r.therapist_id));
   }
 

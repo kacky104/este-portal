@@ -19,3 +19,23 @@ export async function readAllRows<T, E extends { message: string }>(
     if (rows.length < DB_MAX_ROWS) return { data: out, error: null };
   }
 }
+
+// 第2253便（2026-12-31・カッキーさん OK）: id の並びを小分けにして、それぞれ最後まで読む。
+// ★ .in('列', [何千個]) は URL が長くなりすぎて失敗することがある。1回 1,000件の上限もある。→ 300個ずつに分けて readAllRows。
+// ★ 1回でも読めなければ data は null（readAllRows と同じ。足りないまま「全部」のふりをしない）。
+// ★ 呼ぶ側は page の中で .in('列', chunk) と、重ならない並び順・.range(lo, hi) を付ける。引数名は (chunk, lo, hi)。
+export const IN_CHUNK = 300;
+
+export async function readInChunks<K, T, E extends { message: string }>(
+  ids: readonly K[],
+  page: (chunk: K[], lo: number, hi: number) => PromiseLike<{ data: T[] | null; error: E | null }>,
+): Promise<{ data: T[]; error: null } | { data: null; error: E }> {
+  const out: T[] = [];
+  for (let i = 0; i < ids.length; i += IN_CHUNK) {
+    const chunk = ids.slice(i, i + IN_CHUNK);
+    const res = await readAllRows<T, E>((lo, hi) => page(chunk, lo, hi));
+    if (res.data === null) return { data: null, error: res.error };
+    out.push(...res.data);
+  }
+  return { data: out, error: null };
+}

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
+import { readAllRows } from '@/lib/readAllRows';
 import { startRelayFlow, hasSokuhimeWork } from '@/app/lib/media/relayFlow';
 import { needsConecfConsent } from '@/lib/mediaConsent';
 // ★ 第325便: 「いま今すぐの人がいるか」を、画面と同じ物差しで見る（★ 決め方を2つ持たない）
@@ -186,10 +187,12 @@ export async function POST(req: Request) {
   const liveSalons = new Set<number>();
   const openSalons = new Set<number>();
   if (ids.length > 0) {
-    const { data: ths, error: thErr } = await svc
+    // ★ 第2253便: 1,000件を超えても最後まで読む（コネックエフの店が増えると、一部のセラピストが見落とされるところだった）
+    const { data: ths, error: thErr } = await readAllRows((lo, hi) => svc
       .from('therapists')
       .select('salon_id, is_available_now, available_until, is_available_now_cast, available_until_cast, is_available_now_import, available_until_import')
-      .in('salon_id', ids).eq('is_active', true);
+      .in('salon_id', ids).eq('is_active', true)
+      .order('id').range(lo, hi));
     if (thErr) return NextResponse.json({ ok: false, error: thErr.message }, { status: 500 });
     for (const t of (ths ?? []) as Array<Record<string, unknown>>) {
       const row = t as unknown as ImasuguRow;

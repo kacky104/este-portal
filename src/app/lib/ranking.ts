@@ -503,7 +503,8 @@ export async function fetchOverallShowcaseData(salonIds: number[]): Promise<Reco
   const supabase = createPublicClient();
   const [tRes, sRes, imgRes] = await Promise.all([
     // ★ 非公開（is_active=false）は出さない（2026-09-08・カッキーさんの指摘。第216便の方針）。★ 本人ページは404なのでリンク切れにもなる。
-    supabase.from('therapists').select('id, salon_id, name, age, profile_image_url, is_new_face').in('salon_id', salonIds).eq('is_active', true),
+    // ★ 第2253便: 1,000件を超えても最後まで読む（載っている店のセラピストが合わせて 1,000人を超えると、一部の店で欠けるところだった）。
+    readAllRows((lo, hi) => supabase.from('therapists').select('id, salon_id, name, age, profile_image_url, is_new_face').in('salon_id', salonIds).eq('is_active', true).order('id').range(lo, hi)),
     supabase.from('salons').select('id, catchphrase, price, hours, closed_days').in('id', salonIds),
     supabase.from('salon_images').select('salon_id, image_url, display_order').in('salon_id', salonIds).order('display_order', { ascending: true }),
   ]);

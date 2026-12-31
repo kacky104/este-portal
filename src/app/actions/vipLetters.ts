@@ -2,6 +2,7 @@
 
 import { createClient } from '@/app/lib/supabase/server';
 import { createServiceClient } from '@/app/lib/supabase/service';
+import { readAllRows } from '@/lib/readAllRows';
 import { ADMIN_UUID } from '@/app/lib/admin';
 import { staffMayOperate } from '@/app/lib/opsStaff';
 import { vipLetterWindowStartISO } from '@/lib/vipLetterWindow';
@@ -76,11 +77,13 @@ export async function sendVipLetter(
   const svc = createServiceClient();
 
   // 保存者（item_type='salon' かつ item_id=salonId）の user_id を全件取得（RLS越え）。
-  const { data: savedRows, error: savedErr } = await svc
+  // ★ 第2253便: 1,000人を超えても最後まで読む（前は、保存が 1,000人を超えると 1,000人までにしか届かない読み方だった）
+  const { data: savedRows, error: savedErr } = await readAllRows((lo, hi) => svc
     .from('saved_items')
     .select('user_id')
     .eq('item_type', 'salon')
-    .eq('item_id', input.salonId);
+    .eq('item_id', input.salonId)
+    .order('user_id').range(lo, hi));
   if (savedErr) return { ok: false, error: savedErr.message };
 
   const userIds = [...new Set((savedRows ?? []).map(r => r.user_id as string))];
@@ -176,10 +179,12 @@ export async function getSentVipLetters(
 
   // ★ 宛先は letter_id でまとめて引き、こちらで数える（★ 1通ずつ問い合わせない）。
   const ids = letters.map((l) => l.id as string);
-  const { data: recRows, error: recErr } = await svc
+  // ★ 第2253便: 1,000件を超えても最後まで読む（送った数・読まれた数が少なく出ないように）
+  const { data: recRows, error: recErr } = await readAllRows((lo, hi) => svc
     .from('vip_letter_recipients')
     .select('letter_id, read_at')
-    .in('letter_id', ids);
+    .in('letter_id', ids)
+    .order('id').range(lo, hi));
   if (recErr) return { error: recErr.message };
 
   const sent = new Map<string, number>();

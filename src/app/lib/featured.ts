@@ -2,6 +2,7 @@ import type { FeaturedSalon } from '@/app/components/FeaturedSalonSlider';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
 import { cheapestCoursePrice } from '@/lib/coursePrice';
+import { readAllRows, readInChunks } from '@/lib/readAllRows';
 
 type PublicClient = ReturnType<typeof createPublicClient>;
 
@@ -54,21 +55,24 @@ export async function getFeaturedSalons(
 
   const [{ data: featuredSalonData }, { data: therapistData }] = await Promise.all([
     supabase.from('salons').select('id, name, area, price, rating, courses').in('id', featuredIds),
-    supabase.from('therapists').select('id, salon_id, profile_image_url')
+    // ★ 第2253便: 1,000件を超えても最後まで読む（載っている店のセラピストが合わせて 1,000人を超えると、一部の店で欠けるところだった）。
+    readAllRows((lo, hi) => supabase.from('therapists').select('id, salon_id, profile_image_url')
       .in('salon_id', featuredIds)
-      .not('profile_image_url', 'is', null),
+      .not('profile_image_url', 'is', null)
+      .order('id').range(lo, hi)),
   ]);
 
   // 本日出勤セット（出勤中セラピストのサムネイルを前に並べるため）。
   const therapistIds = (therapistData ?? []).map(t => t.id);
   let onDutySet = new Set<unknown>();
   if (therapistIds.length > 0) {
-    const { data: schedData } = await supabase
+    const { data: schedData } = await readInChunks(therapistIds, (chunk, lo, hi) => supabase
       .from('therapist_schedules')
       .select('therapist_id')
-      .in('therapist_id', therapistIds)
+      .in('therapist_id', chunk)
       .eq('schedule_date', todayJST)
-      .eq('is_active', true);
+      .eq('is_active', true)
+      .order('therapist_id').range(lo, hi));
     onDutySet = new Set((schedData ?? []).map(r => r.therapist_id));
   }
 

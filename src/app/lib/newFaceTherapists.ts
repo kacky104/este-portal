@@ -5,6 +5,7 @@ import { sanitizeBadges } from '@/lib/therapistBadges';
 import type { TherapistItem } from '@/app/components/TherapistScroller';
 import { THERAPIST_CARD_COLUMNS } from '@/lib/therapistColumns';
 import { fillTherapistImages } from '@/app/lib/therapistPlaceholder';
+import { readAllRows, readInChunks } from '@/lib/readAllRows';
 
 type PublicClient = ReturnType<typeof createPublicClient>;
 
@@ -18,14 +19,16 @@ export async function fetchNewFaceTherapists(
   supabase: PublicClient,
   limit?: number,
 ): Promise<TherapistItem[]> {
-  const { data: therapistData } = await supabase
+  // ★ 第2253便: 1,000件を超えても最後まで読む（新人が全国で 1,000人を超えると、「終了が近い順」の並びが正しくなくなるところだった）
+  const { data: therapistData } = await readAllRows((lo, hi) => supabase
     .from('therapists')
     .select(THERAPIST_CARD_COLUMNS)
     .eq('salons.is_hidden', false)
     // ★ 非公開（is_active=false）は出さない（第216便の方針）。★ 本人ページは404なので、出すとリンク切れになる。
     //   ★ 退店にした方に is_new_face が残っていると、ここだけ出続ける。
     .eq('is_active', true)
-    .eq('is_new_face', true);
+    .eq('is_new_face', true)
+    .order('id').range(lo, hi));
 
   // 60日ウィンドウで絞り（既存の isNewFaceActive と同一判定）、new_face_since 昇順に並べる
   // ＝ NEW付与が古い順＝「NEWマークの残り日数が少ない（終了が近い）順」。もうすぐ新人でなくなる子を先に見せる。
@@ -51,11 +54,12 @@ export async function fetchNewFaceTherapists(
   const today = getBusinessDateJST();
   let schedRows: Array<{ therapist_id: unknown; is_active: unknown; start_time: unknown; end_time: unknown }> = [];
   if (ids.length > 0) {
-    const { data } = await supabase
+    const { data } = await readInChunks(ids, (chunk, lo, hi) => supabase
       .from('therapist_schedules')
       .select('therapist_id, is_active, start_time, end_time')
-      .in('therapist_id', ids)
-      .eq('schedule_date', today);
+      .in('therapist_id', chunk)
+      .eq('schedule_date', today)
+      .order('therapist_id').range(lo, hi));
     schedRows = data ?? [];
   }
   const schedMap: Record<number, { is_active: boolean; start_time: string | null; end_time: string | null }> = {};
