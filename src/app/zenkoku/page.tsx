@@ -46,6 +46,15 @@ export default async function ZenkokuPage() {
   const { stats, reviews, diaries, moreCardImage } = await fetchZenkokuLive();
   return (
     <ZenkokuShell brand="全国メンズエステポータル">
+      {/* ★ 第2232便（カッキーさん）: ことばの帯は写真の上に。数は写真の下のまま。 */}
+      <div className="bg-white py-2.5">
+        <div className="max-w-5xl mx-auto px-4 text-center">
+          <h1 className="bg-gradient-to-r from-[#FB923C] to-[#DB2777] text-white font-bold text-[clamp(14px,4.4vw,18px)] sm:text-[22px] leading-snug py-2.5 px-2 whitespace-nowrap">
+            至福のエステ探しなら フクエス
+          </h1>
+        </div>
+      </div>
+
       <section className="relative overflow-hidden bg-[#1a0409] h-[220px] sm:h-[420px]">
         <ResponsivePicture
           fill
@@ -61,12 +70,9 @@ export default async function ZenkokuPage() {
       {/* ★ 第2231便（カッキーさん）: 見出しと数は写真の外（下）に出す。今の福岡のトップと同じ並び（写真 → 帯 → 数）。 */}
       <section className="bg-white pt-2.5 pb-1">
         <div className="max-w-5xl mx-auto px-4 text-center">
-          <h1 className="bg-gradient-to-r from-[#FB923C] to-[#DB2777] text-white font-bold text-[clamp(14px,4.4vw,18px)] sm:text-[22px] leading-snug py-2.5 px-2 whitespace-nowrap">
-            至福のエステ探しなら フクエス
-          </h1>
           {stats.length > 0 && (
             <>
-              <p className="mt-2.5 text-[11px] sm:text-xs text-slate-500">全国の掲載数</p>
+              <p className="text-[11px] sm:text-xs text-slate-500">全国の掲載数</p>
               <dl className="grid" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
                 {stats.map((x) => (
                   <div key={x.label} className="flex flex-col-reverse py-[5px]">
