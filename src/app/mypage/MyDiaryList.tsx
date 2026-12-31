@@ -200,7 +200,7 @@ export function MyDiaryList({
       return;
     }
     cancelEdit();
-    revalidateSalon(salonId, { top: false }); // 写メ日記はサロン詳細のみ（トップには出ない）
+    revalidateSalon(salonId, { top: false, diary: true }); // 写メ日記はサロン詳細のみ（トップには出ない）★ 第2213便: 日記の詳細（保存24時間）も
     onToast('日記を更新しました');
     loadPosts();
   };
@@ -235,7 +235,7 @@ export function MyDiaryList({
     if (paths.length > 0) await supabase.storage.from('diary-images').remove(paths);
 
     setDeletingId(null);
-    revalidateSalon(salonId, { top: false }); // 写メ日記はサロン詳細のみ（トップには出ない）
+    revalidateSalon(salonId, { top: false, diary: true }); // 写メ日記はサロン詳細のみ（トップには出ない）★ 第2213便: 日記の詳細（保存24時間）も
     onToast('投稿を削除しました');
     loadPosts(); // 再フェッチで件数・ページを更新（最終ページの最後の1件を消したら前ページへ丸める）
   };

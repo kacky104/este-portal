@@ -12,8 +12,13 @@ import { DiaryListCrumb } from './DiaryListCrumb';
 import { fetchDiaryWindow } from './feedShared';
 import { SiteNoticeBanner } from '@/app/components/SiteNoticeBanner';
 
-// ISR：10分ごとに再生成（保存時は /api/revalidate で /salon/[id] 配下を 'layout' 無効化）。
-export const revalidate = 600;
+// ISR：24時間（★ 第2213便・2026-12-31。これまで10分）。
+//   Vercel の内訳で、このページは「読まれる回数（12時間で317）より、作り直す回数（約2,100）の方が多い」と分かった。
+//   1ページあたりの訪問が少なく（巡回が中心）、10分だと訪問のたびに作り直しになっていた。日記の中身はほとんど変わらない。
+//   ★ 日記の編集・削除・セラピストの削除・店舗の非表示のときは、/api/revalidate（diaryDetail）などでこのルートを無効にする
+//     （revalidatePath('/diary/[diary_id]', 'page')。実URLの指定は効かないので雛形で・禁則227）。
+//   ★ 新しい日記の投稿では無効にしない（「前後の日記」に入るのが最大24時間遅れるだけ。グッド数と「もっと見る」はその場で読む）。
+export const revalidate = 86400;
 
 // 事前生成はせず、初回アクセス時にその場生成→以降キャッシュ（ランタイムISR）。
 // Next 16 では revalidate を効かせるため generateStaticParams（空配列）が必須。dynamicParams は既定 true。

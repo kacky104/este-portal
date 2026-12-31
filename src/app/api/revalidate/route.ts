@@ -32,6 +32,7 @@ export async function POST(req: Request) {
   let pageHeroes = false;
   let adBanners = false;
   let salonsList = false;
+  let diaryDetail = false;
   let top = true;
   try {
     const body = (await req.json()) as { salonId?: number | string; therapistId?: number | string; top?: boolean; area?: string; areasAll?: boolean; ranking?: boolean; pageHeroes?: boolean; adBanners?: boolean } | null;
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
       if (body.pageHeroes === true) pageHeroes = true;
       if (body.adBanners === true) adBanners = true;
       if ((body as { salonsList?: boolean }).salonsList === true) salonsList = true;
+      if ((body as { diaryDetail?: boolean }).diaryDetail === true) diaryDetail = true;
       if (body.top === false) top = false;
     }
   } catch {
@@ -152,6 +154,12 @@ export async function POST(req: Request) {
       revalidatePath(route, "page");
       revalidated.push(route);
     }
+  }
+
+  // ★ 第2213便: 写メ日記の詳細（保存24時間）。日記の編集・削除、店舗の非表示の切り替えのときだけ来る
+  if (diaryDetail) {
+    revalidatePath("/diary/[diary_id]", "page");
+    revalidated.push("/diary/[diary_id] (page)");
   }
 
   if (salonsList) {

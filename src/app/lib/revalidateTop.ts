@@ -2,7 +2,7 @@
 // ログイン cookie は同一オリジンの fetch で自動同送されるため、トークンの受け渡しは不要。
 // 失敗（ネットワーク/権限等）は握りつぶし、ユーザー操作は止めない。
 
-type RevalidateBody = { salonId?: number | string; therapistId?: number | string; top?: boolean; area?: string; areasAll?: boolean; ranking?: boolean; pageHeroes?: boolean; adBanners?: boolean; salonsList?: boolean };
+type RevalidateBody = { diaryDetail?: boolean; salonId?: number | string; therapistId?: number | string; top?: boolean; area?: string; areasAll?: boolean; ranking?: boolean; pageHeroes?: boolean; adBanners?: boolean; salonsList?: boolean };
 
 // 週間ランキングページ（/ranking）だけを無効化する（下駄設定の保存後などに使う）。
 export async function revalidateRanking(): Promise<void> {
@@ -63,10 +63,12 @@ export async function revalidateFeaturedArea(area: string | null): Promise<void>
 // 全エリアページ(/area/[slug])も無効化する（API 側は areasAll 対応済み）。
 export async function revalidateSalon(
   salonId: number | string,
-  opts?: { top?: boolean },
+  // ★ 第2213便: diary=true で、写メ日記の詳細（/diary/[diary_id]・保存24時間）も無効にする。
+  //   日記の編集・削除、店舗の非表示の切り替えのときだけ付ける（ふだんの保存では付けない＝24時間の保存を生かす）。
+  opts?: { top?: boolean; diary?: boolean },
 ): Promise<void> {
   const top = opts?.top ?? true;
-  await postRevalidate({ salonId, top, areasAll: top });
+  await postRevalidate({ salonId, top, areasAll: top, ...(opts?.diary ? { diaryDetail: true } : {}) });
 }
 
 // 指定セラピストの公開ページ配下（本体＋/diary・/reviews）を無効化する。

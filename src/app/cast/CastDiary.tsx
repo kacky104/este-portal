@@ -322,7 +322,7 @@ export function CastDiary({
     setSavingId(null);
     if (!res.ok) { showToast(res.error); return; }
     cancelEdit();
-    revalidateSalon(salonId, { top: false });
+    revalidateSalon(salonId, { top: false, diary: true }); // ★ 第2213便: 日記の詳細（保存24時間）も
     showToast('日記を更新しました');
     loadPosts();
   };
@@ -353,7 +353,7 @@ export function CastDiary({
     }
 
     setDeletingId(null);
-    revalidateSalon(salonId, { top: false });
+    revalidateSalon(salonId, { top: false, diary: true });
     showToast('投稿を削除しました');
     loadPosts();
   };

@@ -317,7 +317,7 @@ export default function AdminDashboard() {
     setSalons(prev => prev.map(s => (s.id === salon.id ? { ...s, is_hidden: next } : s)));
     // 公開側キャッシュ（トップ・地域・当該サロン詳細）を即時再検証して残像を防ぐ。
     revalidateTopAndAreas();
-    revalidateSalon(salon.id);
+    revalidateSalon(salon.id, { diary: true }); // ★ 第2213便: 写メ日記の詳細（保存24時間）も消す
     showToast(next ? '非表示にしました' : '表示に戻しました');
   };
 

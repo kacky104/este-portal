@@ -9,6 +9,7 @@
 //     ・actions/therapistAdmin.ts … assertOwner のあとで呼ぶ
 //     ・app/lib/conecf/girlDeleteFinish.ts … 店舗様が押した削除（権限を確かめて積んだ流れ）の続きとして呼ぶ
 
+import { revalidatePath } from 'next/cache';
 import type { createServiceClient } from '@/app/lib/supabase/service';
 import { isOwnTherapistPhotoPath, isOwnDiaryImagePath } from '@/lib/storageOwnPath';
 
@@ -70,6 +71,8 @@ export async function deleteTherapistCore(
     .delete()
     .eq('therapist_id', therapistId);
   if (diaryErr) return { ok: false, error: `写メ日記の削除に失敗しました: ${diaryErr.message}` };
+  // ★ 第2213便: 写メ日記の詳細ページ（保存24時間）に、消した方の日記が残らないようにする（失敗しても削除は続ける）
+  try { revalidatePath('/diary/[diary_id]', 'page'); } catch (e) { console.warn('[therapistDelete] 日記の詳細を無効にできなかった', e); }
 
   const { error: delErr } = await svc
     .from('therapists')
