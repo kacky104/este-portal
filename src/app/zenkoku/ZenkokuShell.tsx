@@ -12,7 +12,7 @@ export function ZenkokuShell({ children, brand }: { children: React.ReactNode; b
           <CardLink href="/zenkoku" className="flex items-center gap-1.5 whitespace-nowrap">
             <Image src="/logo.png" alt="" width={32} height={32} priority className="w-8 h-8" />
             {/* ★ 第2236便（カッキーさん）: ことばはロゴと一体に（上に小さく「至福のエステ探しなら」→ 続けて「フクエス」と読める）。ヘッダーの高さは 56px のまま。 */}
-            <span className="flex flex-col gap-[3px]">
+            <span className="flex flex-col gap-[3px] translate-y-[2px]">{/* ★ 第2241便: カタカナは文字の下に空きがあるので、見た目の上下をそろえるため 2px 下げる */}
               <span className="text-[11px] leading-none text-slate-600">至福のエステ探しなら</span>
               <span className="font-bold text-[20px] sm:text-[22px] tracking-wide leading-none bg-gradient-to-r from-[#FB923C] to-[#DB2777] bg-clip-text text-transparent">フクエス</span>
             </span>
