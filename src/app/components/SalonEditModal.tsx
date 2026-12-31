@@ -421,7 +421,7 @@ export default function SalonEditModal({ salon, onClose, onSaved }: Props) {
 
           {/* ★ 第2217便: 利用の停止（入金遅れなどで運営が手で止める・戻す）。この欄は自分のボタンで動く（下の保存とは別） */}
           {/* ★ 第2219便: 掲載の終了・その戻しでは掲載プランなどが変わるので、この画面を閉じて一覧を読み直す（古い中身のまま「保存」を押すと、無料枠が本契約に戻ってしまう） */}
-          <SalonOpsStopPanel salonId={salon.id} onListingChanged={(message) => onSaved(message)} />
+          <SalonOpsStopPanel salonId={salon.id} salonName={salon.name} onListingChanged={(message) => onSaved(message)} />
 
           {/* 営業時間 */}
           <div className="space-y-1">

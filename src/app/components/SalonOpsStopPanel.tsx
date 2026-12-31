@@ -18,8 +18,10 @@ const fmt = (iso: string | null) => {
   return d.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
-export default function SalonOpsStopPanel({ salonId, onChanged, onListingChanged }: {
+export default function SalonOpsStopPanel({ salonId, salonName, onChanged, onListingChanged }: {
   salonId: number;
+  /** ★ 第2220便: 確認の窓に店名を出す（別の店で押してしまうのを防ぐ） */
+  salonName?: string | null;
   onChanged?: () => void;
   /** ★ 第2219便: 掲載の終了・その戻しで、店舗の掲載プランなどが変わった。開いている編集画面の中身が古くなるので、親に閉じてもらう */
   onListingChanged?: (message: string) => void;
@@ -48,12 +50,15 @@ export default function SalonOpsStopPanel({ salonId, onChanged, onListingChanged
     return () => { alive = false; };
   }, [salonId]);
 
+  // ★ 第2220便: 確認・結果の窓の先頭に出す「どの店か」
+  const who = `【${salonName?.trim() || '店名なし'}（ID: ${salonId}）】\n`;
+
   const active = (rows ?? []).find((r) => !r.releasedAt) ?? null;
   const history = (rows ?? []).filter((r) => r.releasedAt);
 
   const onStop = async () => {
     if (busy) return;
-    if (!window.confirm('この店舗の操作を止めます。\n\n・マイページ・コネックエフ・フクエスCRM が開けなくなります\n・予約の電話通知が止まります\n・掲載とセラピストページはそのままです\n\n止めてよろしいですか？')) return;
+    if (!window.confirm(who + 'この店舗の操作を止めます。\n\n・マイページ・コネックエフ・フクエスCRM が開けなくなります\n・予約の電話通知が止まります\n・掲載とセラピストページはそのままです\n\n止めてよろしいですか？')) return;
     setBusy(true); setMsg(null);
     try {
       const r = await stopSalonOps({ salonId, note });
@@ -71,17 +76,19 @@ export default function SalonOpsStopPanel({ salonId, onChanged, onListingChanged
 
   const onEnd = async () => {
     if (busy) return;
-    if (!window.confirm('この店舗の掲載を終了します（無料掲載枠へ移します）。\n\n・店舗ページは、基本情報と口コミだけになります\n・セラピストと求人が、公開ページから消えます\n・公式HP（公開中のとき）が停止中になります\n・駅ちかからの取り込み・他サイトへの更新が止まります\n・マイページ・コネックエフ・フクエスCRM・セラピストページが開けなくなります\n\nデータは消えません。「元に戻す」で元どおりになります。\n終了してよろしいですか？')) return;
+    if (!window.confirm(who + 'この店舗の掲載を終了します（無料掲載枠へ移します）。\n\n・店舗ページは、基本情報と口コミだけになります\n・セラピストと求人が、公開ページから消えます\n・公式HP（公開中のとき）が停止中になります\n・駅ちかからの取り込み・他サイトへの更新が止まります\n・マイページ・コネックエフ・フクエスCRM・セラピストページが開けなくなります\n\nデータは消えません。「元に戻す」で元どおりになります。\n終了してよろしいですか？')) return;
     setBusy(true); setMsg(null);
     try {
       const r = await endSalonListing({ salonId, note });
       // ★ 途中まで進んで失敗したときは、掲載プランなどが変わっていることがある → 編集画面を閉じてもらう（古い中身で「保存」を押さないように）
-      if (!r.ok) { setMsg({ ok: false, text: r.error }); await load(); onChanged?.(); if (/停止の記録は入りました/.test(r.error)) onListingChanged?.(r.error); return; }
+      if (!r.ok) { setMsg({ ok: false, text: r.error }); await load(); onChanged?.(); if (/停止の記録は入りました/.test(r.error)) { window.alert(who + r.error); onListingChanged?.(r.error); } return; }
       setNote('');
       const done = `掲載を終了しました（セラピスト ${r.therapists}名・求人 ${r.jobs}件を非公開にしました）`;
       setMsg({ ok: true, text: done });
       await load();
       onChanged?.();
+      // ★ 第2220便: 結果は OK を押すまで出したままにする（編集画面がすぐ閉じて、読めなかったため）
+      window.alert(who + done + '。\n\nOK を押すと、この編集画面を閉じて一覧を読み直します。');
       onListingChanged?.(done);
     } catch {
       setMsg({ ok: false, text: '通信に失敗しました。状態を読み直して確かめてください' });
@@ -96,7 +103,7 @@ export default function SalonOpsStopPanel({ salonId, onChanged, onListingChanged
     const text = active?.level === 'ended'
       ? 'この店舗を元に戻します。\n\n・掲載プラン・求人・公式HP を、終了する前の状態に戻します\n・終了のとき非公開にしたセラピストと求人を、公開に戻します\n・マイページ・コネックエフ・フクエスCRM・セラピストページ・自動更新が使えるようになります\n\n戻してよろしいですか？'
       : 'この店舗を元に戻します（マイページ・コネックエフ・フクエスCRM・電話通知が、止める前と同じように使えます）。\n\n戻してよろしいですか？';
-    if (!window.confirm(text)) return;
+    if (!window.confirm(who + text)) return;
     setBusy(true); setMsg(null);
     try {
       const r = await releaseSalonOps({ salonId });
@@ -104,7 +111,10 @@ export default function SalonOpsStopPanel({ salonId, onChanged, onListingChanged
       setMsg({ ok: true, text: '元に戻しました' });
       await load();
       onChanged?.();
-      if (r.wasEnded) onListingChanged?.('掲載を元に戻しました');
+      if (r.wasEnded) {
+        window.alert(who + '掲載を元に戻しました（掲載プラン・求人・公式HP・セラピストを、終了する前の状態に戻しました）。\n\nOK を押すと、この編集画面を閉じて一覧を読み直します。');
+        onListingChanged?.('掲載を元に戻しました');
+      }
     } catch {
       setMsg({ ok: false, text: '通信に失敗しました。もう一度お試しください' });
     } finally {
