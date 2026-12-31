@@ -56,16 +56,17 @@ export default async function ZenkokuPage() {
       <ZenkokuHeroSlider slides={HERO_SLIDES} />
 
       {/* ★ 第2231便（カッキーさん）: 見出しと数は写真の外（下）に出す。今の福岡のトップと同じ並び（写真 → 帯 → 数）。 */}
+      {/* ★ 第2256便（カッキーさん）: 総会員数を足して5つになったので、スマホは左右の余白を詰めて幅いっぱいに・数字を少し小さく（18→16px）。 */}
       <section className="bg-white pt-1 sm:pt-2.5 sm:pb-1">
-        <div className="max-w-5xl mx-auto px-4 text-center">
+        <div className="max-w-5xl mx-auto px-1 sm:px-4 text-center">
           {stats.length > 0 && (
             <>
               <dl className="grid" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
                 {stats.map((x) => (
                   <div key={x.label} className="flex flex-col-reverse py-[3px] sm:py-[5px]">
                     <dt className="mt-0.5 text-[10px] sm:text-xs text-slate-500 leading-tight whitespace-nowrap">{x.label}</dt>
-                    <dd className="text-[18px] sm:text-[22px] font-bold leading-tight text-[#DB2777] tabular-nums whitespace-nowrap">
-                      {x.count.toLocaleString('ja-JP')}<span className="ml-0.5 text-[11px] sm:text-xs">{x.unit}</span>
+                    <dd className="text-[16px] sm:text-[22px] font-bold leading-tight text-[#DB2777] tabular-nums whitespace-nowrap">
+                      {x.count.toLocaleString('ja-JP')}<span className="ml-0.5 text-[10px] sm:text-xs">{x.unit}</span>
                     </dd>
                   </div>
                 ))}
