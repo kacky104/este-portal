@@ -245,7 +245,7 @@ export default async function Home() {
 
         {/* ─── Pickup Salons ───────────────────────────────────── */}
         {featuredSalons.length > 0 && (
-          <section className="py-5 sm:py-10 bg-white border-t border-pink-50">
+          <section className="pt-5 pb-1.5 sm:py-10 bg-white border-t border-pink-50">{/* ★ 第2250便: スマホは、点と「エリアから探す」の間を半分に（44→22px。下の section の pt と合わせて） */}
             <div className="max-w-5xl mx-auto px-4">
               <div className="flex items-center gap-3 mb-4">
                 {/* 短いタイトルは基準サイズ(1.25rem)のまま、長いタイトルだけ画面幅に応じて必要分だけ縮める */}
@@ -259,7 +259,7 @@ export default async function Home() {
         {/* ─── エリアから探す（★ 第1071便・カッキーさん: 店舗新着情報の【上】へ移動） ─────────────
             見出し＋エリアのタブ（リンク）＋検索＋クイックメニュー。並び・見た目は移動前（店舗一覧の頭）と同じ。
             ★ PC(lg)で新着があるときは、検索・メニューは新着情報の右列に出すので、ここでは lg:hidden（従来どおり）。 */}
-        <section className="pt-4 bg-white">
+        <section className="pt-2 sm:pt-4 bg-white">
           <div className="max-w-5xl mx-auto px-1 lg:px-4">
             <AreaLinkTabsBlock areas={[...AREA_ORDER]} currentArea={ALL_AREA} />
             {/* 店名・セラピスト名のリアルタイム検索＋クイック導線。エリアタブの直下に配置。 */}
