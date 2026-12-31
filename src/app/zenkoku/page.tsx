@@ -75,7 +75,7 @@ export default async function ZenkokuPage() {
         </div>
       </section>
 
-      <div className="max-w-5xl mx-auto px-4 pt-2.5 sm:pt-10 pb-3 sm:pb-14">
+      <div className="max-w-5xl mx-auto px-4 pt-2.5 sm:pt-10 pb-3.5 sm:pb-14">
         <h2 className="text-xl sm:text-2xl font-bold">エリアを選ぶ</h2>
 
         <RegionPicker />
@@ -83,7 +83,7 @@ export default async function ZenkokuPage() {
 
       {/* ★ 第2242便（カッキーさん）: 出勤中のセラピストの帯は消した。写メ日記 → 口コミの順。 */}
       {diaries.length > 0 && (
-        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 py-8 sm:py-12">
+        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-3.5 pb-8 sm:py-12">
           <SectionHead title="新着の写メ日記" href="/diary" more="もっと見る →" />
           <ul className="grid grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-x-4 sm:gap-y-5">
             {diaries.map((d) => (
