@@ -18,7 +18,8 @@ import { ZenkokuShell } from './ZenkokuShell';
 export const revalidate = 600;
 
 const TITLE = '全国メンズエステ情報・口コミポータルサイト【フクエス】';
-const DESCRIPTION = '都道府県からメンズエステを探せる、フクエス全国版（準備中）です。';
+// ★ 第2225便（カッキーさん）: フクエスの意味を「福岡」から「至福」の福へ（全国版のことば）。福岡のページのタイトルは変えていない。
+const DESCRIPTION = '至福のエステ探しなら、フクエス。都道府県からメンズエステを探せる全国版（準備中）です。';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -61,9 +62,9 @@ export default async function ZenkokuPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent md:bg-gradient-to-r md:from-black/80 md:via-black/40" />
         <div className="relative h-full max-w-5xl mx-auto px-4 flex flex-col justify-end md:justify-center pb-6 md:pb-0 text-white">
           <h1 className="text-[clamp(21px,7.2vw,27px)] sm:text-[40px] font-bold leading-[1.35]">
-            全国のメンズエステを、<br />都道府県から探す。
+            至福のエステ探しなら、<br />フクエス
           </h1>
-          <p className="mt-2 sm:mt-4 text-sm sm:text-base leading-relaxed">店舗情報・出勤・口コミ・写メ日記をまとめて見られます。</p>
+          <p className="mt-2 sm:mt-4 text-sm sm:text-base leading-relaxed">全国のメンズエステを、都道府県から探せます。<br className="hidden sm:inline" />店舗情報・出勤・口コミ・写メ日記をまとめて見られます。</p>
           {stats.length > 0 && (
             <div className="mt-5 sm:mt-7">
               <p className="text-xs">全国の掲載数</p>
