@@ -39,7 +39,7 @@ export function RegionPicker() {
                 <li key={p.slug}>
                   {/* ★ 第2248便（カッキーさん）: 公開中の県（福岡）だけ白地で押せる。ほかの県は灰色で、押しても移動しない。 */}
                   {p.href ? (
-                    <CardLink href={p.href} className="flex items-center justify-center h-11 border border-slate-300 bg-white text-slate-900 text-[13px] font-bold whitespace-nowrap transition hover:border-pink-500 hover:text-pink-700">
+                    <CardLink href={p.href} className="flex items-center justify-center h-11 border border-pink-300 bg-white text-[#DB2777] text-[13px] font-bold whitespace-nowrap transition hover:border-pink-500 hover:bg-pink-50">
                       {p.short}
                     </CardLink>
                   ) : (
