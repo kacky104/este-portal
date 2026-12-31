@@ -49,7 +49,7 @@ export default async function ZenkokuPage() {
       {/* ★ 第2232便（カッキーさん）: ことばの帯は写真の上に。数は写真の下のまま。 */}
       <div className="bg-white py-2.5">
         <div className="max-w-5xl mx-auto px-4 text-center">
-          <h1 className="bg-gradient-to-r from-[#FB923C] to-[#DB2777] text-white font-bold text-[clamp(14px,4.4vw,18px)] sm:text-[22px] leading-snug py-2.5 px-2 whitespace-nowrap">
+          <h1 className="text-slate-900 font-bold text-[clamp(16px,5vw,20px)] sm:text-[26px] leading-snug py-1 tracking-wide whitespace-nowrap">
             至福のエステ探しなら フクエス
           </h1>
         </div>
