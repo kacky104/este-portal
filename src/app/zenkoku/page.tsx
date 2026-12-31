@@ -62,9 +62,8 @@ export default async function ZenkokuPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent md:bg-gradient-to-r md:from-black/80 md:via-black/40" />
         <div className="relative h-full max-w-5xl mx-auto px-4 flex flex-col justify-end md:justify-center pb-6 md:pb-0 text-white">
           <h1 className="text-[clamp(21px,7.2vw,27px)] sm:text-[40px] font-bold leading-[1.35]">
-            至福のエステ探しなら、<br />フクエス
+            至福のエステ探しなら<br />フクエス
           </h1>
-          <p className="mt-2 sm:mt-4 text-sm sm:text-base leading-relaxed">全国のメンズエステを、都道府県から探せます。<br className="hidden sm:inline" />店舗情報・出勤・口コミ・写メ日記をまとめて見られます。</p>
           {stats.length > 0 && (
             <div className="mt-5 sm:mt-7">
               <p className="text-xs">全国の掲載数</p>
