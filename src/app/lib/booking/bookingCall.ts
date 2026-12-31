@@ -5,6 +5,7 @@ import { normalizeCallTel } from '@/app/lib/booking/callTel';
 import { speakBookingDateTime } from '@/lib/bookingDayLabel';
 import { isSetPlanActive } from '@/lib/setPlan';
 import { getCalendarDateJST } from '@/lib/dutyStatus';
+import { readOpsStop } from '@/app/lib/opsStopServer';
 
 export { normalizeCallTel };
 
@@ -70,7 +71,9 @@ export async function voicePlanAllowed(svc: SupabaseClient, salonId: number): Pr
     const { data, error } = await svc.from('salons').select('listing_plan, crm_until').eq('id', salonId).maybeSingle();
     if (error || !data) return false;
     if ((data.listing_plan as string | null) !== 'standard') return false;
-    return isSetPlanActive(data.crm_until as string | null, getCalendarDateJST());
+    if (!isSetPlanActive(data.crm_until as string | null, getCalendarDateJST())) return false;
+    // ★ 第2217便: 運営が利用を止めている店にはかけない（設定は残る・戻せば元どおり）
+    return (await readOpsStop(svc, salonId)) === null;
   } catch {
     return false;
   }

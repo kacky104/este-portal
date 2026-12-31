@@ -9,6 +9,8 @@ import { createServiceClient } from '@/app/lib/supabase/service';
 import { ADMIN_UUID } from '@/app/lib/admin';
 import { staffMayOperate } from '@/app/lib/opsStaff';
 import { getCalendarDateJST } from '@/lib/dutyStatus';
+import { readOpsStop } from '@/app/lib/opsStopServer';
+import { OPS_STOP_MESSAGE } from '@/lib/opsStop';
 import { CRM_TERMS_VERSION } from '@/app/lib/crm/terms';
 
 export type CrmSvc = ReturnType<typeof createServiceClient>;
@@ -57,6 +59,10 @@ export async function assertCrmOwner(salonId: number, opts?: { skipTerms?: boole
   const isAdmin = isRoot || isStaff;
   if (!isAdmin && notOwner) {
     return { ok: false, error: 'このお店のフクエスCRMを見る権限がありません' };
+  }
+  // ★ 第2217便: 運営が利用を止めている店は、店舗様の操作を断る（運営本人・運営スタッフは今までどおり入れる）
+  if (!isAdmin && (await readOpsStop(svc, salonId))) {
+    return { ok: false, error: OPS_STOP_MESSAGE };
   }
   // ★ 運営スタッフが入れるのは、契約中の店だけ
   if (!isRoot && !isCrmActive((salon.crm_until as string | null) ?? null)) {

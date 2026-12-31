@@ -6,6 +6,7 @@ import { createClient } from '@/app/lib/supabase/client';
 import { revalidateSalon, revalidateTopAndAreas } from '@/app/lib/revalidateTop';
 import { TimeRangePicker } from '@/components/TimeRangePicker';
 import { areaLabel } from '@/app/lib/areaLabel';
+import SalonOpsStopPanel from '@/app/components/SalonOpsStopPanel';
 import { AREA_ORDER, ALL_AREA, DISPATCH_AREA } from '@/app/lib/areas';
 import {
   adminGetOwnerEmail,
@@ -115,16 +116,17 @@ export default function SalonEditModal({ salon, onClose, onSaved }: Props) {
   const [uuidDupes, setUuidDupes] = useState<{ id: number; name: string | null }[]>([]);
   useEffect(() => {
     const uid = form.owner_id.trim();
-    if (!uid) { setUuidDupes([]); return; }
     let alive = true;
+    // ★ 第2217便: 空のときの「警告を消す」も、タイマーの中で行う（effect の中で直接 setState しない・eslint の警告を直した）
     const timer = setTimeout(async () => {
+      if (!uid) { if (alive) setUuidDupes([]); return; }
       const { data } = await supabase
         .from('salons')
         .select('id, name')
         .eq('owner_id', uid)
         .neq('id', salon.id);
       if (alive) setUuidDupes(data ?? []);
-    }, 400);
+    }, uid ? 400 : 0);
     return () => { alive = false; clearTimeout(timer); };
   }, [form.owner_id, salon.id]);
 
@@ -416,6 +418,9 @@ export default function SalonEditModal({ salon, onClose, onSaved }: Props) {
             {/* ★ 第1241便: コネックエフとフクエスCRM はセット販売。このスイッチ1つで両方（ON の店だけ「コネックエフに切り替える」を押せて、フクエスCRM も使える） */}
             フクエスCRM（{SET_PLAN_PRICE_LABEL}・無料オプションのコネックエフ付き）
           </label>
+
+          {/* ★ 第2217便: 利用の停止（入金遅れなどで運営が手で止める・戻す）。この欄は自分のボタンで動く（下の保存とは別） */}
+          <SalonOpsStopPanel salonId={salon.id} />
 
           {/* 営業時間 */}
           <div className="space-y-1">

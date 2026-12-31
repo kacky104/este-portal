@@ -18,6 +18,7 @@ import { startDiaryMixedOnSwitch } from '@/app/lib/conecf/diaryMixed';
 import { cookies } from 'next/headers';
 import { operatorActingSalonId } from '@/app/lib/conecf/actingSalon';
 import { CONECF_ACT_COOKIE } from '@/lib/conecfActing';
+import { readOpsStop } from '@/app/lib/opsStopServer';
 
 // コネックエフ（conecf.com）の入口の権限（第395便・1a・2026-09-17）。
 //
@@ -38,7 +39,9 @@ import { CONECF_ACT_COOKIE } from '@/lib/conecfActing';
 export type ConecfAccess =
   | { ok: true; role: 'owner' | 'operator'; email: string; salonId: number | null; salonName: string; enabledAt: string | null; contract: boolean; /** ★ 第1399便: 運営が、ほかの人の店を操作中 */ acting: boolean; /** ★ 第2143便: 運営スタッフ（運営本人ではない）。店は /staff から選ぶ */ staff?: boolean }
   | { ok: false; reason: 'login' }
-  | { ok: false; reason: 'no_salon'; email: string };
+  | { ok: false; reason: 'no_salon'; email: string }
+  /** ★ 第2217便: 運営が利用を止めている店の店舗様（運営本人・運営スタッフには返さない） */
+  | { ok: false; reason: 'stopped'; email: string };
 
 export async function getConecfAccess(): Promise<ConecfAccess> {
   const supabase = await createClient();
@@ -83,6 +86,10 @@ export async function getConecfAccess(): Promise<ConecfAccess> {
     .maybeSingle();
 
   if (salon) {
+    // ★ 第2217便: 運営が利用を止めている店は、店舗様には中を出さない（読めないときは止めない）
+    if (user.id !== ADMIN_UUID && (await readOpsStop(createServiceClient(), Number(salon.id)))) {
+      return { ok: false, reason: 'stopped', email };
+    }
     return {
       ok: true,
       role: user.id === ADMIN_UUID ? 'operator' : 'owner',

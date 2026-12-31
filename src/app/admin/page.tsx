@@ -14,6 +14,7 @@ import OptionBannerManager from '@/app/components/OptionBannerManager';
 import TherapistPickupBannerManager from '@/app/components/TherapistPickupBannerManager';
 import AdBannerManager from '@/app/components/AdBannerManager';
 import SalonEditModal, { type SalonForEdit } from '@/app/components/SalonEditModal';
+import { listActiveOpsStops } from '@/app/actions/opsStopAdmin';
 import ThemeWallpaperManager from '@/app/components/ThemeWallpaperManager';
 import TherapistPlaceholderManager from '@/app/components/TherapistPlaceholderManager';
 import SalonIntakeManager from '@/app/components/SalonIntakeManager';
@@ -159,6 +160,8 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [authState, setAuthState] = useState<AuthState>('loading');
   const [salons, setSalons] = useState<Salon[]>([]);
+  // ★ 第2217便: 運営が利用を止めている店（掲載店舗一覧に札を出す）。読めなくても一覧は出す
+  const [stoppedIds, setStoppedIds] = useState<ReadonlySet<number>>(new Set());
   const [fetchError, setFetchError] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
   const [adding, setAdding] = useState(false);
@@ -230,7 +233,16 @@ export default function AdminDashboard() {
     return () => { alive = false; document.removeEventListener('visibilitychange', onVis); };
   }, [authState]);
 
+  // ★ 第2217便: 止めている店の札。読めないとき・表がまだ無いときは、札なしで一覧を出す
+  const fetchStops = useCallback(async () => {
+    try {
+      const r = await listActiveOpsStops();
+      if (r.ok) setStoppedIds(new Set(r.data.map((x) => x.salonId)));
+    } catch { /* 一覧は止めない */ }
+  }, []);
+
   const fetchSalons = useCallback(async () => {
+    void fetchStops();
     const { data, error } = await supabase
       .from('salons')
       .select('id, name, area, area2, price, rating, owner_id, hours, phone, postal_code, address, access, closed_days, show_on_top, dispatch_type, jobs_enabled, is_hidden, booking_email, listing_plan, plan_tier, catchphrase, official_url, crm_until')
@@ -241,7 +253,7 @@ export default function AdminDashboard() {
       setFetchError('');
       setSalons(data ?? []);
     }
-  }, []);
+  }, [fetchStops]);
 
   useEffect(() => {
     (async () => {
@@ -848,6 +860,7 @@ export default function AdminDashboard() {
                         {salon.listing_plan === 'free' && <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 font-bold">無料</span>}
                         {salon.listing_plan !== 'free' && <PlanTierBadge tier={salon.plan_tier} />}
                         {salon.crm_until && <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold">セット</span>}
+                        {stoppedIds.has(salon.id) && <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold">停止中</span>}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500">
                         {salon.area ? areaLabel(salon.area) + (salon.area2 ? ` / ${areaLabel(salon.area2)}` : '') : '—'}
@@ -912,6 +925,7 @@ export default function AdminDashboard() {
                             セット
                           </span>
                         )}
+                        {stoppedIds.has(salon.id) && <span className="ml-1.5 align-middle text-[10px] px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold">停止中</span>}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-pink-50 text-pink-600 border border-pink-100 font-medium">
@@ -1227,7 +1241,7 @@ export default function AdminDashboard() {
       {editingSalon && (
         <SalonEditModal
           salon={editingSalon}
-          onClose={() => setEditingSalon(null)}
+          onClose={() => { setEditingSalon(null); void fetchStops(); }}
           onSaved={(msg) => {
             setEditingSalon(null);
             showToast(msg);

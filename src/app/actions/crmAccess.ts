@@ -11,6 +11,8 @@ import { readCrmGroupAccess } from '@/app/lib/crm/groupJoin';
 import { type CrmAccess } from '@/app/lib/crm/types';
 import { readMoneyOpts } from '@/app/lib/crm/server/core';
 import { readCtiEnabled } from '@/app/lib/crm/cti';
+import { readOpsStop } from '@/app/lib/opsStopServer';
+import { OPS_STOP_TITLE, OPS_STOP_BODY } from '@/lib/opsStop';
 
 /**
  * ログイン中のオーナーの店と、CRM が使えるかを返す。
@@ -43,6 +45,11 @@ export async function getCrmAccess(salonIdForAdmin?: number): Promise<CrmAccess>
     if (isRoot && !error) return { ok: false, error: '運営アカウントでログインしています。上の「店舗を選んで開く」から、開く店舗を選んでください。', operator: true };
     if (!error && (await isActiveOpsStaff(user.id))) return { ok: false, error: '運営スタッフのアカウントです。店舗一覧から、開くお店を選んでください。', staff: true };
     return { ok: false, error: '店舗情報が見つかりません' };
+  }
+
+  // ★ 第2217便: 運営が利用を止めている店（店舗様にだけ。運営本人・運営スタッフは今までどおり開ける）
+  if (!isAdmin && (await readOpsStop(svc, Number(data.id)))) {
+    return { ok: false, error: `${OPS_STOP_TITLE}\n${OPS_STOP_BODY}` };
   }
 
   const crmUntil = (data.crm_until as string | null) ?? null;

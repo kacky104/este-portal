@@ -1,5 +1,6 @@
 'use client';
 
+import { OPS_STOP_TITLE, OPS_STOP_BODY } from '@/lib/opsStop';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -190,6 +191,26 @@ export function ConecfShell({
     return (
       <div className="min-h-screen flex items-center justify-center">
         <p className="text-slate-400 text-[16px]">読み込み中...</p>
+      </div>
+    );
+  }
+
+  // ★ 第2217便: 運営が利用を止めている店（理由は書かない）
+  if (!access.ok && access.reason === 'stopped') {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="w-full max-w-sm bg-white border border-slate-200 shadow-sm p-7 text-center space-y-4">
+          <div className="flex justify-center"><ConecfLogo /></div>
+          <p className="text-[16px] font-black text-slate-800">{OPS_STOP_TITLE}</p>
+          <p className="text-[14px] text-slate-500 leading-relaxed">{OPS_STOP_BODY}</p>
+          <button
+            type="button"
+            onClick={() => void onLogout()}
+            className="w-full py-2.5 border border-slate-300 text-[14px] font-bold text-slate-600 hover:bg-slate-50"
+          >
+            ログアウト
+          </button>
+        </div>
       </div>
     );
   }
