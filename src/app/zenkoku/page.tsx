@@ -81,7 +81,6 @@ export default async function ZenkokuPage() {
 
       <div className="max-w-5xl mx-auto px-4 pt-8 sm:pt-12 pb-14">
         <h2 className="text-xl sm:text-2xl font-bold">エリアを選ぶ</h2>
-        <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">福岡は公開中です。ほかの地域は掲載店舗を募集しています。</p>
 
         <RegionPicker />
       </div>
