@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { notifyAdmin } from '@/app/lib/notifyAdmin';
 import { normalizeCallTel } from '@/app/lib/booking/callTel';
 import { speakBookingDateTime } from '@/lib/bookingDayLabel';
+import { isSetPlanActive } from '@/lib/setPlan';
+import { getCalendarDateJST } from '@/lib/dutyStatus';
 
 export { normalizeCallTel };
 
@@ -59,11 +61,16 @@ export function voiceAllowedForSalon(salonId: number): boolean {
 
 // ★ 第1765便（カッキーさん 11/7）: 電話通知は【有料プラン（listing_plan='standard'）の店だけ】。
 //   TWILIO_VOICE_SALON_IDS=all で全店に開けても、無料掲載（'free'）の店では使えない（設定画面にも出さない・テスト発信もしない）。
+// ★★ 第2216便（カッキーさん 12/31）: さらに【フクエスCRM を契約中の店だけ】にする（代理店経由の販売に合わせて、通話料のかかる機能をオプション側へ）。
+//   契約中の決まりは CRM・コネックエフと同じ（salons.crm_until が今日（JST）以降・lib/setPlan.ts の isSetPlanActive）。
+//   ★ 契約が切れた店は、設定（salon_call_settings）を残したまま発信だけ止まる。契約が戻れば元どおり。
+//   ★ 読めなかったときは【かけない】側に倒す（今までと同じ）。
 export async function voicePlanAllowed(svc: SupabaseClient, salonId: number): Promise<boolean> {
   try {
-    const { data, error } = await svc.from('salons').select('listing_plan').eq('id', salonId).maybeSingle();
+    const { data, error } = await svc.from('salons').select('listing_plan, crm_until').eq('id', salonId).maybeSingle();
     if (error || !data) return false;
-    return (data.listing_plan as string | null) === 'standard';
+    if ((data.listing_plan as string | null) !== 'standard') return false;
+    return isSetPlanActive(data.crm_until as string | null, getCalendarDateJST());
   } catch {
     return false;
   }
@@ -235,7 +242,7 @@ export async function placeBookingCall(args: {
   const { svc, salonId, kind } = args;
   const attempt = Math.max(1, Math.min(MAX_ATTEMPTS, args.attempt ?? 1));
   if (!voiceAllowedForSalon(salonId)) return { ok: false, reason: 'disabled' };
-  if (!(await voicePlanAllowed(svc, salonId))) return { ok: false, reason: 'disabled' }; // ★ 第1765便: 有料プランの店だけ
+  if (!(await voicePlanAllowed(svc, salonId))) return { ok: false, reason: 'disabled' }; // ★ 第1765便: 有料プランの店だけ／第2216便: フクエスCRM 契約中の店だけ
 
   try {
     // ★ 第1704便: 設定は salon_call_settings（行が無い＝使っていない）。店名だけ salons から。

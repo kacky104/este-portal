@@ -22,16 +22,19 @@ import { normalizeCallTel, formatCallTel, CALL_HOUR_OPTIONS } from '@/app/lib/bo
 
 const INPUT = 'w-full px-3 py-2 rounded-none border border-slate-200 text-sm bg-slate-50/50 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-pink-200';
 
-function Placeholder() {
+// ★ 第2216便（カッキーさん 12/31）: needCrm … フクエスCRM の契約が無くて使えない店には「準備中」ではなく、オプションの機能だと出す。
+function Placeholder({ needCrm = false }: { needCrm?: boolean }) {
   return (
     <div>
       <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 mb-1">
         予約の電話通知
-        <span className="flex-none text-[10px] font-black text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-full">準備中</span>
+        <span className="flex-none text-[10px] font-black text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-full">{needCrm ? 'オプション' : '準備中'}</span>
       </label>
       <input type="tel" disabled placeholder="090-0000-0000" className={`${INPUT} cursor-not-allowed opacity-60`} />
       <p className="text-[10px] text-slate-400 mt-1">
-        新しい予約が入ったとき、メールに加えてお電話（自動音声）でもお知らせできるようになります。現在準備中です。
+        {needCrm
+          ? '新しい予約が入ったとき、メールに加えてお電話（自動音声）でもお知らせします。フクエスCRMをご契約の店舗様がお使いいただけます。'
+          : '新しい予約が入ったとき、メールに加えてお電話（自動音声）でもお知らせできるようになります。現在準備中です。'}
       </p>
     </div>
   );
@@ -96,7 +99,7 @@ export default function BookingCallSettings({ salonId, listingPhone }: { salonId
   }, [salonId, apply]);
 
   // 読み込み前・読めない・まだ使えない → 準備中の枠（今までと同じ見た目）
-  if (!info || !info.ok || !info.available || !form) return <Placeholder />;
+  if (!info || !info.ok || !info.available || !form) return <Placeholder needCrm={!!info && info.ok && !info.available && !!info.needCrm} />;
 
   const dirty = JSON.stringify(form) !== saved;
   const telOk = form.tel.trim() === '' || normalizeCallTel(form.tel) !== null;

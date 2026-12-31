@@ -49,7 +49,8 @@ console.log('\n── 2. 機能一覧・含まれるもの ──');
     [m.LISTING_CRM_NAME, m.LISTING_CRM_FREE_NAME, /外部の連携サービス/.test(m.LISTING_CRM_FREE_DESC), /無料/.test(m.LISTING_CRM_FREE_DESC)], ['フクエスCRM', '他サイトへの連携サービス', true, true]);
   const all = JSON.stringify([m.LISTING_FEATURES, m.LISTING_INCLUDED]);
   eq('★★★ 予約ボードを載せていない', /予約ボード/.test(all), false);
-  eq('掲載料に含まれるもの: フクエス・フクエスワーク・fukuX・ネット予約（第1710便で電話通知を足した）', m.LISTING_INCLUDED.map((x) => x.name), ['フクエス 店舗掲載', 'フクエスワーク 求人掲載', 'fukuX（フクエックス）', 'ネット予約・予約の電話通知']);
+  eq('掲載料に含まれるもの: フクエス・フクエスワーク・fukuX・ネット予約（第2216便: 電話通知はフクエスCRM 契約店だけにしたので外した）', m.LISTING_INCLUDED.map((x) => x.name), ['フクエス 店舗掲載', 'フクエスワーク 求人掲載', 'fukuX（フクエックス）', 'ネット予約']);
+  eq('★★ 第2216便: 電話通知は掲載料に含まれるものに書かず、フクエスCRM の説明に書く', [/電話通知|お電話/.test(JSON.stringify(m.LISTING_INCLUDED)), /電話通知/.test(m.LISTING_CRM_DESC)], [false, true]);
   eq('★★ 掲載料に含まれるものに、有料オプション（コネックエフ・CRM）を入れていない', /コネックエフ|CRM/.test(JSON.stringify(m.LISTING_INCLUDED)), false);
 }
 

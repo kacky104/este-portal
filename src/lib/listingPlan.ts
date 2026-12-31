@@ -36,7 +36,7 @@ export const LISTING_CAMPAIGN_NAME = '創業掲載協力キャンペーン';
 
 /** 有料オプション（フクエスCRM）と、契約すると付く無料オプション（第1380便）。★ サービスの名前（コネックエフ）は書かない */
 export const LISTING_CRM_NAME = 'フクエスCRM';
-export const LISTING_CRM_DESC = '予約・お客様の管理';
+export const LISTING_CRM_DESC = '予約・お客様の管理・予約の電話通知'; // ★ 第2216便: 電話通知はフクエスCRM 契約店だけに
 export const LISTING_CRM_FREE_NAME = '他サイトへの連携サービス';
 export const LISTING_CRM_FREE_DESC =
   'フクエスCRMをご契約の店舗様は、他サイトへ出勤・写メ日記を一括で更新できる外部の連携サービスを、無料でご利用いただけます。';
@@ -52,8 +52,9 @@ export const LISTING_INCLUDED: ReadonlyArray<{ name: string; desc: string }> = [
   { name: 'フクエス 店舗掲載', desc: '店舗ページ・セラピスト紹介・出勤・写メ日記' }, // ★ 第1588便（カッキーさん）: 「口コミ」を外した
   { name: 'フクエスワーク 求人掲載', desc: '求人ページ・Googleしごと検索対応・店舗ページとの連携' },
   { name: 'fukuX（フクエックス）', desc: '福岡メンズエステ専用SNS' },
-  // ★ 第1710便（2026-11-01・カッキーさん）: 予約の電話通知（Twilio）が本番で動いたので掲載料に含まれるものとして出す。CRM なしでも使える
-  { name: 'ネット予約・予約の電話通知', desc: '24時間ネット予約を受付。予約が入るとメールと自動音声のお電話でお知らせ' },
+  // ★ 第1710便（2026-11-01）で「予約の電話通知」を掲載料に含めたが、第2216便（2026-12-31・カッキーさん）でフクエスCRM 契約店だけにした。
+  //   ここはネット予約だけ（電話通知は LISTING_CRM_DESC の側に書く）。
+  { name: 'ネット予約', desc: '24時間ネット予約を受付。予約が入るとメールでお知らせ' },
 ];
 
 /** 機能一覧（10の機能）。option … 掲載料に含まれない有料オプション */
