@@ -3,7 +3,8 @@ import { CardLink } from '@/components/CardLink';
 
 // ★ 第2221便: 全国版の見本ページ（/zenkoku）の外枠。
 //   今の共通ヘッダー・フッターは福岡のエリアへのリンクと、いまの料金の案内（/listing）を含むので、ここでは使わない。
-export function ZenkokuShell({ children }: { children: React.ReactNode }) {
+// ★ 第2226便（カッキーさん）: フッターの一言は県ごとに変える（熊本なら「～熊本メンズエステポータル～」。福岡の今のフッターと同じ形）。
+export function ZenkokuShell({ children, brand }: { children: React.ReactNode; brand: string }) {
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
@@ -18,6 +19,10 @@ export function ZenkokuShell({ children }: { children: React.ReactNode }) {
       <main className="flex-1">{children}</main>
       <footer className="border-t border-slate-200 bg-white py-6">
         <div className="max-w-5xl mx-auto px-4 text-center text-xs text-slate-500">
+          <p className="mb-3 flex items-center justify-center gap-2 text-sm font-medium">
+            <Image src="/logo.png" alt="" width={20} height={20} className="w-5 h-5" />
+            フクエス ～{brand}～
+          </p>
           <div className="flex justify-center gap-5">
             <CardLink href="/terms" className="py-2 hover:text-pink-600">利用規約</CardLink>
             <CardLink href="/privacy" className="py-2 hover:text-pink-600">プライバシーポリシー</CardLink>

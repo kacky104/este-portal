@@ -18,7 +18,7 @@ type Props = { params: Promise<{ pref: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { pref } = await params;
   const p = PREFECTURES.find((x) => x.slug === pref);
-  const title = `${p?.short ?? ''}のメンズエステ（準備中）｜フクエス`;
+  const title = `${p?.short ?? ''}メンズエステ情報・口コミポータルサイト【フクエス】（準備中）`;
   const description = `フクエス${p?.name ?? ''}版は準備中です。掲載店舗を募集しています。`;
   return {
     title,
@@ -45,7 +45,7 @@ export default async function PrefecturePage({ params }: Props) {
   const neighbors = PREFECTURES.filter((x) => x.region === p.region && x.slug !== p.slug);
 
   return (
-    <ZenkokuShell>
+    <ZenkokuShell brand={`${p.short}メンズエステポータル`}>
       <div className="relative overflow-hidden bg-slate-800 text-white">
         <Image src={region.image} alt="" fill priority sizes="100vw" className="object-cover object-[50%_28%]" />
         <div className="absolute inset-0 bg-black/60" />

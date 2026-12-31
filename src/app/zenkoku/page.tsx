@@ -48,7 +48,7 @@ function SectionHead({ title, href, more }: { title: string; href: string; more:
 export default async function ZenkokuPage() {
   const { stats, reviews, diaries, moreCardImage } = await fetchZenkokuLive();
   return (
-    <ZenkokuShell>
+    <ZenkokuShell brand="全国メンズエステポータル">
       <section className="relative overflow-hidden bg-[#1a0409] h-[400px] sm:h-[440px]">
         <ResponsivePicture
           fill
