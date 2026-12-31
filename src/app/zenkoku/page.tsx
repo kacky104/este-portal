@@ -75,7 +75,7 @@ export default async function ZenkokuPage() {
         </div>
       </section>
 
-      <div className="max-w-5xl mx-auto px-4 pt-2.5 sm:pt-10 pb-14">
+      <div className="max-w-5xl mx-auto px-4 pt-2.5 sm:pt-10 pb-3 sm:pb-14">
         <h2 className="text-xl sm:text-2xl font-bold">エリアを選ぶ</h2>
 
         <RegionPicker />
