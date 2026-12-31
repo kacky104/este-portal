@@ -85,7 +85,7 @@ export default async function ZenkokuPage() {
       {diaries.length > 0 && (
         <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 py-8 sm:py-12">
           <SectionHead title="新着の写メ日記" href="/diary" more="もっと見る →" />
-          <ul className="grid grid-cols-2 md:grid-cols-4 gap-x-2 sm:gap-x-4 gap-y-5">
+          <ul className="grid grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-x-4 sm:gap-y-5">
             {diaries.map((d) => (
               <li key={d.id}>
                 <CardLink href={`/diary/${d.id}`} className="group block">
@@ -95,14 +95,26 @@ export default async function ZenkokuPage() {
                     ) : (
                       <span className="flex h-full items-center justify-center text-3xl font-bold text-slate-400">{d.therapistName.charAt(0)}</span>
                     )}
+                    {/* ★ 第2243便（カッキーさん）: スマホは、題・名前・日付・店名を写真の中（下側）に重ねる。sm 以上は今までどおり写真の下。 */}
+                    <div className="sm:hidden absolute inset-x-0 bottom-0 px-2 pt-8 pb-1.5 bg-gradient-to-t from-black/85 via-black/50 to-transparent text-white">
+                      <p className="text-[12px] font-bold leading-snug line-clamp-2 break-all">{d.title || `${d.therapistName}の写メ日記`}</p>
+                      <p className="mt-1 flex items-center gap-1.5 min-w-0 text-[11px]">
+                        <PrefMark />
+                        <span className="min-w-0 truncate">{d.therapistName}</span>
+                        <DiaryDate iso={d.createdAt} className="ml-auto flex-shrink-0 text-[10px] text-white/85" />
+                      </p>
+                      <p className="mt-0.5 truncate text-[10px] text-white/85">{d.salonName}</p>
+                    </div>
                   </div>
-                  <p className="mt-2 text-[13px] font-bold leading-snug line-clamp-2 break-all">{d.title || `${d.therapistName}の写メ日記`}</p>
-                  <p className="mt-1.5 flex items-center gap-1.5 min-w-0 text-xs text-slate-600">
-                    <PrefMark />
-                    <span className="min-w-0 truncate">{d.therapistName}</span>
-                    <DiaryDate iso={d.createdAt} className="ml-auto flex-shrink-0 text-[11px] text-slate-500" />
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500">{d.salonName}</p>
+                  <div className="hidden sm:block">
+                    <p className="mt-2 text-[13px] font-bold leading-snug line-clamp-2 break-all">{d.title || `${d.therapistName}の写メ日記`}</p>
+                    <p className="mt-1.5 flex items-center gap-1.5 min-w-0 text-xs text-slate-600">
+                      <PrefMark />
+                      <span className="min-w-0 truncate">{d.therapistName}</span>
+                      <DiaryDate iso={d.createdAt} className="ml-auto flex-shrink-0 text-[11px] text-slate-500" />
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500">{d.salonName}</p>
+                  </div>
                 </CardLink>
               </li>
             ))}
