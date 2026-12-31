@@ -23,6 +23,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
+  // ★ 第2247便（2026-12-31・カッキーさん）: iPhone の Chrome が、文章を「住所」と見なして点線の下線を付け、
+  //   押すと Google マップを開いていた（「福岡市掲載店舗一覧」を押すと、関係のない店の地図が出た）。
+  //   サイトのリンクではなくブラウザの機能。住所の自動判定だけ止める（電話番号の判定はそのまま）。
+  formatDetection: { address: false },
   // ★ 2026-10-19: TOP用の canonical '/' は src/app/page.tsx へ移した。
   //   ここ（ルートの layout）に置くと、自前の canonical を持たないページ（noindex の写メ日記の個別記事など）が
   //   すべて「canonical = トップ」を受け継ぎ、noindex と矛盾する合図になっていたため。ここへ戻さないこと。
