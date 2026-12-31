@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
-import { PREFECTURES, REGIONS, prefectureHref, type Prefecture } from '@/app/lib/prefectures';
+import { ResponsivePicture } from '@/app/components/ResponsivePicture';
+import { PREFECTURES, REGIONS, prefectureHref } from '@/app/lib/prefectures';
 import { ZenkokuShell } from './ZenkokuShell';
 
 // ★ 第2221便（2026-12-31・カッキーさん）: 全国版トップの見本。代理店に見せるためのページ。
 //   ★ 検索に出さない（noindex）・サイトのどこからもリンクしない・サイトマップにも入れない。DB は読まない。
 //   ★ 本番のトップ（/）は変えていない。2県目の契約がまとまったら、この画面をトップにして福岡を /fukuoka へ移す予定。
+// ★ 第2222便: 日本地図の並びをやめ、大きな写真＋地方ごとの写真つきパネルに作り替えた。
 const TITLE = '全国メンズエステ情報・口コミポータルサイト【フクエス】';
 const DESCRIPTION = '都道府県からメンズエステを探せる、フクエス全国版（準備中）です。';
 
@@ -17,74 +20,52 @@ export const metadata: Metadata = {
   twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/logo.png'] },
 };
 
-const OPEN_CLASS = 'bg-gradient-to-br from-[#FB923C] to-[#DB2777] text-white font-bold';
-
-function Tile({ p }: { p: Prefecture }) {
-  const region = REGIONS.find((r) => r.key === p.region)!;
-  const [col, row, w = 1, h = 1] = p.tile;
-  return (
-    <CardLink
-      href={prefectureHref(p)}
-      className={`flex flex-col items-center justify-center border text-[13px] lg:text-sm leading-tight whitespace-nowrap transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pink-600 ${p.href ? OPEN_CLASS : 'text-slate-700'}`}
-      style={{
-        gridColumn: `${col} / span ${w}`,
-        gridRow: `${row} / span ${h}`,
-        ...(p.href ? { borderColor: '#DB2777' } : { backgroundColor: region.tint, borderColor: region.line }),
-      }}
-    >
-      {p.short}
-      {p.href && <span className="text-[10px] mt-0.5">公開中</span>}
-    </CardLink>
-  );
-}
+const OPEN_CLASS = 'bg-gradient-to-r from-[#EA580C] to-[#DB2777] text-white font-bold';
 
 export default function ZenkokuPage() {
   return (
     <ZenkokuShell>
-      <div className="max-w-5xl mx-auto px-4 pt-5 pb-12">
-        <h1 className="bg-gradient-to-r from-[#FB923C] to-[#DB2777] text-white text-center font-bold text-[clamp(14px,4.2vw,18px)] sm:text-[22px] leading-snug py-2.5 px-2 whitespace-nowrap">
-          全国メンズエステポータルサイト
-        </h1>
-
-        {/* PC・タブレット：日本地図の形に並べる。左上の空きに案内を置く。 */}
-        <nav
-          aria-label="都道府県から探す（地図）"
-          className="hidden md:grid gap-1 mt-7"
-          style={{
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr)) 12px repeat(10, minmax(0, 1fr))',
-            gridTemplateRows: 'repeat(12, 46px)',
-          }}
-        >
-          <div style={{ gridColumn: '1 / span 9', gridRow: '1 / span 5' }} className="pr-10">
-            <h2 className="text-[26px] lg:text-[30px] font-bold leading-snug">都道府県から探す</h2>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">店舗情報・出勤・口コミ・写メ日記を、お住まいの地域から。</p>
-            <CardLink href="/" className={`mt-5 inline-flex items-center gap-4 px-6 py-3.5 hover:brightness-95 transition ${OPEN_CLASS}`}>
-              <span className="text-lg">福岡のメンズエステを見る</span>
-              <span aria-hidden="true">→</span>
-            </CardLink>
-            <p className="mt-3 text-xs text-slate-600">福岡は公開中です。ほかの地域は掲載店舗を募集しています。</p>
-          </div>
-          {PREFECTURES.map((p) => <Tile key={p.slug} p={p} />)}
-        </nav>
-
-        {/* スマホ：地方ごとに並べる。福岡を先に出す。 */}
-        <div className="md:hidden mt-5">
-          <h2 className="text-lg font-bold">都道府県から探す</h2>
-          <CardLink href="/" className={`mt-3 flex items-center justify-between px-4 py-4 ${OPEN_CLASS}`}>
-            <span>福岡のメンズエステを見る</span>
+      <section className="relative overflow-hidden bg-[#1a0409] h-[400px] sm:h-[440px]">
+        <ResponsivePicture
+          fill
+          sp={{ src: '/hp-a/hero-sp-magenta.webp', width: 1080, height: 760 }}
+          pc={{ src: '/hp-a/hero-pc-magenta.webp', width: 2400, height: 960 }}
+          alt=""
+          sizes="100vw"
+          priority
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent md:bg-gradient-to-r md:from-black/80 md:via-black/40" />
+        <div className="relative h-full max-w-5xl mx-auto px-4 flex flex-col justify-end md:justify-center pb-6 md:pb-0 text-white">
+          <h1 className="text-[clamp(21px,7.2vw,27px)] sm:text-[40px] font-bold leading-[1.35]">
+            全国のメンズエステを、<br />都道府県から探す。
+          </h1>
+          <p className="mt-2 sm:mt-4 text-sm sm:text-base leading-relaxed">店舗情報・出勤・口コミ・写メ日記をまとめて見られます。</p>
+          <CardLink href="/" className={`mt-4 sm:mt-7 self-stretch sm:self-start flex items-center justify-between gap-5 px-6 py-4 hover:brightness-110 transition ${OPEN_CLASS}`}>
+            <span>公開中の福岡を見る</span>
             <span aria-hidden="true">→</span>
           </CardLink>
-          <p className="mt-2 text-xs text-slate-600 leading-relaxed">福岡は公開中です。ほかの地域は掲載店舗を募集しています。</p>
+        </div>
+      </section>
+
+      <div className="max-w-5xl mx-auto px-4 pt-8 sm:pt-12 pb-14">
+        <h2 className="text-xl sm:text-2xl font-bold">エリアを選ぶ</h2>
+        <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">福岡は公開中です。ほかの地域は掲載店舗を募集しています。</p>
+
+        <div className="mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-8">
           {REGIONS.map((r) => (
-            <section key={r.key} className="mt-5">
-              <h3 className="text-sm font-bold text-slate-700 mb-2">{r.label}</h3>
-              <ul className="grid grid-cols-4 gap-1.5">
+            <section key={r.key} aria-label={`${r.label}エリア`}>
+              <div className="relative h-32 sm:h-36 overflow-hidden bg-slate-800">
+                <Image src={r.image} alt="" fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 330px" className="object-cover object-[50%_28%]" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                <h3 className="absolute left-4 bottom-3 text-white text-[21px] font-bold leading-tight">{r.label}エリア</h3>
+              </div>
+              <ul className="mt-1.5 grid grid-cols-4 gap-1.5">
                 {PREFECTURES.filter((p) => p.region === r.key).map((p) => (
                   <li key={p.slug}>
                     <CardLink
                       href={prefectureHref(p)}
-                      className={`flex items-center justify-center h-11 border text-[13px] whitespace-nowrap ${p.href ? OPEN_CLASS : 'text-slate-700'}`}
-                      style={p.href ? { borderColor: '#DB2777' } : { backgroundColor: r.tint, borderColor: r.line }}
+                      className={`flex items-center justify-center h-11 border text-[13px] whitespace-nowrap transition ${p.href ? `border-transparent hover:brightness-110 ${OPEN_CLASS}` : 'border-slate-300 bg-white text-slate-700 hover:border-pink-500 hover:text-pink-700'}`}
                     >
                       {p.short}
                     </CardLink>

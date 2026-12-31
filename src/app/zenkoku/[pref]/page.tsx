@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { CardLink } from '@/components/CardLink';
 import { PREFECTURES, REGIONS, prefectureHref } from '@/app/lib/prefectures';
@@ -45,11 +46,13 @@ export default async function PrefecturePage({ params }: Props) {
 
   return (
     <ZenkokuShell>
-      <div className="border-b" style={{ backgroundColor: region.tint, borderColor: region.line }}>
-        <div className="max-w-5xl mx-auto px-4 py-9 sm:py-14">
-          <CardLink href="/zenkoku" className="inline-block py-1 text-xs text-slate-600 hover:text-pink-600">← 都道府県を選びなおす</CardLink>
+      <div className="relative overflow-hidden bg-slate-800 text-white">
+        <Image src={region.image} alt="" fill priority sizes="100vw" className="object-cover object-[50%_28%]" />
+        <div className="absolute inset-0 bg-black/60" />
+        <div className="relative max-w-5xl mx-auto px-4 py-10 sm:py-16">
+          <CardLink href="/zenkoku" className="inline-block py-1 text-xs hover:underline">← 都道府県を選びなおす</CardLink>
           <h1 className="mt-3 text-[26px] sm:text-4xl font-bold leading-snug">{p.short}のメンズエステ</h1>
-          <p className="mt-3 text-sm sm:text-base text-slate-700 leading-relaxed">{p.name}のページは準備中です。掲載店舗を募集しています。</p>
+          <p className="mt-3 text-sm sm:text-base leading-relaxed">{p.name}のページは準備中です。掲載店舗を募集しています。</p>
         </div>
       </div>
       <div className="max-w-5xl mx-auto px-4 py-9">
@@ -62,19 +65,18 @@ export default async function PrefecturePage({ params }: Props) {
             </div>
           ))}
         </dl>
-        <CardLink href="/" className="mt-5 flex sm:inline-flex items-center justify-between gap-4 px-6 py-4 bg-gradient-to-br from-[#FB923C] to-[#DB2777] text-white font-bold hover:brightness-95 transition">
+        <CardLink href="/" className="mt-5 flex sm:inline-flex items-center justify-between gap-4 px-6 py-4 bg-gradient-to-r from-[#EA580C] to-[#DB2777] text-white font-bold hover:brightness-110 transition">
           <span>公開中の福岡のページを見る</span>
           <span aria-hidden="true">→</span>
         </CardLink>
 
-        <h2 className="mt-11 text-sm font-bold text-slate-700">{region.label}のほかの地域</h2>
+        <h2 className="mt-11 text-sm font-bold text-slate-700">{region.label}エリアのほかの地域</h2>
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {neighbors.map((n) => (
             <li key={n.slug}>
               <CardLink
                 href={prefectureHref(n)}
-                className={`flex items-center h-11 px-4 border text-[13px] ${n.href ? 'bg-gradient-to-br from-[#FB923C] to-[#DB2777] text-white font-bold' : 'text-slate-700'}`}
-                style={n.href ? { borderColor: '#DB2777' } : { backgroundColor: region.tint, borderColor: region.line }}
+                className={`flex items-center h-11 px-4 border text-[13px] ${n.href ? 'border-transparent bg-gradient-to-r from-[#EA580C] to-[#DB2777] text-white font-bold' : 'border-slate-300 bg-white text-slate-700 hover:border-pink-500 hover:text-pink-700'}`}
               >
                 {n.short}
               </CardLink>
