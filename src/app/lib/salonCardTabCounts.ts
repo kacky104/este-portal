@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SALON_CARD_DIARY_WINDOW_MS } from '@/lib/diaryNew';
 import { buildTabCounts, todayJstOf, type SalonCardTabCounts } from '@/lib/salonCardTabs';
+import { readAllRows } from '@/lib/readAllRows';
 
 // 店舗カードのタブに出す数（写メ日記・クーポン）を、全店ぶんまとめて読む（第1126便）。
 //   ★ TOP の作り直し（ISR・revalidate 600）のときに1回だけ。2本を同時に読む。第1159便から地域ページ（/area/…・6つ）の作り直しでも同じ2本。
@@ -20,19 +21,23 @@ export async function fetchSalonCardTabCounts(
     if (salonIds && salonIds.length === 0) return {};
     const since = new Date(nowMs - SALON_CARD_DIARY_WINDOW_MS).toISOString();
     // ★ 第1128便: 数える行に、行に出すもの（タイトル・本文・セラピスト名）も足して読む。新しい順（先頭2件を HTML に入れる）
-    let diaryQ = supabase
-      .from('diary_posts')
-      .select('id, salon_id, therapist_id, title, content, created_at, therapists(name, age, profile_image_url)')
-      .gte('created_at', since);
-    let couponQ = supabase.from('coupons').select('salon_id, valid_until').eq('is_published', true);
-    if (salonIds) {
-      diaryQ = diaryQ.in('salon_id', [...salonIds]);
-      couponQ = couponQ.in('salon_id', [...salonIds]);
-    }
-    const [diaryRes, couponRes] = await Promise.all([
-      diaryQ.order('created_at', { ascending: false }).limit(5000),
-      couponQ.limit(5000),
-    ]);
+    // ★ 第2252便（2026-12-31・カッキーさん OK）: 1,000件を超えても最後まで読む（readAllRows）。
+    //   前は .limit(5000) と書いていたが、Supabase は1回に 1,000件までしか返さない（静かに切れる）。全国で店が増えると数が少なく出るところだった。
+    //   ★ 問い合わせは1ページごとに組み立て直す（同じ組み立て途中のものを使い回さない）。引数は必ず (lo, hi)（第2203便の決まり）。
+    const diaryPage = (lo: number, hi: number) => {
+      let q = supabase
+        .from('diary_posts')
+        .select('id, salon_id, therapist_id, title, content, created_at, therapists(name, age, profile_image_url)')
+        .gte('created_at', since);
+      if (salonIds) q = q.in('salon_id', [...salonIds]);
+      return q.order('created_at', { ascending: false }).order('id', { ascending: false }).range(lo, hi);
+    };
+    const couponPage = (lo: number, hi: number) => {
+      let q = supabase.from('coupons').select('salon_id, valid_until').eq('is_published', true);
+      if (salonIds) q = q.in('salon_id', [...salonIds]);
+      return q.order('id').range(lo, hi);
+    };
+    const [diaryRes, couponRes] = await Promise.all([readAllRows(diaryPage), readAllRows(couponPage)]);
     if (diaryRes.error) console.error('[card-tabs] 写メ日記の数を読めなかった', diaryRes.error.message);
     if (couponRes.error) console.error('[card-tabs] クーポンの数を読めなかった', couponRes.error.message);
     return buildTabCounts(diaryRes.data, couponRes.data, todayJstOf(nowMs));

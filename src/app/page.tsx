@@ -17,6 +17,7 @@ import { FreeListingCards } from "./components/FreeListingCards";
 import { weightedShuffleDaily } from "@/lib/shuffle";
 import { getBusinessDateJST } from "@/lib/dutyStatus";
 import { ALL_AREA, AREA_ORDER } from "./lib/areas";
+import { readAllRows } from "@/lib/readAllRows";
 import { getFeaturedSalons } from "./lib/featured";
 import { fetchActiveRecommendedSalonBanners } from "./lib/recommendedSalonBanners";
 import { RecommendedSalonBannerSlider } from "./components/RecommendedSalonBannerSlider";
@@ -80,14 +81,18 @@ export default async function Home() {
   const [salons, featuredSalons, todaySchedRes, recommendedBanners, newFaceTherapists, pickupBanners, salonNews, latestColumns, allReviews, moreCardImage, freeListings, therapistCountRes, reviewCountRes, diaryCountRes, salonCountRes, memberCountRes, headerSlides, cardTabCounts, freeTextCountRes] = await Promise.all([
     fetchSalons(supabase, { showOnTopOnly: true }), // トップは show_on_top=true のみ表示
     getFeaturedSalons(supabase, null),
-    supabase
+    // ★ 第2252便（2026-12-31・カッキーさん OK）: 1,000件を超えても最後まで読む（readAllRows）。
+    //   本日出勤総数は読んだ行を数えるので、1回 1,000件までの上限のままだと、全国で出勤が増えたときに 1,000 で止まる。
+    readAllRows((lo, hi) => supabase
       .from('therapist_schedules')
       // therapists!inner→salons!inner の連鎖で、非表示サロン（anon RLSで不可視）所属の
       // 出勤を本日出勤総数のカウントから除外する。
       .select('start_time, end_time, therapists!inner(salons!therapists_salon_id_fkey!inner(id))')
       .eq('schedule_date', todayJST)
       .eq('is_active', true)
-      .eq('therapists.salons.is_hidden', false),
+      .eq('therapists.salons.is_hidden', false)
+      .order('therapist_id')
+      .range(lo, hi)),
     // ピックアップ直下の「おすすめサロンバナー」（サロン紐づけ・ピックアップ同一オーバーレイ）。0件なら非表示。
     fetchActiveRecommendedSalonBanners(),
     // 新人セラピスト（is_new_face=true かつ60日以内）を新しい順に最大35件。サロンカード30枚目直下に挿入。0件なら非表示。
