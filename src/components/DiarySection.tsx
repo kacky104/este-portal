@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { CardLink } from '@/components/CardLink';
+import { StorageImage } from '@/components/StorageImage';
 import { createClient } from '@/app/lib/supabase/client';
 import { DiaryDate } from '@/components/DiaryDate';
 import { DiaryNewBadge } from '@/components/DiaryNewBadge';
@@ -82,11 +83,13 @@ function DiaryCard({ diary, emphasized = false }: { diary: DiaryView; emphasized
       className={`relative text-left group flex-shrink-0 ${sizeCls} overflow-hidden shadow-sm hover:-translate-y-1 hover:shadow-lg transition-all duration-300 bg-gradient-to-br from-pink-300 to-rose-400`}
     >
       {diary.image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        // ★ 第2214便: カードの大きさに合わせた画像にする
+        <StorageImage
           src={diary.image}
           alt={diary.therapistName}
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          fill
+          sizes={emphasized ? '(min-width: 768px) 150px, 105px' : '208px'}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center text-white/70 text-3xl font-bold">
@@ -251,10 +254,13 @@ export function SalonDiaryCircles({
                 style={{ width: CIRCLE, height: CIRCLE }}
               >
                 {d.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  // ★ 第2214便: 円の大きさ（94px）に合わせた画像にする
+                  <StorageImage
                     src={d.image}
                     alt={d.therapistName}
+                    width={CIRCLE}
+                    height={CIRCLE}
+                    sizes={`${CIRCLE}px`}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (

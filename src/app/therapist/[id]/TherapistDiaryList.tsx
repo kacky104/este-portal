@@ -2,6 +2,7 @@
 
 import { useRef, useEffect } from 'react';
 import { CardLink } from '@/components/CardLink';
+import { StorageImage } from '@/components/StorageImage';
 import { DiaryDate } from '@/components/DiaryDate';
 import { DiaryNewBadge } from '@/components/DiaryNewBadge';
 
@@ -65,8 +66,8 @@ export function TherapistDiaryList({ posts, name, fallbackImage = null }: { post
                 PC は従来どおり正方形（テキストは下に別表示）。横幅・横スクロール挙動は不変。 */}
             <div className="relative w-full aspect-[130/185] sm:w-[130px] sm:h-[130px] sm:aspect-auto bg-slate-100">
               {img ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={img} alt={name} className={`w-full h-full object-cover${post.images[0] ? '' : ' object-top'}`} />
+                // ★ 第2214便: カードの大きさに合わせた画像にする（スマホは枠の約43%・PC は 130px）
+                <StorageImage src={img} alt={name} fill sizes="(min-width: 640px) 130px, 43vw" className={`w-full h-full object-cover${post.images[0] ? '' : ' object-top'}`} />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-slate-300 text-2xl font-bold">
                   {name.charAt(0)}

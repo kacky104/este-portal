@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CardLink } from '@/components/CardLink';
+import { StorageImage } from '@/components/StorageImage';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/app/lib/supabase/client';
 import { ExpandableText } from './ExpandableText';
@@ -159,8 +160,8 @@ export function DiaryFeed({
               <div className="flex items-center gap-2 min-w-0 leading-none">
                 <CardLink href={`/therapist/${d.therapistId}`} className="w-14 h-14 rounded-full overflow-hidden border-2 border-pink-100 shadow-sm flex-shrink-0 bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center">
                   {d.therapistImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={d.therapistImage} alt={d.therapistName} loading={lazy ? 'lazy' : undefined} decoding="async" className="w-full h-full object-cover" />
+                    // ★ 第2214便: 表示の大きさ（56px）に合わせた画像にする
+                    <StorageImage src={d.therapistImage} alt={d.therapistName} width={56} height={56} sizes="56px" loading={lazy ? 'lazy' : 'eager'} className="w-full h-full object-cover" />
                   ) : (
                     <span className="text-white text-xl font-bold">{(d.therapistName || '?').charAt(0)}</span>
                   )}
@@ -179,8 +180,9 @@ export function DiaryFeed({
                   縦長の写真の頭が切れないよう上寄せ。プロフィール写真も無い方は、今までどおり文字だけ。 */}
               {(d.image || d.therapistImage) && (
                 <div className="-mx-5 sm:-mx-6">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={(d.image || d.therapistImage) as string} alt={d.title ?? d.therapistName} loading={lazy ? 'lazy' : undefined} decoding="async" className={`block w-full max-h-[70vh] object-cover${d.image ? '' : ' object-top'}`} />
+                  {/* ★ 第2214便: 画面の幅に合わせた軽い画像にする（PC は最大 672px・スマホは画面幅）。
+                      width/height は読み込み前の場所取り（3:4）で、読み込んだあとは写真の縦横比になる（h-auto）。 */}
+                  <StorageImage src={(d.image || d.therapistImage) as string} alt={d.title ?? d.therapistName} width={672} height={896} sizes="(min-width: 672px) 672px, 100vw" loading={lazy ? 'lazy' : 'eager'} className={`block w-full h-auto max-h-[70vh] object-cover${d.image ? '' : ' object-top'}`} />
                 </div>
               )}
 
