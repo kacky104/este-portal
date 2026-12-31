@@ -49,7 +49,7 @@ export default async function ZenkokuPage() {
   const { stats, reviews, diaries, moreCardImage } = await fetchZenkokuLive();
   return (
     <ZenkokuShell brand="全国メンズエステポータル">
-      <section className="relative overflow-hidden bg-[#1a0409] h-[400px] sm:h-[440px]">
+      <section className="relative overflow-hidden bg-[#1a0409] h-[300px] sm:h-[440px]">
         <ResponsivePicture
           fill
           sp={{ src: '/hp-a/hero-sp-magenta.webp', width: 1080, height: 760 }}
