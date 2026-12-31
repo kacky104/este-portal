@@ -14,7 +14,7 @@ const OPEN_CLASS = 'bg-gradient-to-r from-[#EA580C] to-[#DB2777] text-white font
 export function RegionPicker() {
   const [open, setOpen] = useState<RegionKey | null>(null);
   return (
-    <div className="mt-4 sm:mt-5 grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-3">
+    <div className="mt-2 sm:mt-5 grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-3">
       {REGIONS.map((r) => {
         const prefs = PREFECTURES.filter((p) => p.region === r.key);
         const on = open === r.key;
