@@ -367,13 +367,16 @@ export async function POST(req: Request) {
     // ★★ 第406便: 最初の1回は別の道（入力済みの日は残す・非公開には出勤を入れない・年齢サイズは空だけ埋める）
     if (firstImport) {
       if (cast.schedule.length > 0) {
-        const { data: ex } = await supabase
+        const { data: ex, error: exReadErr } = await supabase
           .from('therapist_schedules')
           .select('schedule_date, imported_at')
           .eq('therapist_id', therapistId)
           .in('schedule_date', cast.schedule.map((d) => d.date));
+        // ★★ 第2212便（2026-12-31）: 既存の出勤を読めなかった人は、この回は出勤を書かない。
+        //   これまでは読めないと「まだ何も入っていない」と扱い、お店が入れた日まで駅ちかの内容で上書きするおそれがあった。
+        if (exReadErr || !ex) console.error('[ingest] 最初の1回: 既存の出勤を読めなかったので、この人の出勤は書かない', therapistId, exReadErr?.message);
         const cur = current.get(therapistId);
-        const picked = pickFirstImportSchedule({
+        const picked = (exReadErr || !ex) ? { rows: [], kept: 0 } : pickFirstImportSchedule({
           incoming: cast.schedule.map((d) => ({ date: d.date, status: d.status === 'work' ? 'work' : 'off', start: d.start ?? null, end: d.end ?? null })),
           existing: (ex ?? []).map((e) => ({ date: String(e.schedule_date), importedAt: (e.imported_at as string | null) ?? null })),
           therapistActive: cur?.isActive !== false,

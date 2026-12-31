@@ -197,12 +197,19 @@ export async function GET(req: Request) {
       if (staleIds.length === 0) { sweep.push(log); continue; }
 
       // 安全弁2: 一度に倒しすぎない。
-      const { count } = await supabase
+      const { count, error: cntErr } = await supabase
         .from('therapist_schedules')
         .select('id', { count: 'exact', head: true })
         .in('therapist_id', ids)
         .gte('schedule_date', fromISO)
         .eq('is_active', true);
+      // ★★ 第2212便（2026-12-31）: 数えられなかった回は倒さない。
+      //   これまでは count が null → live=0 → 下の「3割」の安全弁が働かないまま倒していた。
+      if (cntErr || count == null) {
+        log.skipped = 'could not count live rows（安全弁を確かめられないので、この回は倒さない）' + (cntErr ? ': ' + cntErr.message : '');
+        sweep.push(log);
+        continue;
+      }
       const live = count ?? 0;
       if (live > 0 && staleIds.length / live > SWEEP_MAX_RATIO) {
         log.skipped = `too many (${staleIds.length}/${live}) — 駅ちか側の不調を疑うこと`;
@@ -298,7 +305,7 @@ async function collectFirstImport(
       continue;
     }
 
-    const { data: srcs } = await supabase
+    const { data: srcs, error: srcsErr } = await supabase
       .from('salon_import_sources')
       .select('id, salon_id, provider, slot, external_id, shop_url, last_run_at')
       .eq('salon_id', salonId)
@@ -306,6 +313,9 @@ async function collectFirstImport(
       .not('shop_url', 'is', null)
       .not('external_id', 'is', null)
       .order('slot');
+    // ★★ 第2212便（2026-12-31）: 読めなかった回は何も印を付けない（次の周でやり直す）。
+    //   これまでは読めないと「駅ちかの店舗ページが登録されていない」と扱い、取り込まないまま done を入れていた。
+    if (srcsErr || !srcs) { log.push({ salonId, step: 'skip', error: '駅ちかの枠を読めなかった: ' + (srcsErr?.message ?? 'no data') }); continue; }
     const list = srcs ?? [];
     // ★ started を先に入れる（★ 入れられなかったら渡さない＝ingest が受けないので空振りになるため）
     const { data: upd, error: upErr } = await supabase

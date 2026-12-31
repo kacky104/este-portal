@@ -28,21 +28,34 @@ export async function runImasuguForSalon(svc: Svc, salonId: number, apply: boole
     return { salonId, candidates: 0, on: [], off: 0, skipped: 'set-plan-off' };
   }
 
-  const { data: st } = await svc.from('conecf_imasugu_settings').select('*').eq('salon_id', salonId).maybeSingle();
+  // ★★ 第2212便（2026-12-31）: 下の4つの読み取りのどれかが失敗した回は、何も書かずに戻る（次の回でやり直す）。
+  //   これまでは読めないと空として進み、
+  //     ・出勤を読めない → 候補0人 →【いま今すぐの人を全員外す】
+  //     ・設定や名簿（除外・優先順位）を読めない →【除外にした人を今すぐに立てる】／人数が初期値の1人になる
+  //   になるおそれがあった。
+  const readFailed = (what: string, msg: string): ImasuguRunResult => {
+    console.error('[conecf-imasugu] 読めなかったので、この回は何も書かない', salonId, what, msg);
+    return { salonId, candidates: 0, on: [], off: 0, skipped: 'read-failed:' + what };
+  };
+  const { data: st, error: stErr } = await svc.from('conecf_imasugu_settings').select('*').eq('salon_id', salonId).maybeSingle();
+  if (stErr) return readFailed('settings', stErr.message);
   const orderMode = (st?.order_mode as ImasuguOrderMode) ?? 'priority';
   const rule = (st?.priority_rule as ImasuguPriorityRule) ?? 'list';
   const batchSize = Number(st?.batch_size ?? 1);
 
-  const { data: ts } = await svc
+  const { data: ts, error: tsErr } = await svc
     .from('therapists')
     .select('id, name, is_active, is_available_now, available_until, is_available_now_cast, available_until_cast')
     .eq('salon_id', salonId);
+  if (tsErr || !ts) return readFailed('therapists', tsErr?.message ?? 'no data');
   const today = getBusinessDateJST();
   const ids = (ts ?? []).map((t) => Number(t.id));
-  const { data: sc } = ids.length > 0
+  const { data: sc, error: scErr } = ids.length > 0
     ? await svc.from('therapist_schedules').select('therapist_id, is_active, start_time, end_time').in('therapist_id', ids).eq('schedule_date', today)
-    : { data: [] as Array<{ therapist_id: number; is_active: boolean; start_time: string | null; end_time: string | null }> };
-  const { data: mem } = await svc.from('conecf_imasugu_members').select('therapist_id, priority, excluded, last_on_at').eq('salon_id', salonId);
+    : { data: [] as Array<{ therapist_id: number; is_active: boolean; start_time: string | null; end_time: string | null }>, error: null };
+  if (scErr || !sc) return readFailed('schedules', scErr?.message ?? 'no data');
+  const { data: mem, error: memErr } = await svc.from('conecf_imasugu_members').select('therapist_id, priority, excluded, last_on_at').eq('salon_id', salonId);
+  if (memErr || !mem) return readFailed('members', memErr?.message ?? 'no data');
 
   const schedOf = new Map((sc ?? []).map((x) => [Number(x.therapist_id), x]));
   const memOf = new Map((mem ?? []).map((x) => [Number(x.therapist_id), x]));

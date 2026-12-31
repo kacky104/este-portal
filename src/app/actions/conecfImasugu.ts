@@ -155,6 +155,8 @@ export async function runConecfImasuguNow(): Promise<Result<{ on: string[]; off:
   const r = await resolve(true);
   if (!r.ok) return r;
   const res = await runImasuguForSalon(r.svc, r.salonId, true);
+  // ★ 第2212便: 読めなかった回（何も書いていない）は、分かる言葉で知らせる
+  if (res.skipped?.startsWith('read-failed')) return { ok: false, error: '読み込めませんでした。少し待ってから、もう一度押してください（何も変えていません）' };
   if (res.skipped) return { ok: false, error: '回せませんでした（' + res.skipped + '）' };
   return { ok: true, data: { on: res.on.map((x) => x.name), off: res.off, candidates: res.candidates } };
 }
