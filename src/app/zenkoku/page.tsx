@@ -83,7 +83,7 @@ export default async function ZenkokuPage() {
 
       {/* ★ 第2242便（カッキーさん）: 出勤中のセラピストの帯は消した。写メ日記 → 口コミの順。 */}
       {diaries.length > 0 && (
-        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-3.5 pb-8 sm:py-12">
+        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 py-3.5 sm:py-12">
           <SectionHead title="新着の写メ日記" href="/diary" more="もっと見る →" />
           <ul className="grid grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-x-4 sm:gap-y-5">
             {diaries.map((d) => (
@@ -123,7 +123,7 @@ export default async function ZenkokuPage() {
       )}
 
       {reviews.length > 0 && (
-        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-8 sm:pt-12 pb-14">
+        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-3.5 sm:pt-12 pb-14">
           <SectionHead title="新着の口コミ" href="/reviews" more="もっと見る →" />
           <ul className="grid grid-cols-1 md:grid-cols-3 md:gap-x-7">
             {reviews.map((r) => (
