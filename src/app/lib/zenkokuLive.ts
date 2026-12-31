@@ -28,7 +28,7 @@ function one<T>(v: T | T[] | null): T | null {
 }
 
 async function fetchStats(supabase: Client): Promise<ZenkokuStat[]> {
-  const [salons, freeText, therapists, reviews, diaries] = await Promise.all([
+  const [salons, freeText, therapists, reviews, diaries, members] = await Promise.all([
     supabase.from('salons').select('id', { count: 'exact', head: true }).eq('is_hidden', false),
     supabase.from('free_salon_listings').select('id', { count: 'exact', head: true }).eq('is_active', true),
     supabase
@@ -42,12 +42,17 @@ async function fetchStats(supabase: Client): Promise<ZenkokuStat[]> {
       .select('id, salons!inner(id)', { count: 'exact', head: true })
       .eq('salons.is_hidden', false)
       .eq('salons.listing_plan', 'standard'),
+    // ★ 第2255便（カッキーさん）: 総会員数。会員はどの都道府県の人か分からないので、県で分けず全体の数を出す（県ごとのページでも同じ数）。
+    //   今のトップと同じ関数（件数だけ返す）。読めなければ出さない。
+    supabase.rpc('public_member_count'),
   ]);
+  const memberCount = members.error ? null : Number(members.data);
   const list: { label: string; count: number | null; unit: string }[] = [
     { label: '掲載店舗', count: salons.count == null ? null : salons.count + (freeText.error ? 0 : (freeText.count ?? 0)), unit: '店' },
     { label: 'セラピスト', count: therapists.count, unit: '人' },
     { label: '口コミ', count: reviews.count, unit: '件' },
     { label: '写メ日記', count: diaries.count, unit: '件' },
+    { label: '総会員数', count: Number.isFinite(memberCount) ? memberCount : null, unit: '人' },
   ];
   return list.filter((x): x is ZenkokuStat => typeof x.count === 'number' && x.count > 0);
 }
