@@ -46,7 +46,7 @@ export default async function ZenkokuPage() {
   const { stats, reviews, diaries, moreCardImage } = await fetchZenkokuLive();
   return (
     <ZenkokuShell brand="全国メンズエステポータル">
-      <section className="relative overflow-hidden bg-[#1a0409] h-[300px] sm:h-[440px]">
+      <section className="relative overflow-hidden bg-[#1a0409] h-[220px] sm:h-[420px]">
         <ResponsivePicture
           fill
           sp={{ src: '/hp-a/hero-sp-magenta.webp', width: 1080, height: 760 }}
@@ -56,30 +56,33 @@ export default async function ZenkokuPage() {
           priority
           className="object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent md:bg-gradient-to-r md:from-black/80 md:via-black/40" />
-        <div className="relative h-full max-w-5xl mx-auto px-4 flex flex-col justify-end md:justify-center pb-6 md:pb-0 text-white">
-          <h1 className="text-[clamp(21px,7.2vw,27px)] sm:text-[40px] font-bold leading-[1.35]">
-            至福のエステ探しなら<br />フクエス
+      </section>
+
+      {/* ★ 第2231便（カッキーさん）: 見出しと数は写真の外（下）に出す。今の福岡のトップと同じ並び（写真 → 帯 → 数）。 */}
+      <section className="bg-white pt-2.5 pb-1">
+        <div className="max-w-5xl mx-auto px-4 text-center">
+          <h1 className="bg-gradient-to-r from-[#FB923C] to-[#DB2777] text-white font-bold text-[clamp(14px,4.4vw,18px)] sm:text-[22px] leading-snug py-2.5 px-2 whitespace-nowrap">
+            至福のエステ探しなら フクエス
           </h1>
           {stats.length > 0 && (
-            <div className="mt-5 sm:mt-7">
-              <p className="text-xs">全国の掲載数</p>
-              <dl className="mt-1.5 flex justify-between sm:justify-start sm:gap-9">
+            <>
+              <p className="mt-2.5 text-[11px] sm:text-xs text-slate-500">全国の掲載数</p>
+              <dl className="grid" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
                 {stats.map((x) => (
-                  <div key={x.label} className="flex flex-col-reverse">
-                    <dt className="text-[11px] sm:text-xs whitespace-nowrap">{x.label}</dt>
-                    <dd className="text-[19px] sm:text-[26px] font-bold leading-tight tabular-nums whitespace-nowrap">
-                      {x.count.toLocaleString('ja-JP')}<span className="ml-0.5 text-[11px] sm:text-sm">{x.unit}</span>
+                  <div key={x.label} className="flex flex-col-reverse py-[5px]">
+                    <dt className="mt-0.5 text-[10px] sm:text-xs text-slate-500 leading-tight whitespace-nowrap">{x.label}</dt>
+                    <dd className="text-[18px] sm:text-[22px] font-bold leading-tight text-[#DB2777] tabular-nums whitespace-nowrap">
+                      {x.count.toLocaleString('ja-JP')}<span className="ml-0.5 text-[11px] sm:text-xs">{x.unit}</span>
                     </dd>
                   </div>
                 ))}
               </dl>
-            </div>
+            </>
           )}
         </div>
       </section>
 
-      <div className="max-w-5xl mx-auto px-4 pt-8 sm:pt-12 pb-14">
+      <div className="max-w-5xl mx-auto px-4 pt-5 sm:pt-10 pb-14">
         <h2 className="text-xl sm:text-2xl font-bold">エリアを選ぶ</h2>
 
         <RegionPicker />
