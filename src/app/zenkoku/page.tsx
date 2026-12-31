@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { CardLink } from '@/components/CardLink';
 import { fetchZenkokuLive } from '@/app/lib/zenkokuLive';
-import { TherapistScroller } from '@/app/components/TherapistScroller';
 import { Stars } from '@/app/components/Stars';
 import { DiaryThumb } from '@/components/DiaryThumb';
 import { DiaryDate } from '@/components/DiaryDate';
@@ -50,7 +49,7 @@ function SectionHead({ title, href, more }: { title: string; href: string; more:
 }
 
 export default async function ZenkokuPage() {
-  const { stats, reviews, diaries, moreCardImage } = await fetchZenkokuLive();
+  const { stats, reviews, diaries } = await fetchZenkokuLive();
   return (
     <ZenkokuShell brand="全国メンズエステポータル">
       <h1 className="sr-only">至福のエステ探しなら フクエス</h1>
@@ -82,38 +81,9 @@ export default async function ZenkokuPage() {
         <RegionPicker />
       </div>
 
-      <section className="border-t border-slate-200 bg-slate-50">
-        <div className="max-w-5xl mx-auto px-4 py-8 sm:py-12">
-          <SectionHead title="福岡で出勤中のセラピスト" href="/working" more="一覧を見る →" />
-          <TherapistScroller showAge bleedMobile largeMobile moreImageUrl={moreCardImage} />
-        </div>
-      </section>
-
-      {reviews.length > 0 && (
-        <section className="max-w-5xl mx-auto px-4 py-8 sm:py-12">
-          <SectionHead title="新着の口コミ" href="/reviews" more="もっと見る →" />
-          <ul className="grid grid-cols-1 md:grid-cols-3 md:gap-x-7">
-            {reviews.map((r) => (
-              <li key={r.id} className="min-w-0 py-4 border-t border-slate-200">
-                <div className="flex items-center gap-2 min-w-0">
-                  <PrefMark />
-                  <CardLink href={`/therapist/${r.therapistId}`} className="min-w-0 truncate text-sm font-bold text-pink-700 hover:underline">{r.therapistName}</CardLink>
-                </div>
-                <p className="mt-1 truncate text-xs text-slate-600">{r.salonName}</p>
-                <div className="mt-2 flex items-center gap-2">
-                  <Stars value={r.overall} size={14} />
-                  <span className="text-[13px] font-bold tabular-nums">{r.overall.toFixed(1)}</span>
-                  <span className="min-w-0 truncate text-xs text-slate-500">{r.nickname}</span>
-                </div>
-                <p className="mt-2 text-[13px] leading-relaxed text-slate-700 line-clamp-4 break-words">{r.body}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
+      {/* ★ 第2242便（カッキーさん）: 出勤中のセラピストの帯は消した。写メ日記 → 口コミの順。 */}
       {diaries.length > 0 && (
-        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-8 sm:pt-12 pb-14">
+        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 py-8 sm:py-12">
           <SectionHead title="新着の写メ日記" href="/diary" more="もっと見る →" />
           <ul className="grid grid-cols-2 md:grid-cols-4 gap-x-2 sm:gap-x-4 gap-y-5">
             {diaries.map((d) => (
@@ -134,6 +104,29 @@ export default async function ZenkokuPage() {
                   </p>
                   <p className="mt-0.5 truncate text-[11px] text-slate-500">{d.salonName}</p>
                 </CardLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {reviews.length > 0 && (
+        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-8 sm:pt-12 pb-14">
+          <SectionHead title="新着の口コミ" href="/reviews" more="もっと見る →" />
+          <ul className="grid grid-cols-1 md:grid-cols-3 md:gap-x-7">
+            {reviews.map((r) => (
+              <li key={r.id} className="min-w-0 py-4 border-t border-slate-200">
+                <div className="flex items-center gap-2 min-w-0">
+                  <PrefMark />
+                  <CardLink href={`/therapist/${r.therapistId}`} className="min-w-0 truncate text-sm font-bold text-pink-700 hover:underline">{r.therapistName}</CardLink>
+                </div>
+                <p className="mt-1 truncate text-xs text-slate-600">{r.salonName}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <Stars value={r.overall} size={14} />
+                  <span className="text-[13px] font-bold tabular-nums">{r.overall.toFixed(1)}</span>
+                  <span className="min-w-0 truncate text-xs text-slate-500">{r.nickname}</span>
+                </div>
+                <p className="mt-2 text-[13px] leading-relaxed text-slate-700 line-clamp-4 break-words">{r.body}</p>
               </li>
             ))}
           </ul>

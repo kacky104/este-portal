@@ -1,7 +1,6 @@
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { fillTherapistImages } from '@/app/lib/therapistPlaceholder';
 import { getAllApprovedReviews, type ApprovedReview } from '@/app/lib/reviews';
-import { fetchSiteImage, LIST_MORE_CARD_KEY } from '@/app/lib/siteImages';
 
 // ★ 第2223便（2026-12-31・カッキーさん OK）: 全国版の見本（/zenkoku）に出す、福岡の実際の情報。
 //   ★ 公開の情報を読むだけ（cookie を読まない匿名クライアント）。書き込みはしない。
@@ -14,7 +13,7 @@ export type ZenkokuDiary = {
   id: number; image: string | null; title: string; createdAt: string;
   salonId: number | null; salonName: string; therapistName: string; therapistImage: string | null;
 };
-export type ZenkokuLive = { stats: ZenkokuStat[]; reviews: ApprovedReview[]; diaries: ZenkokuDiary[]; moreCardImage: string | null };
+export type ZenkokuLive = { stats: ZenkokuStat[]; reviews: ApprovedReview[]; diaries: ZenkokuDiary[] };
 
 type Client = ReturnType<typeof createPublicClient>;
 type NameRef = { name: string | null };
@@ -84,12 +83,11 @@ async function fetchDiaries(supabase: Client, limit: number): Promise<ZenkokuDia
 
 export async function fetchZenkokuLive(): Promise<ZenkokuLive> {
   const supabase = createPublicClient();
-  const [stats, reviews, diaries, moreCardImage] = await Promise.all([
+  const [stats, reviews, diaries] = await Promise.all([
     fetchStats(supabase).catch(() => []),
     // 40件取ってから公開の条件で落とすので、3件だけ読まない（今のトップと同じ）
     getAllApprovedReviews(40).then((r) => r.slice(0, 3)).catch(() => []),
     fetchDiaries(supabase, 8).catch(() => []),
-    fetchSiteImage(supabase, LIST_MORE_CARD_KEY).catch(() => null),
   ]);
-  return { stats, reviews, diaries, moreCardImage };
+  return { stats, reviews, diaries };
 }
