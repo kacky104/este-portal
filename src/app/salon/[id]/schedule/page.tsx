@@ -1,4 +1,5 @@
 import { readAllRows } from '@/lib/readAllRows';
+import { readDiaryMarkRows } from '@/lib/diaryMarks';
 import { CardLink } from '@/components/CardLink';
 import { Logo } from '@/app/components/Logo';
 import { SavedSalonsMenu } from '@/app/components/SavedSalonsMenu';
@@ -100,11 +101,7 @@ export default async function SalonSchedulePage({
       .in('therapist_id', therapistIds)
       .in('schedule_date', dates)
       .order('therapist_id').order('schedule_date').range(lo, hi)),
-    readAllRows((lo, hi) => supabase
-      .from('diary_posts')
-      .select('therapist_id')
-      .in('therapist_id', therapistIds)
-      .order('id').range(lo, hi)),
+    readDiaryMarkRows(supabase, therapistIds), // ★ 第2215便: 印は DB の関数で（日記の行を全部は読まない）
     readAllRows((lo, hi) => supabase
       .from('therapist_reviews')
       .select('therapist_id')

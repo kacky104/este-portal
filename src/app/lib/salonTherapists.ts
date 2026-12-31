@@ -1,4 +1,5 @@
 import { readAllRows } from '@/lib/readAllRows';
+import { readDiaryMarkRows } from '@/lib/diaryMarks';
 import { createPublicClient } from '@/app/lib/supabase/public';
 import { getBusinessDateJST } from '@/lib/dutyStatus';
 import { sanitizeBadges } from '@/lib/therapistBadges';
@@ -57,7 +58,7 @@ export async function fetchSalonTherapists(
       .select('therapist_id, is_active, start_time, end_time')
       .in('therapist_id', rawIds)
       .eq('schedule_date', today),
-    readAllRows((lo, hi) => supabase.from('diary_posts').select('therapist_id').in('therapist_id', rawIds).order('id').range(lo, hi)),
+    readDiaryMarkRows(supabase, rawIds), // ★ 第2215便: 印は DB の関数で（日記の行を全部は読まない）
     readAllRows((lo, hi) => supabase
       .from('therapist_reviews')
       .select('therapist_id')

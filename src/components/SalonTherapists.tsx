@@ -1,6 +1,7 @@
 'use client';
 
 import { readAllRows } from '@/lib/readAllRows';
+import { readDiaryMarkRows } from '@/lib/diaryMarks';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { CardLink } from '@/components/CardLink';
@@ -169,11 +170,7 @@ function fetchDiarySet(rawIds: unknown[]): Promise<Set<string>> {
 async function fetchDiarySetRaw(rawIds: unknown[]): Promise<Set<string>> {
   if (rawIds.length === 0) return new Set();
   const supabase = createClient();
-  const { data } = await readAllRows((lo, hi) => supabase
-    .from('diary_posts')
-    .select('therapist_id')
-    .in('therapist_id', rawIds)
-    .order('id').range(lo, hi));
+  const { data } = await readDiaryMarkRows(supabase, rawIds); // ★ 第2215便: 印は DB の関数で（日記の行を全部は読まない）
   return new Set((data ?? []).map(r => String(r.therapist_id)));
 }
 
