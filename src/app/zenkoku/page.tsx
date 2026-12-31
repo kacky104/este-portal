@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
-import { PREFECTURES, REGIONS, prefectureHref } from '@/app/lib/prefectures';
 import { fetchZenkokuLive } from '@/app/lib/zenkokuLive';
 import { TherapistScroller } from '@/app/components/TherapistScroller';
 import { Stars } from '@/app/components/Stars';
 import { DiaryThumb } from '@/components/DiaryThumb';
 import { DiaryDate } from '@/components/DiaryDate';
+import { RegionPicker } from './RegionPicker';
 import { ZenkokuShell } from './ZenkokuShell';
 
 // ★ 第2221便（2026-12-31・カッキーさん）: 全国版トップの見本。代理店に見せるためのページ。
@@ -28,8 +27,6 @@ export const metadata: Metadata = {
   openGraph: { title: TITLE, description: DESCRIPTION, siteName: 'フクエス', images: [{ url: '/logo.png' }], locale: 'ja_JP', type: 'website' },
   twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/logo.png'] },
 };
-
-const OPEN_CLASS = 'bg-gradient-to-r from-[#EA580C] to-[#DB2777] text-white font-bold';
 
 /** 「どこの情報か」の印。いまは福岡だけ。 */
 function PrefMark() {
@@ -86,29 +83,7 @@ export default async function ZenkokuPage() {
         <h2 className="text-xl sm:text-2xl font-bold">エリアを選ぶ</h2>
         <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">福岡は公開中です。ほかの地域は掲載店舗を募集しています。</p>
 
-        <div className="mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-8">
-          {REGIONS.map((r) => (
-            <section key={r.key} aria-label={`${r.label}エリア`}>
-              <div className="relative h-32 sm:h-36 overflow-hidden bg-slate-800">
-                <Image src={r.image} alt="" fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 330px" className="object-cover object-[50%_28%]" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                <h3 className="absolute left-4 bottom-3 text-white text-[21px] font-bold leading-tight">{r.label}エリア</h3>
-              </div>
-              <ul className="mt-1.5 grid grid-cols-4 gap-1.5">
-                {PREFECTURES.filter((p) => p.region === r.key).map((p) => (
-                  <li key={p.slug}>
-                    <CardLink
-                      href={prefectureHref(p)}
-                      className={`flex items-center justify-center h-11 border text-[13px] whitespace-nowrap transition ${p.href ? `border-transparent hover:brightness-110 ${OPEN_CLASS}` : 'border-slate-300 bg-white text-slate-700 hover:border-pink-500 hover:text-pink-700'}`}
-                    >
-                      {p.short}
-                    </CardLink>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <RegionPicker />
       </div>
 
       <section className="border-t border-slate-200 bg-slate-50">
