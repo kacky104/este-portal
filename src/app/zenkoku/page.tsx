@@ -46,15 +46,7 @@ export default async function ZenkokuPage() {
   const { stats, reviews, diaries, moreCardImage } = await fetchZenkokuLive();
   return (
     <ZenkokuShell brand="全国メンズエステポータル">
-      {/* ★ 第2232便（カッキーさん）: ことばの帯は写真の上に。数は写真の下のまま。 */}
-      <div className="bg-white py-[5px]">
-        <div className="max-w-5xl mx-auto px-4 text-center">
-          <h1 className="text-slate-700 font-normal text-[clamp(16px,5vw,20px)] sm:text-[26px] leading-snug py-0.5 tracking-wide whitespace-nowrap">
-            至福のエステ探しなら フクエス
-          </h1>
-        </div>
-      </div>
-
+      <h1 className="sr-only">至福のエステ探しなら フクエス</h1>
       <section className="relative overflow-hidden bg-[#1a0409] h-[220px] sm:h-[420px]">
         <ResponsivePicture
           fill

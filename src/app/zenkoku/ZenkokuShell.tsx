@@ -10,8 +10,12 @@ export function ZenkokuShell({ children, brand }: { children: React.ReactNode; b
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
         <div className="max-w-5xl mx-auto px-3 h-14 flex items-center justify-between">
           <CardLink href="/zenkoku" className="flex items-center gap-1.5 whitespace-nowrap">
-            <Image src="/logo.png" alt="" width={28} height={28} priority className="w-7 h-7" />
-            <span className="font-bold text-[20px] sm:text-[22px] tracking-wide leading-none bg-gradient-to-r from-[#FB923C] to-[#DB2777] bg-clip-text text-transparent">フクエス</span>
+            <Image src="/logo.png" alt="" width={32} height={32} priority className="w-8 h-8" />
+            {/* ★ 第2236便（カッキーさん）: ことばはロゴと一体に（上に小さく「至福のエステ探しなら」→ 続けて「フクエス」と読める）。ヘッダーの高さは 56px のまま。 */}
+            <span className="flex flex-col gap-[3px]">
+              <span className="text-[11px] leading-none text-slate-600">至福のエステ探しなら</span>
+              <span className="font-bold text-[20px] sm:text-[22px] tracking-wide leading-none bg-gradient-to-r from-[#FB923C] to-[#DB2777] bg-clip-text text-transparent">フクエス</span>
+            </span>
           </CardLink>
           <span className="text-xs font-bold text-slate-600">全国版 準備中</span>
         </div>
