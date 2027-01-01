@@ -17,13 +17,15 @@ export type Prefecture = {
 
 // ★ 第2222便（2026-12-31・カッキーさん「エステ魂・駅ちかみたいな感じ」）: 地方ごとの写真つきパネルにした（6つ）。
 //   写真は公式HPのテンプレート用に自分たちで用意してあるもの（public/hp-*）を使う。
-export const REGIONS: { key: RegionKey; label: string; image: string }[] = [
-  { key: 'kanto', label: '関東', image: '/hp-c/hero-sp-purple.webp' },
-  { key: 'kansai', label: '関西', image: '/hp-s/hero-sp-wine.webp' },
-  { key: 'chubu', label: '中部', image: '/hp-b/hero-sp-green.webp' },
-  { key: 'hokkaido-tohoku', label: '北海道・東北', image: '/hp-s/hero-sp-blue.webp' },
-  { key: 'kyushu', label: '九州・沖縄', image: '/hp-b/hero-sp-pink.webp' },
-  { key: 'chugoku-shikoku', label: '中国・四国', image: '/hp-c/hero-sp-yellow.webp' },
+// ★ 第2266便（2027-01-01・カッキーさん）: フクエスワーク全国版用の写真（求人向けの清楚な6枚・ChatGPT で作成）。
+//   workPos は切り抜きの位置（横% 縦%）。PC は横長・スマホは正方形に近く切られるので、顔が入るよう1枚ずつ合わせてある。
+export const REGIONS: { key: RegionKey; label: string; image: string; workImage: string; workPos: string }[] = [
+  { key: 'kanto', label: '関東', image: '/hp-c/hero-sp-purple.webp', workImage: '/work-region/kanto.webp', workPos: '90% 12%' },
+  { key: 'kansai', label: '関西', image: '/hp-s/hero-sp-wine.webp', workImage: '/work-region/kansai.webp', workPos: '18% 0%' },
+  { key: 'chubu', label: '中部', image: '/hp-b/hero-sp-green.webp', workImage: '/work-region/chubu.webp', workPos: '50% 0%' },
+  { key: 'hokkaido-tohoku', label: '北海道・東北', image: '/hp-s/hero-sp-blue.webp', workImage: '/work-region/hokkaido-tohoku.webp', workPos: '100% 10%' },
+  { key: 'kyushu', label: '九州・沖縄', image: '/hp-b/hero-sp-pink.webp', workImage: '/work-region/kyushu.webp', workPos: '10% 18%' },
+  { key: 'chugoku-shikoku', label: '中国・四国', image: '/hp-c/hero-sp-yellow.webp', workImage: '/work-region/chugoku-shikoku.webp', workPos: '76% 3%' },
 ];
 
 export const PREFECTURES: Prefecture[] = [

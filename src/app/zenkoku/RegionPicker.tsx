@@ -27,8 +27,8 @@ export function RegionPicker({ site = 'main' }: { site?: 'main' | 'work' }) {
               aria-expanded={on}
               className={`relative block w-full h-24 sm:h-36 overflow-hidden bg-slate-800 sm:pointer-events-none`}
             >
-              <Image src={r.image} alt="" fill sizes="(max-width: 639px) 33vw, (max-width: 1023px) 50vw, 330px" className="object-cover object-[50%_28%]" />
-              <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+              <Image src={work ? r.workImage : r.image} alt="" fill sizes="(max-width: 639px) 33vw, (max-width: 1023px) 50vw, 330px" className={`object-cover ${work ? '' : 'object-[50%_28%]'}`} style={work ? { objectPosition: r.workPos } : undefined} />
+              <span className={`absolute inset-0 bg-gradient-to-t ${work ? 'from-black/70 via-black/10' : 'from-black/80 via-black/25'} to-transparent`} />
               {on && <span className={`sm:hidden absolute inset-0 border-[3px] ${work ? 'border-emerald-500' : 'border-pink-500'}`} />}
               {prefs.some((p) => hrefOf(p)) && (
                 <span className={`sm:hidden absolute top-1.5 left-1.5 px-1.5 py-0.5 text-[10px] font-bold leading-none bg-white ${work ? 'text-emerald-700' : 'text-pink-700'}`}>公開中</span>
