@@ -37,8 +37,17 @@ export const metadata: Metadata = {
     template: '%s｜フクエスワーク',
   },
   description: BRAND_DESCRIPTION,
-  // ファビコンは App Router のセグメント別アイコン規約（src/app/jobs/icon.png）で /jobs 配下だけ
-  // 自動適用される。root（フクエス本体）のファビコンは /jobs 外でそのまま維持。ここでは指定不要。
+  // ★ 第2261便（2027-01-01・カッキーさん）: ファビコンはここで指定する（CRM・コネックエフ・fukuX と同じ形）。
+  //   前は src/app/jobs/icon.png を置くだけだったが、root の layout に icons の指定があるとそちらが優先され、
+  //   /jobs でもフクエス（オレンジ）のアイコンが出ていた。icon.png は使われていないが残してある。
+  icons: {
+    icon: [
+      { url: '/favicon-fukuwork.ico', sizes: 'any' },
+      { url: '/favicon-fukuwork-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-fukuwork-16.png', type: 'image/png', sizes: '16x16' },
+    ],
+    apple: [{ url: '/apple-touch-icon-fukuwork.png', sizes: '180x180' }],
+  },
   openGraph: {
     title: BRAND_TITLE,
     description: BRAND_DESCRIPTION,

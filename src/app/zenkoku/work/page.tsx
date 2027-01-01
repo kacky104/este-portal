@@ -25,7 +25,14 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   robots: { index: false, follow: false },
-  icons: { icon: '/logo-fukuwork.png' },
+  icons: {
+    icon: [
+      { url: '/favicon-fukuwork.ico', sizes: 'any' },
+      { url: '/favicon-fukuwork-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-fukuwork-16.png', type: 'image/png', sizes: '16x16' },
+    ],
+    apple: [{ url: '/apple-touch-icon-fukuwork.png', sizes: '180x180' }],
+  },
   openGraph: { title: TITLE, description: DESCRIPTION, siteName: 'フクエスワーク', images: [{ url: '/logo-fukuwork.png' }], locale: 'ja_JP', type: 'website' },
   twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/logo-fukuwork.png'] },
 };
