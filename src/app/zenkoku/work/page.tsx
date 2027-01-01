@@ -31,9 +31,6 @@ export const metadata: Metadata = {
   twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/logo-fukuwork.png'] },
 };
 
-// ★ 第2268便（カッキーさん）: コラムは全部の記事から、更新日（無ければ公開日）の新しい順に4本。
-//   題が福岡の記事（2本）だけは全国版に出さない。県を開けたら、その県のページで出す。
-const FUKUOKA_ONLY_COLUMNS = new Set(['area-guide', 'salary-market-guide']);
 
 function SectionHead({ title, href, more }: { title: string; href: string; more: string }) {
   return (
@@ -51,7 +48,8 @@ export default async function ZenkokuWorkPage() {
   ]);
   // ★ 第2263便（カッキーさん）: 数は掲載店舗数だけ（求人を公開中の店の数。同じ店は1つに数える）。
   const salonCount = new Set(jobs.map((j) => j.salon.id)).size;
-  const columns = articles.filter((a) => !FUKUOKA_ONLY_COLUMNS.has(a.slug)).slice(0, 4);
+  // ★ 第2271便（カッキーさん）: コラムは全部の記事から、更新日（無ければ公開日）の新しい順に4本。福岡の記事も外さない。
+  const columns = articles.slice(0, 4);
 
   return (
     <WorkZenkokuShell>
