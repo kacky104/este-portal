@@ -59,7 +59,7 @@ export default function ZenkokuWorkMatchingPage() {
         <h2 className="text-xl font-bold sm:text-2xl">働きたい都道府県を選んでください</h2>
         <p className="mt-1 text-[12px] text-slate-600 sm:hidden">エリアを押すと、都道府県が出ます。</p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
-          選んだ都道府県の入力フォームへ進みます。いまは福岡だけ受け付けています。ほかの都道府県は準備中です。
+          選んだ都道府県の入力フォームへ進みます。
         </p>
         <RegionPicker site="matching" />
 
