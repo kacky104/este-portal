@@ -13,6 +13,7 @@ import { IMASUGU_COLUMNS } from '@/lib/therapistColumns';
 import { getRecordMonth } from '@/app/actions/castCustomers';
 import { isCastScheduleEnabled } from '@/app/actions/castSchedule';
 import { CastXIcon } from './CastXIcon';
+import { CastXOpenRequestBanner } from './CastXOpenRequestBanner';
 import { isCastShiftEnabled } from '@/app/actions/shift';
 import { createServiceClient } from '@/app/lib/supabase/service';
 import { readOpsStop } from '@/app/lib/opsStopServer';
@@ -69,6 +70,24 @@ export default async function CastHomePage({ searchParams }: { searchParams: Pro
     const linked = await getLinkedXProfileForTherapist(user.id);
     xProfileId = linked?.profileId ?? null;
     xHandle = linked?.handle ?? null;
+  }
+
+  // ★ 第2284便（2027-01-01・カッキーさん／アロマメイ様）: お店から「フクエックス開設のお願い」が届いているか（未開設の子だけ見る）。
+  //   ・表 x_open_requests は service_role 専用。自分（このログインのセラピスト）の行だけを読む。
+  //   ・読めなかったとき・表がまだ無いときは、帯を出さないだけ（ページは今までどおり出す）。
+  let xOpenRequested = false;
+  if (therapist && !xHandle) {
+    try {
+      const { data: req } = await createServiceClient()
+        .from('x_open_requests')
+        .select('status')
+        .eq('therapist_id', therapist.id)
+        .eq('status', 'pending')
+        .limit(1);
+      xOpenRequested = (req ?? []).length > 0;
+    } catch {
+      xOpenRequested = false;
+    }
   }
 
   // 所属サロン名（挨拶ブロックのサブ情報）。本人セッションのクライアントで salons から取得。
@@ -166,6 +185,8 @@ export default async function CastHomePage({ searchParams }: { searchParams: Pro
       <main className="relative max-w-2xl mx-auto px-4 pt-5 md:pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
         {therapist ? (
           <div className="space-y-5">
+            {/* ★ 第2284便: お店からの「フクエックス開設のお願い」（届いている未開設の子だけ・いちばん上） */}
+            {xOpenRequested && !xHandle && <CastXOpenRequestBanner salonName={salonName} />}
             {/* ★ 第1061便: fukuX の加点の案内カード（開設+10／赤バッジ+5）は、本文からヘッダーの「？」（CastHintPopover）へ移した。 */}
             {/* ★ 第516便: 挨拶カードを横長にして高さを約1/3に（スマホの1画面目にタブの中身まで入るように）。
                 左に写真・右に名前と店名。★ 第524便: 本日の出勤の札は「今日のまとめ」へ移した。 */}

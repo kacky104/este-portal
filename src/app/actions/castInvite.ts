@@ -9,6 +9,7 @@ import { staffMayOperate } from '@/app/lib/opsStaff';
 import { createHash, randomBytes } from 'crypto';
 import { isConecfHost } from '@/lib/conecfHost';
 import { isCastIdEmail, makeCastTempPassword } from '@/lib/castLoginId';
+import { canSendXOpenRequest, isXOpenRequestTableMissing, type XOpenRequestState } from '@/lib/xOpenRequest';
 
 // キャスト（セラピスト本人）招待・本人化のサーバー専用処理。
 // - オーナー操作（招待/再送/紐付け解除）は assertOwner で「その salon のオーナー本人 or 管理者」を検証。
@@ -631,7 +632,7 @@ export async function resetCastIdPassword(input: { therapistId: string; salonId:
  * - ★ パスワードは返さない（保存していない）。オーナー（または管理者）だけ。読むだけ。
  */
 export async function getSalonCastAccounts(input: { salonId: number }): Promise<
-  | { ok: true; rows: Array<{ id: string; name: string; imageUrl: string | null; isActive: boolean; status: 'linked' | 'invited' | 'none'; loginId: string | null; isIdAccount: boolean; xHandle: string | null }> }
+  | { ok: true; rows: Array<{ id: string; name: string; imageUrl: string | null; isActive: boolean; status: 'linked' | 'invited' | 'none'; loginId: string | null; isIdAccount: boolean; xHandle: string | null; xReq: XOpenRequestState | null }> }
   | { ok: false; error: string }
 > {
   const auth = await assertOwner(input.salonId);
@@ -658,6 +659,25 @@ export async function getSalonCastAccounts(input: { salonId: number }): Promise<
       if (x.status !== 'rejected' && typeof x.handle === 'string' && x.handle) xByUser.set(String(x.auth_user_id), x.handle);
     }
   }
+  // ★ 第2284便: 「フクエックス開設のお願い」の状態（お願い中・見送り）。表がまだ無い・読めないときは「お願いなし」として返す。
+  const reqByTherapist = new Map<string, XOpenRequestState>();
+  {
+    const { data: reqs, error: reqErr } = await svc
+      .from('x_open_requests')
+      .select('therapist_id, status, requested_at, responded_at')
+      .eq('salon_id', input.salonId);
+    if (reqErr) {
+      if (!isXOpenRequestTableMissing(reqErr)) console.error('[castInvite] 開設のお願いを読めなかった', reqErr.code, reqErr.message);
+    } else {
+      for (const r of reqs ?? []) {
+        reqByTherapist.set(String(r.therapist_id), {
+          status: r.status === 'declined' ? 'declined' : 'pending',
+          requestedAt: String(r.requested_at),
+          respondedAt: (r.responded_at as string | null) ?? null,
+        });
+      }
+    }
+  }
   const rows = (data ?? []).map((t) => {
     const imgs = Array.isArray(t.profile_images) ? (t.profile_images as unknown[]).filter((x): x is string => typeof x === 'string' && x !== '') : [];
     const email = ((t.invited_email as string | null) ?? '').trim() || null;
@@ -672,7 +692,94 @@ export async function getSalonCastAccounts(input: { salonId: number }): Promise<
       loginId: email ? (isIdAccount ? email.slice(0, email.lastIndexOf('@')) : email) : null,
       isIdAccount,
       xHandle: t.user_id ? xByUser.get(String(t.user_id)) ?? null : null,
+      xReq: reqByTherapist.get(String(t.id)) ?? null,
     };
   });
   return { ok: true, rows };
+}
+
+// ★★ 第2284便（2027-01-01・カッキーさん／アロマメイ様）: お店から、フクエックスをまだ開設していない子へ「開設のお願い」を送る。
+//   ・送れるのは、この店のセラピストで、セラピストページに登録済み（user_id あり）・フクエックス未開設の子だけ。
+//   ・同じ子へは X_OPEN_REQUEST_RESEND_DAYS 日あけないと送り直せない（「見送り」の子にも、あければもう一度送れる）。
+//   ・届け方はセラピストページ（/cast）の帯だけ。メールは送らない。アカウントは作らない（開設は本人の任意）。
+//   ・表 x_open_requests がまだ無い（SQL を流す前）ときは、その旨を返すだけ。
+export async function sendXOpenRequests(input: { salonId: number; therapistIds: string[] }): Promise<
+  | { ok: true; sent: number; recent: number; opened: number; notLinked: number }
+  | { ok: false; error: string }
+> {
+  const auth = await assertOwner(input.salonId);
+  if ('error' in auth) return { ok: false, error: auth.error };
+  const ids = [...new Set((input.therapistIds ?? []).map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500);
+  if (ids.length === 0) return { ok: false, error: '送る相手がいません' };
+  const svc = createServiceClient();
+
+  // この店のセラピストだけ
+  const therapists: Array<{ id: number; user_id: string | null }> = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await svc
+      .from('therapists')
+      .select('id, user_id')
+      .eq('salon_id', input.salonId)
+      .in('id', ids.slice(i, i + 100));
+    if (error) return { ok: false, error: error.message };
+    for (const t of data ?? []) therapists.push({ id: Number(t.id), user_id: (t.user_id as string | null) ?? null });
+  }
+  const linked = therapists.filter((t) => !!t.user_id);
+  const notLinked = therapists.length - linked.length;
+
+  // もう開設している子は外す（利用停止のアカウントは「開設済み」に数えない＝一覧の表示と同じ）
+  const openedUsers = new Set<string>();
+  const userIds = linked.map((t) => t.user_id as string);
+  for (let i = 0; i < userIds.length; i += 100) {
+    const { data: xs, error } = await svc
+      .from('x_profiles')
+      .select('auth_user_id, status')
+      .in('auth_user_id', userIds.slice(i, i + 100))
+      .eq('kind', 'therapist');
+    if (error) return { ok: false, error: error.message };
+    for (const x of xs ?? []) if (x.status !== 'rejected') openedUsers.add(String(x.auth_user_id));
+  }
+  const targets = linked.filter((t) => !openedUsers.has(t.user_id as string));
+  const opened = linked.length - targets.length;
+  if (targets.length === 0) return { ok: true, sent: 0, recent: 0, opened, notLinked };
+
+  // 前のお願い
+  const prev = new Map<number, { requested_at: string; request_count: number; status: string }>();
+  for (let i = 0; i < targets.length; i += 100) {
+    const { data: reqs, error } = await svc
+      .from('x_open_requests')
+      .select('therapist_id, status, requested_at, request_count')
+      .in('therapist_id', targets.slice(i, i + 100).map((t) => t.id));
+    if (error) {
+      if (isXOpenRequestTableMissing(error)) return { ok: false, error: 'この機能はまだ準備中です（運営の設定が終わると使えます）。' };
+      return { ok: false, error: error.message };
+    }
+    for (const r of reqs ?? []) prev.set(Number(r.therapist_id), { requested_at: String(r.requested_at), request_count: Number(r.request_count) || 1, status: String(r.status) });
+  }
+
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  let sent = 0;
+  let recent = 0;
+  const fresh: Array<{ therapist_id: number; salon_id: number; status: 'pending'; requested_at: string; requested_by: string }> = [];
+  for (const t of targets) {
+    const p = prev.get(t.id);
+    if (!p) { fresh.push({ therapist_id: t.id, salon_id: input.salonId, status: 'pending', requested_at: nowIso, requested_by: auth.userId }); continue; }
+    if (!canSendXOpenRequest({ status: p.status === 'declined' ? 'declined' : 'pending', requestedAt: p.requested_at, respondedAt: null }, nowMs)) { recent++; continue; }
+    const { error } = await svc
+      .from('x_open_requests')
+      .update({ status: 'pending', salon_id: input.salonId, requested_at: nowIso, requested_by: auth.userId, request_count: p.request_count + 1, responded_at: null })
+      .eq('therapist_id', t.id);
+    if (error) return { ok: false, error: error.message };
+    sent++;
+  }
+  if (fresh.length > 0) {
+    const { error } = await svc.from('x_open_requests').insert(fresh);
+    if (error) {
+      if (isXOpenRequestTableMissing(error)) return { ok: false, error: 'この機能はまだ準備中です（運営の設定が終わると使えます）。' };
+      return { ok: false, error: error.message };
+    }
+    sent += fresh.length;
+  }
+  return { ok: true, sent, recent, opened, notLinked };
 }
