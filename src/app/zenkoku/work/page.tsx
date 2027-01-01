@@ -77,10 +77,9 @@ export default async function ZenkokuWorkPage() {
 
       <div className="mx-auto max-w-5xl px-4 pb-3.5 pt-2.5 sm:pb-12 sm:pt-10">
         <h2 className="text-xl font-bold sm:text-2xl">働きたいエリアを選ぶ</h2>
-        {/* ★ 第2275便: スマホは地方を押さないと都道府県が出ないので、一言そえる。灰色の県が準備中なことも書く。 */}
+        {/* ★ 第2275便: スマホは地方を押さないと都道府県が出ないので、一言そえる。（灰色の県の「準備中」の一言は第2278便で消した＝見れば分かるため） */}
         <p className="mt-1 text-[12px] text-slate-600 sm:hidden">エリアを押すと、都道府県が出ます。</p>
         <RegionPicker site="work" />
-        <p className="mt-3 text-[12px] text-slate-600">灰色の都道府県は準備中です。</p>
       </div>
 
       {/* ★ 第2264便（カッキーさん）: 「特徴から探す」「募集中の求人」「お店からの新着情報」は消した。 */}
