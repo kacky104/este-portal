@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
 import { fetchZenkokuLive } from '@/app/lib/zenkokuLive';
 import { Stars } from '@/app/components/Stars';
@@ -80,6 +81,16 @@ export default async function ZenkokuPage() {
         <h2 className="text-xl sm:text-2xl font-bold">エリアを選ぶ</h2>
 
         <RegionPicker />
+
+        {/* ★ 第2259便（2027-01-01・カッキーさん）: フクエスワーク全国版への入口。リンクの文字は行き先の中身が分かる言葉にする（本番にしたときの内部リンク）。 */}
+        <CardLink href="/zenkoku/work" className="mt-3 flex items-center gap-3 border border-emerald-300 bg-emerald-50 px-3 py-2.5 transition hover:border-emerald-600 hover:bg-emerald-100 sm:mt-10 sm:px-5 sm:py-4">
+          <Image src="/logo-fukuwork.png" alt="" width={96} height={96} className="h-9 w-9 flex-shrink-0 object-contain sm:h-12 sm:w-12" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-bold leading-snug text-emerald-800 sm:text-xl">メンズエステの求人を探す</span>
+            <span className="mt-0.5 block text-[11px] leading-snug text-slate-600 sm:text-sm">セラピストのお仕事探しは フクエスワーク</span>
+          </span>
+          <span aria-hidden="true" className="flex-shrink-0 font-bold text-emerald-700">→</span>
+        </CardLink>
       </div>
 
       {/* ★ 第2242便（カッキーさん）: 出勤中のセラピストの帯は消した。写メ日記 → 口コミの順。 */}

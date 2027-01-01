@@ -27,7 +27,8 @@ export function ZenkokuShell({ children, brand }: { children: React.ReactNode; b
             <Image src="/logo.png" alt="" width={20} height={20} className="w-5 h-5" />
             フクエス ～{brand}～
           </p>
-          <div className="flex justify-center gap-5">
+          <div className="flex flex-wrap justify-center gap-x-5">
+            <CardLink href="/zenkoku/work" className="py-2 hover:text-pink-600">求人・お仕事探し（フクエスワーク）</CardLink>
             <CardLink href="/terms" className="py-2 hover:text-pink-600">利用規約</CardLink>
             <CardLink href="/privacy" className="py-2 hover:text-pink-600">プライバシーポリシー</CardLink>
           </div>
