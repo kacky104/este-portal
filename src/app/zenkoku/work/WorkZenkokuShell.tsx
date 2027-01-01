@@ -1,11 +1,27 @@
 import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
+import { getTheme } from '@/app/lib/themes';
+import { fetchThemeWallpapers } from '@/app/lib/ranking';
 
 // ★ 第2258便（2027-01-01・カッキーさん）: フクエスワーク全国版の見本（/zenkoku/work）の外枠。
 //   今の /jobs のヘッダー・フッターは「福岡メンズエステ求人」と入っているので、ここでは使わない。形は全国版のフクエス（ZenkokuShell）にそろえ、色は緑。
-export function WorkZenkokuShell({ children }: { children: React.ReactNode }) {
+// ★ 第2267便（カッキーさん）: 背景を今のフクエスワークと同じ壁紙に（jobs/layout.tsx と同じ敷き方。/admin「テーマ壁紙設定」の green）。
+//   壁紙が未設定・読めないときは、今の /jobs と同じ白〜薄いグリーンの無地。
+export async function WorkZenkokuShell({ children }: { children: React.ReactNode }) {
+  const theme = getTheme('green');
+  const wallpapers = await fetchThemeWallpapers().catch(() => ({} as Record<string, string | null | undefined>));
+  const wallpaperUrl = wallpapers[theme.key] ?? null;
+  const bgLayerStyle: React.CSSProperties = wallpaperUrl
+    ? {
+        backgroundColor: theme.bg,
+        backgroundImage: `linear-gradient(${theme.bg}D9, ${theme.bg}D9), url(${wallpaperUrl})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }
+    : { background: 'linear-gradient(#ffffff,#F1FAF4)' };
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900">
+    <div className="relative min-h-screen flex flex-col text-slate-900">
+      <div aria-hidden className="fixed inset-0 -z-10" style={bgLayerStyle} />
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-emerald-100 shadow-sm">
         <div className="max-w-5xl mx-auto px-3 h-14 flex items-center justify-between">
           <CardLink href="/zenkoku/work" className="flex items-center gap-1.5 whitespace-nowrap">
@@ -19,7 +35,7 @@ export function WorkZenkokuShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-emerald-100 bg-white py-6">
+      <footer className="border-t border-emerald-100 bg-white/70 py-6">
         <div className="max-w-5xl mx-auto px-4 text-center text-xs text-slate-500">
           <p className="mb-3 flex items-center justify-center gap-2 text-sm font-medium">
             <Image src="/logo-fukuwork.png" alt="" width={40} height={40} className="w-5 h-5 object-contain" />
