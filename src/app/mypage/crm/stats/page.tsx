@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { getCrmMonthStats } from '@/app/actions/crmReports';
 import { listCrmDormantCustomers } from '@/app/actions/crmCustomers';
@@ -38,7 +38,7 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
   );
 }
 
-function Table({ title, rows, color, note }: { title: string; rows: CrmStatRow[]; color: string; note?: string }) {
+function Table({ title, rows, color, note, action }: { title: string; rows: CrmStatRow[]; color: string; note?: string; action?: ReactNode }) {
   const max = Math.max(0, ...rows.map((r) => r.sales));
   const maxCount = Math.max(0, ...rows.map((r) => r.count));
   const useCount = max === 0;
@@ -48,7 +48,10 @@ function Table({ title, rows, color, note }: { title: string; rows: CrmStatRow[]
   return (
     <section className="border border-slate-200 bg-white">
       <div className="border-b border-slate-200 bg-slate-50 px-4 py-2">
-        <h3 className="text-[15px] font-black text-slate-800">{title}</h3>
+        <div className="flex items-center gap-3">
+          <h3 className="text-[15px] font-black text-slate-800">{title}</h3>
+          {action}
+        </div>
         {note && <p className="text-[12px] text-slate-500">{note}</p>}
       </div>
       {rows.length === 0 ? (
@@ -101,6 +104,107 @@ function Table({ title, rows, color, note }: { title: string; rows: CrmStatRow[]
           </table>
         </div>
         </>
+      )}
+    </section>
+  );
+}
+
+// ★ 第2257便（アロマメイ様）: 女子別の「グラフ」。売上の棒を大きく並べ、女子を押すとその子の指名の割合を円で出す。
+//   数字は表と同じ（r.sales・r.noms）。円は本数の割合で、キャンセルは数えない。
+const NOM_SLICES = [
+  { key: 'hon', label: '本指名', color: '#DB2777' },
+  { key: 'net', label: 'ネット指名', color: '#3f51b5' },
+  { key: 'free', label: 'フリー', color: '#F59E0B' },
+  { key: 'other', label: 'その他', color: '#94A3B8' },
+] as const;
+
+function NomPie({ row }: { row: CrmStatRow }) {
+  const items = NOM_SLICES.map((s) => ({ ...s, n: row.noms?.[s.key] ?? 0 }));
+  const total = items.reduce((x, i) => x + i.n, 0);
+  if (total === 0) return <p className="text-[13px] text-slate-400">この月は、キャンセル以外の予約がありません</p>;
+  const shown = items.filter((i) => i.n > 0);
+  const point = (ratio: number) => {
+    const a = ratio * 2 * Math.PI - Math.PI / 2; // 真上から時計まわり
+    return `${(50 + 48 * Math.cos(a)).toFixed(3)} ${(50 + 48 * Math.sin(a)).toFixed(3)}`;
+  };
+  const slices = shown.map((it, idx) => {
+    const from = shown.slice(0, idx).reduce((x, i) => x + i.n, 0) / total;
+    const to = from + it.n / total;
+    return { ...it, d: `M50 50 L${point(from)} A48 48 0 ${to - from > 0.5 ? 1 : 0} 1 ${point(to)} Z` };
+  });
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-3 md:gap-x-6">
+      <svg viewBox="0 0 100 100" className="h-28 w-28 shrink-0 md:h-44 md:w-44" role="img" aria-label={`${row.label}の指名の割合`}>
+        {/* 1種類だけのときは弧が描けない（始点と終点が同じ）ので、丸で塗る */}
+        {slices.length === 1
+          ? <circle cx="50" cy="50" r="48" fill={slices[0].color} />
+          : slices.map((s) => <path key={s.key} d={s.d} fill={s.color} stroke="#fff" strokeWidth="0.8" strokeLinejoin="round" />)}
+      </svg>
+      <ul className="space-y-1.5 text-[13px]">
+        {items.filter((i) => i.key !== 'other' || i.n > 0).map((i) => (
+          <li key={i.key} className="flex items-center gap-1.5 md:gap-2">
+            <span className="h-3 w-3 shrink-0" style={{ background: i.color }} />
+            <span className="w-[5.5em] text-slate-700">{i.label}</span>
+            <span className="w-[3.5em] text-right font-bold text-slate-800">{i.n}本</span>
+            <span className="w-[3em] text-right text-slate-500">{Math.round((i.n / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TherapistStats({ rows, view, setView, openKey, setOpenKey }: {
+  rows: CrmStatRow[]; view: 'table' | 'graph'; setView: (v: 'table' | 'graph') => void; openKey: string; setOpenKey: (k: string) => void;
+}) {
+  const otherNote = rows.some((r) => (r.noms?.other ?? 0) > 0) ? '「その他」は、受付で指名を選んでいない予約などです' : '';
+  const action = (
+    <div className="flex">
+      {([['table', '表'], ['graph', 'グラフ']] as const).map(([v, label]) => (
+        <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`border px-3 py-1 text-[12px] font-bold ${view === v ? 'border-[#3f51b5] bg-[#3f51b5] text-white' : 'border-slate-300 bg-white text-slate-600'}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  if (view === 'table') return <Table title="女子別" rows={rows} color="#3f51b5" note={otherNote || undefined} action={action} />;
+
+  const max = Math.max(0, ...rows.map((r) => r.sales));
+  const maxCount = Math.max(0, ...rows.map((r) => r.count));
+  const useCount = max === 0; // 料金を入れていない店は、表と同じく本数の棒にする
+  return (
+    <section className="border border-slate-200 bg-white">
+      <div className="border-b border-slate-200 bg-slate-50 px-4 py-2">
+        <div className="flex items-center gap-3">
+          <h3 className="text-[15px] font-black text-slate-800">女子別</h3>
+          {action}
+        </div>
+        <p className="mt-1 text-[12px] text-slate-500">棒は{useCount ? '本数' : '売上'}です。女子を押すと、指名の割合（本数）が円グラフで出ます。{otherNote}</p>
+      </div>
+      {rows.length === 0 ? (
+        <p className="p-4 text-[13px] text-slate-400">この月の予約はありません</p>
+      ) : (
+        <div className="divide-y divide-slate-100">
+          {rows.map((r) => {
+            const open = openKey === r.key;
+            const value = useCount ? r.count : r.sales;
+            const top = useCount ? maxCount : max;
+            return (
+              <div key={r.key}>
+                <button type="button" aria-expanded={open} onClick={() => setOpenKey(open ? '' : r.key)} className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-[13px] md:flex-nowrap ${open ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}>
+                  <span className="min-w-0 flex-1 truncate font-bold text-slate-800 md:w-36 md:flex-none">{r.label}</span>
+                  <span className="order-last h-5 w-full bg-slate-100 md:order-none md:w-auto md:flex-1">
+                    <span className="block h-full bg-[#3f51b5]" style={{ width: `${value > 0 && top > 0 ? Math.max(1, (value / top) * 100) : 0}%` }} />
+                  </span>
+                  <span className="whitespace-nowrap text-right text-slate-600 md:w-12">{r.count}本</span>
+                  <span className="whitespace-nowrap text-right font-bold text-slate-800 md:w-24">{yen(r.sales)}</span>
+                  <span className="w-4 text-center text-[11px] text-slate-400" aria-hidden>{open ? '▲' : '▼'}</span>
+                </button>
+                {open && <div className="border-t border-slate-100 px-4 py-4"><NomPie row={r} /></div>}
+              </div>
+            );
+          })}
+        </div>
       )}
     </section>
   );
@@ -187,6 +291,9 @@ function StatsBody({ salonId, adminSalonQuery }: { salonId: number; adminSalonQu
   const [ym, setYm] = useState(() => thisMonthJST());
   const [st, setSt] = useState<CrmMonthStats | null>(null);
   const [err, setErr] = useState('');
+  // ★ 第2257便: 月を変えても、女子別の「グラフ」と開いている女子をそのままにする（集計中は下が消えるので、ここで持つ）
+  const [thView, setThView] = useState<'table' | 'graph'>('table');
+  const [thOpen, setThOpen] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -242,7 +349,7 @@ function StatsBody({ salonId, adminSalonQuery }: { salonId: number; adminSalonQu
           )}
           {/* ★ 入り口別は今は出さない（2026-09-19・カッキーさんの指示）。集計（st.bySource）はサーバーに残してある。
               戻すときはここに <Table title="入り口別" rows={st.bySource} color="#DB2777" /> を置くだけ。 */}
-          <Table title="女子別" rows={st.byTherapist} color="#3f51b5" note={st.byTherapist.some((r) => (r.noms?.other ?? 0) > 0) ? '「その他」は、受付で指名を選んでいない予約などです' : undefined} />
+          <TherapistStats rows={st.byTherapist} view={thView} setView={setThView} openKey={thOpen} setOpenKey={setThOpen} />
           <Table title="日別" rows={st.byDay} color="#0891b2" note="締めていない日も入ります（日報タブは締めた日だけ）" />
           <Table title="時間帯別（開始の時刻）" rows={st.byHour} color="#059669" />
           <Table title="支払い別" rows={st.byPayment} color="#D97706" note="受付・変更の「支払い」で入れた方法で分けています。カードと現金に分けた予約は金額ごとに振り分け（報酬は最初の方法に）。支払いを入れていない予約は「未設定」" />
