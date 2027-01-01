@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { CardLink } from '@/components/CardLink';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
 import { MatchingFlow } from '@/app/jobs/matching/MatchingFlow';
-import { PREFECTURES, REGIONS } from '@/app/lib/prefectures';
+import { RegionPicker } from '../../RegionPicker';
 import { WorkZenkokuShell } from '../WorkZenkokuShell';
 
 // ★ 第2269便（2027-01-01・カッキーさん）: フクエスワーク全国版の見本の「公式マッチング」の入口。
@@ -51,40 +51,13 @@ export default function ZenkokuWorkMatchingPage() {
         <MatchingFlow footnote={{ pc: 'まずは下から、働きたい都道府県を選んでください', sp: '下から働きたい都道府県を選んでください' }} />
       </div>
 
-      <div className="mx-auto max-w-3xl px-4 pb-14 pt-6">
-        <section aria-labelledby="pref-title" className="border border-emerald-200 bg-white px-4 py-5 sm:px-7 sm:py-7">
-          <p className="text-[12px] font-bold text-emerald-700">STEP 01 の前に</p>
-          <h2 id="pref-title" className="mt-1 text-[18px] font-bold leading-snug sm:text-xl">働きたい都道府県を選んでください</h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
-            選んだ都道府県の入力フォームへ進みます。いまは福岡だけ受け付けています。ほかの都道府県は準備中です。
-          </p>
-
-          <div className="mt-5 space-y-5">
-            {REGIONS.map((r) => (
-              <div key={r.key} role="group" aria-label={`${r.label}エリア`}>
-                <h3 className="mb-2 border-l-4 border-emerald-500 pl-2 text-[13px] font-bold text-slate-700">{r.label}</h3>
-                <ul className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
-                  {PREFECTURES.filter((p) => p.region === r.key).map((p) => (
-                    <li key={p.slug}>
-                      {p.workMatchingHref ? (
-                        <CardLink
-                          href={p.workMatchingHref}
-                          className="flex h-11 items-center justify-center border-2 border-emerald-500 bg-emerald-50 text-[13px] font-bold whitespace-nowrap text-emerald-800 transition hover:bg-emerald-100"
-                        >
-                          {p.short}
-                        </CardLink>
-                      ) : (
-                        <span aria-disabled="true" className="flex h-11 items-center justify-center border border-slate-200 bg-slate-100 text-[13px] whitespace-nowrap text-slate-500">
-                          {p.short}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
+      {/* ★ 第2270便（カッキーさん）: 都道府県選びは、全国版トップのエリア選びと同じ形（写真つき）。行き先だけその県のマッチングのフォーム。 */}
+      <div className="mx-auto max-w-5xl px-4 pb-14 pt-6 sm:pt-10">
+        <h2 className="text-xl font-bold sm:text-2xl">働きたい都道府県を選んでください</h2>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
+          選んだ都道府県の入力フォームへ進みます。いまは福岡だけ受け付けています。ほかの都道府県は準備中です。
+        </p>
+        <RegionPicker site="matching" />
 
         <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
           ・掲載店舗への就業をお手伝いする無料のサービスです。無理な勧誘は行いません。<br />

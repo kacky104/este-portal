@@ -10,9 +10,10 @@ import { PREFECTURES, REGIONS, type Prefecture, type RegionKey } from '@/app/lib
 //   sm 以上 … 今までどおり、ブロックの下に都道府県をいつも出す（押しても変わらない）。
 //   ★ マークアップは1つ（スマホは section を display: contents にして、ブロックと都道府県を同じ grid に並べる）。同じリンクを2回出さない。
 // ★ 第2258便: site="work" でフクエスワーク用（緑・行き先は求人ページ）。既定は今までどおりフクエス用。
-export function RegionPicker({ site = 'main' }: { site?: 'main' | 'work' }) {
-  const work = site === 'work';
-  const hrefOf = (p: Prefecture) => (work ? p.workHref : p.href);
+// ★ 第2270便: site="matching" は見た目はフクエスワーク用のまま、行き先だけその県のお仕事マッチングのフォームにする。
+export function RegionPicker({ site = 'main' }: { site?: 'main' | 'work' | 'matching' }) {
+  const work = site !== 'main';
+  const hrefOf = (p: Prefecture) => (site === 'matching' ? p.workMatchingHref : work ? p.workHref : p.href);
   const [open, setOpen] = useState<RegionKey | null>(null);
   return (
     <div className="mt-2 sm:mt-5 grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-3">
