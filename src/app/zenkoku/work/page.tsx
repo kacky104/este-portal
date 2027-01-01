@@ -1,17 +1,11 @@
 import type { Metadata } from 'next';
 import { CardLink } from '@/components/CardLink';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
-import { createPublicClient } from '@/app/lib/supabase/public';
-import { fetchActiveJobs, JOB_BOOST_WEIGHT } from '@/app/lib/jobs';
-import { shuffleJobs } from '@/app/lib/shuffleJobs';
-import { fetchLatestWorkNews, WORK_NEWS_FEED_TOP } from '@/app/lib/workNewsFeed';
+import { fetchActiveJobs } from '@/app/lib/jobs';
 import { fetchPublishedArticles } from '@/app/lib/workArticles';
-import { FeatureBrowse } from '@/app/jobs/FeatureBrowse';
-import { WorkNewsFeedList } from '@/app/jobs/WorkNewsFeedList';
 import { ArticleCard } from '@/app/jobs/column/ArticleCard';
 import { RegionPicker } from '../RegionPicker';
 import { WorkZenkokuShell } from './WorkZenkokuShell';
-import { ZenkokuJobCard } from './ZenkokuJobCard';
 
 // ★ 第2258便（2027-01-01・カッキーさん）: フクエスワーク全国版トップの見本。/zenkoku（フクエス全国版の見本）と同じ扱い。
 //   ★ 検索に出さない（noindex）・今のサイトからリンクしない・サイトマップにも入れない。今の /jobs は変えていない。
@@ -37,10 +31,6 @@ export const metadata: Metadata = {
   twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/logo-fukuwork.png'] },
 };
 
-// いま載っている求人は全部福岡。2県目を開けるときに、店の都道府県を読んで出す。
-const PREF = '福岡';
-const JOBS_SHOWN = 6;
-
 // コラムは、福岡にふれていない（そのまま全国で読める）記事だけを出す（調査メモ_コラムと用語集の仕分け の D）。
 const NATIONAL_COLUMNS = new Set([
   'busy-season-guide', 'customer-trouble-guide', 'healthy-shop-guide', 'industry-daily-flow', 'interview-preparation',
@@ -57,15 +47,12 @@ function SectionHead({ title, href, more }: { title: string; href: string; more:
 }
 
 export default async function ZenkokuWorkPage() {
-  const [jobs, news, articles] = await Promise.all([
+  const [jobs, articles] = await Promise.all([
     fetchActiveJobs().catch(() => []),
-    fetchLatestWorkNews(createPublicClient(), WORK_NEWS_FEED_TOP, true).catch(() => []),
     fetchPublishedArticles().catch(() => []),
   ]);
   // ★ 第2263便（カッキーさん）: 数は掲載店舗数だけ（求人を公開中の店の数。同じ店は1つに数える）。
   const salonCount = new Set(jobs.map((j) => j.salon.id)).size;
-  // 並びは今の /jobs と同じ（1日1回の入れ替え・バナー設置の店は上に来やすい）
-  const shown = shuffleJobs(jobs, (j) => (j.jobBoost ? JOB_BOOST_WEIGHT : 1)).slice(0, JOBS_SHOWN);
   const columns = articles.filter((a) => NATIONAL_COLUMNS.has(a.slug)).slice(0, 4);
 
   return (
@@ -96,19 +83,7 @@ export default async function ZenkokuWorkPage() {
         <RegionPicker site="work" />
       </div>
 
-      <div className="mx-auto max-w-5xl px-4 pb-4 sm:pb-12">
-        <div className="mx-auto max-w-3xl"><FeatureBrowse /></div>
-      </div>
-
-      {shown.length > 0 && (
-        <section className="mx-auto max-w-5xl border-t border-slate-200 px-4 py-3.5 sm:py-12">
-          <SectionHead title="募集中の求人" href="/jobs" more="もっと見る →" />
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-            {shown.map((j) => <li key={j.id} className="min-w-0"><ZenkokuJobCard job={j} pref={PREF} /></li>)}
-          </ul>
-        </section>
-      )}
-
+      {/* ★ 第2264便（カッキーさん）: 「特徴から探す」「募集中の求人」「お店からの新着情報」は消した。 */}
       <div className="mx-auto max-w-5xl px-4 py-3.5 sm:py-8">
         <CardLink href="/jobs/matching" className="mx-auto block max-w-3xl transition hover:brightness-105">
           <ResponsivePicture
@@ -120,13 +95,6 @@ export default async function ZenkokuWorkPage() {
           />
         </CardLink>
       </div>
-
-      {news.length > 0 && (
-        <section className="mx-auto max-w-5xl border-t border-slate-200 px-4 py-3.5 sm:py-12">
-          <SectionHead title="お店からの新着情報" href="/jobs/news" more="もっと見る →" />
-          <WorkNewsFeedList items={news} />
-        </section>
-      )}
 
       {columns.length > 0 && (
         <section className="mx-auto max-w-5xl border-t border-slate-200 px-4 pb-14 pt-3.5 sm:pt-12">
