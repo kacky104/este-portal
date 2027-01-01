@@ -156,14 +156,7 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
               <p className="mt-1 truncate text-center text-[11px] text-slate-500">
                 {r.status === 'linked' && r.isIdAccount ? `ID：${r.loginId}` : r.isActive ? ' ' : '非公開'}
               </p>
-              {/* ★ 第2283便: フクエックスの ID。登録済みでまだの子は「フクエックス未開設」、セラピストページが未登録の子は空き */}
-              <p className={`truncate text-center text-[11px] ${r.xHandle ? 'font-bold text-violet-700' : r.status === 'linked' && r.xReq ? (r.xReq.status === 'pending' ? 'font-bold text-violet-500' : 'font-bold text-amber-600') : 'text-slate-400'}`}>
-                {/* ★ 第2288便（カッキーさん）: 写真の下の @ID は出さない（ID は写真を押した小窓で見る）。まだの子の「未開設・お願い中・見送り」は残す */}
-                {r.xHandle || r.status !== 'linked' ? ' '
-                  : r.xReq?.status === 'pending' ? 'フクエックス お願い中'
-                  : r.xReq?.status === 'declined' ? 'フクエックス 見送り'
-                  : 'フクエックス未開設'}
-              </p>
+              {/* ★ 第2289便（カッキーさん）: 写真の下のフクエックスの行（@ID・未開設・お願い中・見送り）は全部消した。フクエックスのことは、写真を押した小窓と、上の「未開設の子だけ見る」で見る。 */}
               <p className={`mt-1 py-1 text-center text-[12.5px] font-bold ${BADGE[r.status].cls}`}>{BADGE[r.status].label}</p>
             </button>
           ))}
