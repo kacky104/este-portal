@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
 import { fetchZenkokuLive } from '@/app/lib/zenkokuLive';
 import { Stars } from '@/app/components/Stars';
@@ -80,6 +81,14 @@ export default async function ZenkokuPage() {
         <h2 className="text-xl sm:text-2xl font-bold">エリアを選ぶ</h2>
 
         <RegionPicker />
+      </div>
+
+      {/* ★ 第2280便（2027-01-01・カッキーさん）: フクエックス全国版の見本（/zenkoku/x）への入口。エリア選びの下に画像バナー。
+          画像は今のトップの右の列と同じもの（fukux-side-banner.webp・「福岡」の文字は入っていない）。スマホは幅いっぱい・PC は中央に。 */}
+      <div className="max-w-5xl mx-auto px-4 pb-3.5 sm:pb-12">
+        <CardLink href="/zenkoku/x" aria-label="fukuX（フクエックス）メンズエステ専用SNS" className="mx-auto block max-w-xl overflow-hidden border border-pink-100 shadow-sm transition hover:brightness-105">
+          <Image src="/fukux-side-banner.webp" alt="fukuX（フクエックス）メンズエステ専用SNS" width={1200} height={630} sizes="(max-width: 639px) 100vw, 576px" className="w-full h-auto" />
+        </CardLink>
       </div>
 
       {/* ★ 第2242便（カッキーさん）: 出勤中のセラピストの帯は消した。写メ日記 → 口コミの順。 */}
