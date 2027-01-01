@@ -83,7 +83,7 @@ export function CastXOpenRequestBanner({ salonName, preview = false }: { salonNa
           </button>
         </div>
       )}
-      {preview && <p className="mt-2 text-[11px] text-violet-700/80">ご本人のページには、このように出ています。ボタンはご本人だけが押せます。</p>}
+      {/* ★ 第2286便（カッキーさん）: お店の「ページを見る」に出していた一文「ご本人のページには、このように出ています。…」は消した（上の黄色い帯に「見るだけです」とあるため） */}
       {err && <p className="mt-2 text-[12px] font-bold text-rose-600">{err}</p>}
     </div>
   );
