@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
 import { createPublicClient } from '@/app/lib/supabase/public';
@@ -69,16 +68,26 @@ export default async function ZenkokuWorkPage() {
 
   return (
     <WorkZenkokuShell>
-      <section className="relative h-[220px] overflow-hidden bg-[#eef4f0] sm:h-[420px]">
-        <Image src="/work-glossary/hero-bg.webp" alt="" fill priority sizes="(max-width: 639px) 502px, 100vw" className="object-cover object-[88%_20%] sm:object-[50%_12%]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/50 to-transparent sm:from-white/40 sm:via-transparent" />
+      {/* ★ 第2260便（カッキーさん）: 写真を全国版専用のもの（カフェでスマホを見る女性・OpenArt）に。PC は画面が広いほど少し高くして、顔とスマホが切れないようにする。 */}
+      <section className="relative h-[220px] overflow-hidden bg-[#eef6ea] sm:h-[420px] lg:h-[clamp(420px,30vw,560px)]">
+        <ResponsivePicture
+          fill
+          sp={{ src: '/work-zenkoku-hero-sp.webp', width: 1280, height: 720 }}
+          pc={{ src: '/work-zenkoku-hero-pc.webp', width: 2400, height: 1029 }}
+          spMax={639.98}
+          alt=""
+          sizes="100vw"
+          priority
+          className="object-cover object-[100%_45%] sm:object-[85%_8%]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/45 via-50% to-transparent to-70%" />
         <div className="relative mx-auto flex h-full max-w-5xl flex-col justify-center px-4">
           <h1 className="font-bold leading-snug text-slate-900">
-            <span className="block text-[15px] sm:text-[26px]">全国のメンズエステの</span>
-            <span className="block text-[21px] sm:text-[40px]">お仕事探しなら</span>
-            <span className="mt-1 block text-[27px] leading-tight text-emerald-700 sm:mt-2 sm:text-[56px]">フクエスワーク</span>
+            <span className="block text-[15px] sm:text-[20px] lg:text-[26px]">全国のメンズエステの</span>
+            <span className="block text-[clamp(18px,5.6vw,21px)] sm:text-[30px] lg:text-[40px]">お仕事探しなら</span>
+            <span className="mt-1 block text-[clamp(22px,7.2vw,27px)] leading-tight text-emerald-700 sm:mt-2 sm:text-[40px] lg:text-[56px]">フクエスワーク</span>
           </h1>
-          <p className="mt-2 text-[12px] leading-relaxed text-slate-700 sm:mt-4 sm:text-base">未経験から、働きたい街で。<br className="sm:hidden" />都道府県と条件から探せます。</p>
+          <p className="mt-2 text-[clamp(11px,3.2vw,12px)] leading-relaxed text-slate-700 sm:mt-4 sm:text-sm lg:text-base">未経験から、働きたい街で。<br className="lg:hidden" />都道府県と条件から探せます。</p>
         </div>
       </section>
 
