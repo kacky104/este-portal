@@ -62,13 +62,8 @@ export default async function ZenkokuWorkPage() {
     fetchLatestWorkNews(createPublicClient(), WORK_NEWS_FEED_TOP, true).catch(() => []),
     fetchPublishedArticles().catch(() => []),
   ]);
-  const count = (slug: string) => jobs.filter((j) => j.features.includes(slug)).length;
-  const stats = [
-    { label: '掲載求人', n: jobs.length },
-    { label: '未経験歓迎', n: count('mikeiken') },
-    { label: '日払いOK', n: count('hibarai') },
-    { label: '体験入店OK', n: count('taiken') },
-  ].filter((s) => s.n > 0);
+  // ★ 第2263便（カッキーさん）: 数は掲載店舗数だけ（求人を公開中の店の数。同じ店は1つに数える）。
+  const salonCount = new Set(jobs.map((j) => j.salon.id)).size;
   // 並びは今の /jobs と同じ（1日1回の入れ替え・バナー設置の店は上に来やすい）
   const shown = shuffleJobs(jobs, (j) => (j.jobBoost ? JOB_BOOST_WEIGHT : 1)).slice(0, JOBS_SHOWN);
   const columns = articles.filter((a) => NATIONAL_COLUMNS.has(a.slug)).slice(0, 4);
@@ -87,19 +82,13 @@ export default async function ZenkokuWorkPage() {
         className="block h-auto w-full"
       />
 
-      {stats.length > 0 && (
-        <section className="pt-1 sm:pb-1 sm:pt-2.5">
-          <dl className="mx-auto grid max-w-5xl px-1 text-center sm:px-4" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
-            {stats.map((s) => (
-              <div key={s.label} className="flex flex-col-reverse py-[3px] sm:py-[5px]">
-                <dt className="mt-0.5 whitespace-nowrap text-[10px] leading-tight text-slate-500 sm:text-xs">{s.label}</dt>
-                <dd className="whitespace-nowrap text-[16px] font-bold leading-tight tabular-nums text-emerald-700 sm:text-[22px]">
-                  {s.n.toLocaleString('ja-JP')}<span className="ml-0.5 text-[10px] sm:text-xs">件</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+      {salonCount > 0 && (
+        <p className="flex items-baseline justify-center gap-2 px-4 pt-2 sm:pt-4">
+          <span className="text-[12px] text-slate-600 sm:text-sm">掲載店舗数</span>
+          <span className="text-[20px] font-bold leading-tight tabular-nums text-emerald-700 sm:text-[28px]">
+            {salonCount.toLocaleString('ja-JP')}<span className="ml-0.5 text-[12px] sm:text-sm">店</span>
+          </span>
+        </p>
       )}
 
       <div className="mx-auto max-w-5xl px-4 pb-3.5 pt-2.5 sm:pb-12 sm:pt-10">
