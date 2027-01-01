@@ -33,7 +33,7 @@ export function ZenkokuShell({ children, brand }: { children: React.ReactNode; b
             <CardLink href="/terms" className="py-2 hover:text-pink-600">利用規約</CardLink>
             <CardLink href="/privacy" className="py-2 hover:text-pink-600">プライバシーポリシー</CardLink>
           </div>
-          <p className="mt-2">© 2026 フクエス. All rights reserved.</p>
+          <p className="mt-2">© 2027 フクエス. All rights reserved.</p>
         </div>
       </footer>
     </div>
