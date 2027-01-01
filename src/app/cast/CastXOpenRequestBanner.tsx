@@ -9,7 +9,8 @@ import { declineMyXOpenRequest } from '@/app/actions/xOpenRequest';
 //   ・「開設する」＝ヘッダーのフクエックスのロゴの「開設する」と同じワンタップ開設（名前と写真はセラピストページのまま・ID は自動）。
 //   ・「今はしない」＝帯を消す。お店には「見送り」と見える。開設は本人の自由（あとからヘッダーのロゴでいつでも開設できる）。
 //   ・説明の言葉は、ヘッダーの開設案内（CastHintPopover・第1595便）と同じ伝え方。
-export function CastXOpenRequestBanner({ salonName }: { salonName: string | null }) {
+// ★ 第2285便: preview＝お店が「ページを見る」で見ているとき。同じ帯を見せるだけで、ボタンは押せない（開設・見送りはご本人だけ）。
+export function CastXOpenRequestBanner({ salonName, preview = false }: { salonName: string | null; preview?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<'open' | 'decline' | null>(null);
   const [done, setDone] = useState<'opened' | 'declined' | null>(null);
@@ -18,7 +19,7 @@ export function CastXOpenRequestBanner({ salonName }: { salonName: string | null
   if (done === 'declined') return null;
 
   const open = async () => {
-    if (busy || done) return;
+    if (busy || done || preview) return;
     setBusy('open');
     setErr('');
     try {
@@ -35,7 +36,7 @@ export function CastXOpenRequestBanner({ salonName }: { salonName: string | null
   };
 
   const decline = async () => {
-    if (busy || done) return;
+    if (busy || done || preview) return;
     setBusy('decline');
     setErr('');
     try {
@@ -72,16 +73,17 @@ export function CastXOpenRequestBanner({ salonName }: { salonName: string | null
       </div>
       {done !== 'opened' && (
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => void open()} disabled={busy !== null}
+          <button type="button" onClick={() => void open()} disabled={busy !== null || preview}
             className="flex-1 h-11 rounded-xl bg-violet-600 text-white text-[14px] font-bold disabled:opacity-60">
             {busy === 'open' ? '開設中...' : '開設する'}
           </button>
-          <button type="button" onClick={() => void decline()} disabled={busy !== null}
+          <button type="button" onClick={() => void decline()} disabled={busy !== null || preview}
             className="h-11 px-4 rounded-xl border border-violet-200 bg-white text-violet-700 text-[13px] font-bold whitespace-nowrap disabled:opacity-60">
             {busy === 'decline' ? '...' : '今はしない'}
           </button>
         </div>
       )}
+      {preview && <p className="mt-2 text-[11px] text-violet-700/80">ご本人のページには、このように出ています。ボタンはご本人だけが押せます。</p>}
       {err && <p className="mt-2 text-[12px] font-bold text-rose-600">{err}</p>}
     </div>
   );

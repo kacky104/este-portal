@@ -13,6 +13,7 @@ import { isCastShiftEnabled } from '@/app/actions/shift';
 import { CastThemeProvider } from './CastTheme';
 import { CastTabs } from './CastTabs';
 import { CastViewProvider } from './CastView';
+import { CastXOpenRequestBanner } from './CastXOpenRequestBanner';
 
 // ★ 第1777便（カッキーさん・2026-11-08）: 店舗オーナー様が、自分の店のセラピストのセラピストページ（/cast）を【見るだけ】で開く画面。
 //   入口: コネックエフ（conecf.com/cast-view/ID）とフクエスのマイページ（/mypage/cast-view/ID）。
@@ -87,6 +88,19 @@ export async function CastOwnerView({ therapistId, backHref }: { therapistId: st
   }
   const name = (therapist.name as string | null) ?? '';
 
+  // ★ 第2285便（2027-01-01・カッキーさん）: お店から「フクエックス開設のお願い」を送ってある子は、ご本人のページに出ている帯を、ここでも同じ場所に見せる（ボタンは押せない）。
+  //   ・条件はご本人のページ（cast/page.tsx）と同じ＝お願い中（pending）で、フクエックスのアカウントがまだ無い。読めなければ出さない。
+  let xOpenRequested = false;
+  try {
+    const [{ data: req }, { data: xs }] = await Promise.all([
+      svc.from('x_open_requests').select('status').eq('therapist_id', id).eq('status', 'pending').limit(1),
+      svc.from('x_profiles').select('id').eq('auth_user_id', therapist.user_id).eq('kind', 'therapist').eq('status', 'approved').limit(1),
+    ]);
+    xOpenRequested = (req ?? []).length > 0 && (xs ?? []).length === 0;
+  } catch {
+    xOpenRequested = false;
+  }
+
   return (
     <CastThemeProvider initialTheme={(therapist.cast_theme as string | null) ?? null} wallpapers={wallpapers} readOnly>
       <header className="sticky top-0 z-30 bg-amber-400 text-slate-900 shadow-sm">
@@ -103,6 +117,7 @@ export async function CastOwnerView({ therapistId, backHref }: { therapistId: st
 
       <main className="relative max-w-2xl mx-auto px-4 pt-5 md:pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
         <div className="space-y-5">
+          {xOpenRequested && <CastXOpenRequestBanner salonName={salonName} preview />}
           <div className="bg-white/90 backdrop-blur rounded-3xl border border-pink-100 shadow-sm px-2 py-3.5 flex items-center gap-3.5">
             {therapist.profile_image_url ? (
               <div className="relative w-16 h-16 shrink-0 rounded-full border-2 border-white overflow-hidden shadow-md ring-1 ring-pink-100">
