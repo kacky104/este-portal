@@ -28,7 +28,8 @@ const STEPS = [
   },
 ] as const;
 
-export function MatchingFlow() {
+// ★ 第2269便: footnote を渡すと、下の案内の一文だけ差し替える（全国版の見本で「都道府県を選んでください」にする）。渡さなければ今までどおり。
+export function MatchingFlow({ footnote }: { footnote?: { pc: string; sp: string } } = {}) {
   return (
     <section className={styles.flow} aria-labelledby="matching-flow-title">
       <div className={styles.inner}>
@@ -68,8 +69,8 @@ export function MatchingFlow() {
         </ol>
 
         <p className={styles.footnote}>
-          <span className={styles.onlyPc}>まずは下のフォームから、あなたの希望を教えてください</span>
-          <span className={styles.onlySp}>下のフォームから希望を教えてください</span>
+          <span className={styles.onlyPc}>{footnote?.pc ?? 'まずは下のフォームから、あなたの希望を教えてください'}</span>
+          <span className={styles.onlySp}>{footnote?.sp ?? '下のフォームから希望を教えてください'}</span>
           <span className={styles.footnoteMark} aria-hidden="true">⌄</span>
         </p>
       </div>

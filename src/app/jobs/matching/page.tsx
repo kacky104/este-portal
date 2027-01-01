@@ -71,7 +71,8 @@ export default async function JobMatchingPage() {
       {/* ★ 第975便: 見出し（h1）・説明・3ステップは MatchingFlow（いただいた実装用 ZIP のデザイン）。直後に入力フォーム。 */}
       <MatchingFlow />
 
-      <div className="max-w-3xl mx-auto px-4 pt-6 pb-8">
+      {/* ★ 第2269便: 全国版の見本から福岡を選んだとき、フォームへ直接来られるように目印（id）を付けた。見た目は変わらない。 */}
+      <div id="form" className="max-w-3xl mx-auto px-4 pt-6 pb-8 scroll-mt-16">
       <WorkMatchForm />
 
       <p className="text-[11px] text-slate-400 leading-relaxed mt-4">

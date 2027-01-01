@@ -83,7 +83,7 @@ export default async function ZenkokuWorkPage() {
 
       {/* ★ 第2264便（カッキーさん）: 「特徴から探す」「募集中の求人」「お店からの新着情報」は消した。 */}
       <div className="mx-auto max-w-5xl px-4 py-3.5 sm:py-8">
-        <CardLink href="/jobs/matching" className="mx-auto block max-w-3xl transition hover:brightness-105">
+        <CardLink href="/zenkoku/work/matching" className="mx-auto block max-w-3xl transition hover:brightness-105">
           <ResponsivePicture
             pc={{ src: '/matching-banner-pc-v4.webp', width: 2172, height: 724 }}
             sp={{ src: '/matching-banner-sp-v4.webp', width: 1495, height: 1052 }}
