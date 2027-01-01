@@ -5,6 +5,7 @@ import { getXContext } from './xProfile';
 import { createClient } from '@/app/lib/supabase/server';
 import { fetchShopMini, autoLinkMyAffiliation, autoVerifyMyShop } from './xAffiliation';
 import './x-theme.css';
+import { X_THEME_INIT as THEME_INIT } from './xThemeInit'; // ★ 第2279便: 全国版の見本（/zenkoku/x）と同じものを使うので、別ファイルへ移しただけ（中身は同じ）
 import { SiteNoticeBanner } from '@/app/components/SiteNoticeBanner';
 
 // fukuX 専用シェル。既存フクエスの共通ヘッダー（Logo/各メニュー）は出さず、独自ヘッダーにする。
@@ -48,7 +49,6 @@ export const metadata: Metadata = {
 // FOUC対策：ハイドレーション前に localStorage のテーマを #x-root へ即時反映する小スクリプト。
 // 値が 'white' のときだけ属性を書き換える（既定の 'gradient' は SSR 出力と一致）。/x 内に閉じる。
 // ★ 第1600便: 壁紙（'fukux-wp'＝{k,u,c}）も最初の描画の前に当てる（XThemeToggle の applyXWallpaper と同じ作り）
-const THEME_INIT = `try{var r=document.getElementById('x-root');var t=localStorage.getItem('fukux-theme');if(t==='white'){r.setAttribute('data-x-theme','white');}var w=localStorage.getItem('fukux-wp');if(w){w=JSON.parse(w);if(w&&w.u&&w.c){r.setAttribute('data-x-theme','white');r.style.setProperty('--x-wp-bg','linear-gradient('+w.c+'8C, '+w.c+'8C), url("'+w.u+'")');r.style.setProperty('--x-wp-color',w.c);r.setAttribute('data-x-wp','1');}}}catch(e){}`;
 
 export default async function XLayout({ children }: { children: React.ReactNode }) {
   // me をサーバーで取得して Provider に seed（リロード時のクライアント二重取得・待ちを解消）。

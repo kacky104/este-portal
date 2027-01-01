@@ -1,0 +1,3 @@
+// fukuX のテーマを、最初の描画の前に #x-root へ当てる小さなスクリプト（/x の layout と、全国版の見本 /zenkoku/x の layout で使う）。
+// ★ 第2279便: src/app/x/layout.tsx から移しただけ（中身は変えていない）。説明は layout.tsx の注記を参照。
+export const X_THEME_INIT = `try{var r=document.getElementById('x-root');var t=localStorage.getItem('fukux-theme');if(t==='white'){r.setAttribute('data-x-theme','white');}var w=localStorage.getItem('fukux-wp');if(w){w=JSON.parse(w);if(w&&w.u&&w.c){r.setAttribute('data-x-theme','white');r.style.setProperty('--x-wp-bg','linear-gradient('+w.c+'8C, '+w.c+'8C), url("'+w.u+'")');r.style.setProperty('--x-wp-color',w.c);r.setAttribute('data-x-wp','1');}}}catch(e){}`;

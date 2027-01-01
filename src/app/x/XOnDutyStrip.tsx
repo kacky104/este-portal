@@ -6,7 +6,8 @@ import { XDragScroll } from './XDragScroll';
 // ★ ストーリーバーと同じ横スクロールの丸アイコン。★ 第1007便: 出すのは出勤中の子だけ（緑の点は全員に付く）。
 // ★ タップで fukuX のプロフィール（無ければフクエスのセラピストページ）へ。
 // ★ 第1194便（カッキーさん）: 見出しの行の右端に「全◯人」（★ 第1195便: 「セラピスト総数 ◯人」から言い換え）（フクエスTOPの「福岡セラピスト」と同じ数）。total が null（読めなかった）なら出さない。
-export function XOnDutyStrip({ items, total }: { items: OnDutyTherapist[]; total?: number | null }) {
+// ★ 第2279便: 見出しを差し替えられるように（全国版の見本 /zenkoku/x で「全国の出勤中セラピスト」）。渡さなければ今までどおり。
+export function XOnDutyStrip({ items, total, title = '福岡の出勤中セラピスト' }: { items: OnDutyTherapist[]; total?: number | null; title?: string }) {
   if (items.length === 0) return null;
   const nowCount = items.filter((t) => t.onDutyNow).length;
   return (
@@ -15,7 +16,7 @@ export function XOnDutyStrip({ items, total }: { items: OnDutyTherapist[]; total
     <section className="x-card -mx-4 bg-[color:var(--x-surface)] pt-3 pb-2 mb-3 border-b border-[color:var(--x-border)]">
       <div className="flex items-baseline justify-between mb-2 px-4">
         <h2 className="text-sm font-black text-[color:var(--x-text-primary)]">
-          福岡の出勤中セラピスト
+          {title}
           {nowCount > 0 && <span className="ml-1.5 text-xs font-bold text-emerald-500">いま {nowCount}人</span>}
         </h2>
         {typeof total === 'number' && total > 0 && (

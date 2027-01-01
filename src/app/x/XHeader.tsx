@@ -62,7 +62,8 @@ function Avatar({ profile, size = 36 }: { profile: AvatarProfile | null; size?: 
 // fukuX ヘッダー（3カラム）＋左スライドインのドロワーメニュー。
 // 左=自分のアバター（ドロワートリガー）／中央=肉球ロゴ（タイムライン /x の最上部へ。/x 上ではスムーズスクロール・他ページからは遷移）
 // ／右=家アイコン（マイプロフィールへ）・検索・DM・通知。
-export function XHeader() {
+// ★ 第2279便: 全国版の見本（/zenkoku/x）用に、ロゴの行き先（homePath）とメニューの一言（tagline）を差し替えられるように。渡さなければ今までどおり。
+export function XHeader({ homePath = '/x', tagline = '～福岡メンズエステ専用ＳＮＳ・フクエックス～' }: { homePath?: string; tagline?: string } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -129,11 +130,11 @@ export function XHeader() {
   //   ・/x の上では、ページは開き直さずにタイムラインへ「新着へ」と伝える（イベント）＋一番上へ。
   //   ・ほかのページからは /x?tab=new へ（開いたときに新着タブ）。
   const goTimelineTop = () => {
-    if (pathname === '/x') {
+    if (pathname === homePath) {
       window.dispatchEvent(new Event(X_SHOW_NEW_TAB_EVENT));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      router.push(`/x?tab=${X_TAB_NEW_PARAM}`);
+      router.push(homePath === '/x' ? `/x?tab=${X_TAB_NEW_PARAM}` : homePath);
     }
   };
 
@@ -262,9 +263,9 @@ export function XHeader() {
             {/* ①ロゴ＋キャッチ。ロゴタップで /x へ＝ドロワーを閉じる。 */}
             <div className="flex items-center gap-2 flex-wrap">
               <span onClick={() => setOpen(false)} className="inline-flex">
-                <XLogo size="md" />
+                <XLogo size="md" href={homePath} />
               </span>
-              <span className="text-[11px] text-[color:var(--x-text-muted)] font-medium">～福岡メンズエステ専用ＳＮＳ・フクエックス～</span>
+              <span className="text-[11px] text-[color:var(--x-text-muted)] font-medium">{tagline}</span>
             </div>
 
             {/* ②@handle＋種別/認証/所属バッジ（開設済みのみ） */}

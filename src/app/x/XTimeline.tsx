@@ -36,7 +36,11 @@ export function XTimeline({
   myAffiliatedShop,
   banners,
   initialTab,
+  prefLabels,
 }: {
+  // ★ 第2279便: 都道府県の印（アカウントの id → 「福岡」など）。全国版の見本 /zenkoku/x だけが渡す。
+  //   渡すと、投稿の名前の横に印が付き、「お店」タブは都道府県ごとの見出しで並ぶ。渡さなければ今までどおり。
+  prefLabels?: Record<string, string>;
   me: XProfile | null;
   loggedIn: boolean;
   recommended: XPost[];
@@ -165,6 +169,7 @@ export function XTimeline({
         repostPending={eng.repostPendingFor(p.id)}
         onToggleRepost={eng.toggleRepost}
         repostLabel={repostLabel}
+        prefLabel={prefLabels?.[p.author.id]}
         moderation={{ onReport: handleReport }}
         flat
       />
@@ -249,9 +254,22 @@ export function XTimeline({
           <Empty text="表示できるお店がまだありません" />
         ) : (
           <div className="x-feed -mx-4 divide-y divide-[color:var(--x-border)] border-b border-[color:var(--x-border)]">
-            {shopShowcasesView.map((s) => (
+            {shopShowcasesView.map((s, i) => {
+              // ★ 第2279便: 都道府県ごとの見出し（印が渡されたときだけ。並びは呼ぶ側で都道府県ごとにまとめてある）
+              const pref = prefLabels?.[s.id];
+              const prevPref = i > 0 ? prefLabels?.[shopShowcasesView[i - 1].id] : undefined;
+              const head = prefLabels && pref && pref !== prevPref ? (
+                <div className="flex items-baseline justify-between bg-[color:var(--x-inset)] px-4 py-2">
+                  <h2 className="text-sm font-black text-[color:var(--x-text-primary)]">{pref}</h2>
+                  <span className="text-xs font-bold text-[color:var(--x-text-secondary)] tabular-nums">
+                    {shopShowcasesView.filter((o) => prefLabels[o.id] === pref).length}店
+                  </span>
+                </div>
+              ) : null;
+              return (
+              <div key={s.id}>
+              {head}
               <Link
-                key={s.id}
                 href={`/x/u/${encodeURIComponent(s.handle)}`}
                 className={`block bg-[color:var(--x-surface)] pt-3 hover:opacity-95 transition-opacity ${s.images.length > 0 ? '' : 'pb-3'}`}
               >
@@ -294,7 +312,9 @@ export function XTimeline({
                   tileClassName="aspect-square w-full"
                 />
               </Link>
-            ))}
+              </div>
+              );
+            })}
           </div>
         )
       ) : isTherapist ? (

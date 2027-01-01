@@ -125,7 +125,10 @@ export function XPostCard({
   flat = false,
   moderation,
   pinnedLabel = false,
+  prefLabel,
 }: {
+  // ★ 第2279便: 都道府県の印（全国版の見本 /zenkoku/x だけが渡す。渡さなければ出ない＝今の /x は変わらない）。
+  prefLabel?: string;
   post: XPost;
   liked: boolean;
   likeCount: number;
@@ -270,6 +273,11 @@ export function XPostCard({
             {a.kind !== 'therapist' && a.kind !== 'shop' && (
               <span className="flex-shrink-0 text-[10px] font-bold text-indigo-500 bg-indigo-50 rounded-full px-1.5 py-0.5">
                 {KIND_LABEL[a.kind] ?? a.kind}
+              </span>
+            )}
+            {prefLabel && (
+              <span className="flex-shrink-0 text-[10px] font-bold leading-none text-[color:var(--x-text-secondary)] border border-[color:var(--x-border-strong)] rounded px-1 py-[3px]">
+                {prefLabel}
               </span>
             )}
             {/* 相対時刻（◯分前）は廃止（2026-07-17 仕様変更・投稿日は右端の…メニュー左隣に表示） */}

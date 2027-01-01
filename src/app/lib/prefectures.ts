@@ -15,6 +15,8 @@ export type Prefecture = {
   workHref?: string;
   /** ★ 第2269便: お仕事マッチングを受け付けている県だけ：その県の入力フォームのURL。 */
   workMatchingHref?: string;
+  /** ★ 第2279便: フクエックス（全国版の見本 /zenkoku/x）の絞り込みで選べる県。 */
+  xOpen?: boolean;
 };
 
 // ★ 第2222便（2026-12-31・カッキーさん「エステ魂・駅ちかみたいな感じ」）: 地方ごとの写真つきパネルにした（6つ）。
@@ -70,7 +72,7 @@ export const PREFECTURES: Prefecture[] = [
   { slug: 'kagawa', name: '香川県', short: '香川', region: 'chugoku-shikoku' },
   { slug: 'ehime', name: '愛媛県', short: '愛媛', region: 'chugoku-shikoku' },
   { slug: 'kochi', name: '高知県', short: '高知', region: 'chugoku-shikoku' },
-  { slug: 'fukuoka', name: '福岡県', short: '福岡', region: 'kyushu', href: '/', workHref: '/jobs', workMatchingHref: '/jobs/matching#form' },
+  { slug: 'fukuoka', name: '福岡県', short: '福岡', region: 'kyushu', href: '/', workHref: '/jobs', workMatchingHref: '/jobs/matching#form', xOpen: true },
   { slug: 'saga', name: '佐賀県', short: '佐賀', region: 'kyushu' },
   { slug: 'nagasaki', name: '長崎県', short: '長崎', region: 'kyushu' },
   { slug: 'kumamoto', name: '熊本県', short: '熊本', region: 'kyushu' },
