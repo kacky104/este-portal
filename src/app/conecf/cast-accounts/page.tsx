@@ -7,12 +7,15 @@ import { useLoadOnMount } from '../conecfClientUtil';
 import { useToast } from '@/app/components/useToast';
 import { getSalonCastAccounts } from '@/app/actions/castInvite';
 import { CastLinkField } from '../girls/[id]/CastLinkField';
+import { FUKUES_ORIGIN } from '@/lib/crmHost';
 
 // ★ 第2081便（2026-12-03・カッキーさん／コネクト様）: セラピストページ登録状況。
 // ★ 駅ちかの「女の子マイページ」一覧のように、誰が登録していて誰がしていないかを写真で並べる。
+// ★ 第2283便（2027-01-01・カッキーさん／アロマメイ様）: フクエックスの ID（@…）を写真の下と小窓に出す。「未開設の子だけ見る」の絞り込みも。
+//   フクエックスは本人がセラピストページから開設するもの（お店・運営は作れない）なので、ここは見るだけ。
 // ★ 写真を押すと小窓で ログインID・パスワード（伏せ字）・セラピストページを見る・登録URL（QR）を出す（中身は CastLinkField＝セラピスト編集と同じ）。
 
-type Row = { id: string; name: string; imageUrl: string | null; isActive: boolean; status: 'linked' | 'invited' | 'none'; loginId: string | null; isIdAccount: boolean };
+type Row = { id: string; name: string; imageUrl: string | null; isActive: boolean; status: 'linked' | 'invited' | 'none'; loginId: string | null; isIdAccount: boolean; xHandle: string | null };
 type Filter = 'all' | 'none' | 'linked';
 
 const BADGE: Record<Row['status'], { label: string; cls: string }> = {
@@ -28,6 +31,7 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Row | null>(null);
+  const [xNoneOnly, setXNoneOnly] = useState(false); // フクエックス未開設だけ（セラピストページ登録済みで、フクエックスがまだの子）
 
   const load = useCallback(async () => {
     const r = await getSalonCastAccounts({ salonId });
@@ -44,14 +48,17 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
     const k = q.trim().toLowerCase();
     return (rows ?? []).filter((r) =>
       (filter === 'all' || (filter === 'linked' ? r.status === 'linked' : r.status !== 'linked'))
-      && (!k || r.name.toLowerCase().includes(k) || (r.loginId ?? '').toLowerCase().includes(k)));
-  }, [rows, filter, q]);
+      && (!xNoneOnly || (r.status === 'linked' && !r.xHandle))
+      && (!k || r.name.toLowerCase().includes(k) || (r.loginId ?? '').toLowerCase().includes(k) || (r.xHandle ?? '').toLowerCase().includes(k)));
+  }, [rows, filter, q, xNoneOnly]);
 
   if (error) return <p className="text-[14px] text-rose-600">{error}</p>;
   if (!rows) return <p className="text-[14px] text-slate-400">読み込み中…</p>;
 
   const linked = rows.filter((r) => r.status === 'linked').length;
   const pct = rows.length ? Math.round((linked / rows.length) * 100) : 0;
+  const xOpened = rows.filter((r) => !!r.xHandle).length;
+  const xNone = linked - xOpened; // セラピストページ登録済みで、フクエックスがまだの子
   // ★ 第2084便（カッキーさん）: SP で上が散らかっていた → 説明は1行・数は帯・切り替えは3つ並びのつまみ・検索は1行
   const TABS: Array<[Filter, string, number]> = [
     ['all', 'すべて', rows.length],
@@ -69,7 +76,17 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
         <div className="mt-2 h-1.5 w-full bg-slate-100">
           <div className="h-full bg-indigo-600" style={{ width: `${pct}%` }} />
         </div>
-        <p className="mt-2 text-[12px] leading-relaxed text-slate-400">写真を押すと、ログインID・セラピストページ・登録用のQRコードが出ます。</p>
+        {/* ★ 第2283便: フクエックスの開設状況（セラピストページ登録済みの子のうち何名か） */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-100 pt-3">
+          <p className="text-[13px] font-bold text-slate-600">フクエックス開設済み
+            <span className="ml-2 font-normal text-slate-500"><b className="text-[18px] text-violet-700">{xOpened}</b> / {linked}名</span>
+          </p>
+          <button type="button" onClick={() => setXNoneOnly((v) => !v)} aria-pressed={xNoneOnly}
+            className={`h-9 border px-3 text-[12.5px] font-bold ${xNoneOnly ? 'border-violet-600 bg-violet-600 text-white' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}`}>
+            未開設の子だけ見る<span className={`ml-1 text-[11.5px] ${xNoneOnly ? 'text-violet-100' : 'text-slate-400'}`}>{xNone}</span>
+          </button>
+        </div>
+        <p className="mt-2 text-[12px] leading-relaxed text-slate-400">写真を押すと、ログインID・セラピストページ・登録用のQRコード・フクエックスの ID が出ます。</p>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -102,6 +119,10 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
               <p className="mt-1 truncate text-center text-[11px] text-slate-500">
                 {r.status === 'linked' && r.isIdAccount ? `ID：${r.loginId}` : r.isActive ? ' ' : '非公開'}
               </p>
+              {/* ★ 第2283便: フクエックスの ID。登録済みでまだの子は「フクエックス未開設」、セラピストページが未登録の子は空き */}
+              <p className={`truncate text-center text-[11px] ${r.xHandle ? 'font-bold text-violet-700' : 'text-slate-400'}`}>
+                {r.xHandle ? `@${r.xHandle}` : r.status === 'linked' ? 'フクエックス未開設' : ' '}
+              </p>
               <p className={`mt-1 py-1 text-center text-[12.5px] font-bold ${BADGE[r.status].cls}`}>{BADGE[r.status].label}</p>
             </button>
           ))}
@@ -125,6 +146,29 @@ function Body({ salonId, onToast }: { salonId: number; onToast: (m: string) => v
               <CastLinkField therapistId={Number(open.id)} salonId={salonId} onToast={onToast} therapistName={open.name}
                 viewHref={href(`/cast-view/${open.id}`)}
                 note={false} />
+              {/* ★ 第2283便: フクエックスの行（上の表と同じ見た目）。ID は一覧を読んだときのもの */}
+              <div className="mt-3 flex border border-slate-200 bg-white">
+                <div className="w-[7.5rem] flex-none bg-violet-50 px-3 py-2.5 text-[12.5px] font-bold text-violet-800 sm:w-36">フクエックス</div>
+                <div className="min-w-0 flex-1 px-3 py-2.5 text-[14px] text-slate-800">
+                  {open.xHandle ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <b className="break-all font-mono">@{open.xHandle}</b>
+                      <a href={`${FUKUES_ORIGIN}/x/u/${encodeURIComponent(open.xHandle)}`} target="_blank" rel="noopener noreferrer"
+                        className="ml-auto inline-flex h-9 items-center border border-slate-300 bg-white px-3 text-[12.5px] font-bold text-slate-700 hover:bg-slate-50">ページを見る</a>
+                    </div>
+                  ) : open.status === 'linked' ? (
+                    <>
+                      <span className="font-bold text-slate-500">未開設</span>
+                      <p className="mt-1 text-[12px] leading-relaxed text-slate-400">ご本人がセラピストページの「開設する」を押すと、開設されます。</p>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-slate-400">-----</span>
+                      <p className="mt-1 text-[12px] leading-relaxed text-slate-400">フクエックスは、セラピストページに登録したあとで開設できます。</p>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>

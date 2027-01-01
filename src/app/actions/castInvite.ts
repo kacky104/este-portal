@@ -631,7 +631,7 @@ export async function resetCastIdPassword(input: { therapistId: string; salonId:
  * - ★ パスワードは返さない（保存していない）。オーナー（または管理者）だけ。読むだけ。
  */
 export async function getSalonCastAccounts(input: { salonId: number }): Promise<
-  | { ok: true; rows: Array<{ id: string; name: string; imageUrl: string | null; isActive: boolean; status: 'linked' | 'invited' | 'none'; loginId: string | null; isIdAccount: boolean }> }
+  | { ok: true; rows: Array<{ id: string; name: string; imageUrl: string | null; isActive: boolean; status: 'linked' | 'invited' | 'none'; loginId: string | null; isIdAccount: boolean; xHandle: string | null }> }
   | { ok: false; error: string }
 > {
   const auth = await assertOwner(input.salonId);
@@ -642,6 +642,22 @@ export async function getSalonCastAccounts(input: { salonId: number }): Promise<
     .select('id, name, profile_image_url, profile_images, is_active, user_id, invited_email')
     .eq('salon_id', input.salonId);
   if (error) return { ok: false, error: error.message };
+  // ★ 第2283便（2027-01-01・カッキーさん／アロマメイ様）: フクエックスの ID（@…）も返す。
+  //   セラピストページに登録済みの子（user_id あり）について、同じログインのフクエックスのセラピストアカウントを読むだけ。
+  //   利用停止（rejected）のアカウントは「開設済み」に数えない。読めなかったときは ID なし（null）で返す＝一覧は今までどおり出る。
+  const xByUser = new Map<string, string>();
+  const userIds = [...new Set((data ?? []).map((t) => t.user_id as string | null).filter((v): v is string => !!v))];
+  for (let i = 0; i < userIds.length; i += 100) {
+    const { data: xs, error: xErr } = await svc
+      .from('x_profiles')
+      .select('auth_user_id, handle, status')
+      .in('auth_user_id', userIds.slice(i, i + 100))
+      .eq('kind', 'therapist');
+    if (xErr) { console.error('[castInvite] フクエックスの ID を読めなかった', xErr.code, xErr.message); break; }
+    for (const x of xs ?? []) {
+      if (x.status !== 'rejected' && typeof x.handle === 'string' && x.handle) xByUser.set(String(x.auth_user_id), x.handle);
+    }
+  }
   const rows = (data ?? []).map((t) => {
     const imgs = Array.isArray(t.profile_images) ? (t.profile_images as unknown[]).filter((x): x is string => typeof x === 'string' && x !== '') : [];
     const email = ((t.invited_email as string | null) ?? '').trim() || null;
@@ -655,6 +671,7 @@ export async function getSalonCastAccounts(input: { salonId: number }): Promise<
       status,
       loginId: email ? (isIdAccount ? email.slice(0, email.lastIndexOf('@')) : email) : null,
       isIdAccount,
+      xHandle: t.user_id ? xByUser.get(String(t.user_id)) ?? null : null,
     };
   });
   return { ok: true, rows };
