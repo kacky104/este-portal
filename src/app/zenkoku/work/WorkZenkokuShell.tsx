@@ -1,3 +1,4 @@
+import { copyrightYear } from '@/lib/copyrightYear';
 import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
 import { getTheme } from '@/app/lib/themes';
@@ -46,7 +47,7 @@ export async function WorkZenkokuShell({ children }: { children: React.ReactNode
             <CardLink href="/jobs/terms" className="py-2 hover:text-emerald-700">利用規約</CardLink>
             <CardLink href="/jobs/privacy" className="py-2 hover:text-emerald-700">プライバシーポリシー</CardLink>
           </div>
-          <p className="mt-2">© 2027 フクエスワーク. All rights reserved.</p>
+          <p className="mt-2">© {copyrightYear()} フクエスワーク. All rights reserved.</p>
         </div>
       </footer>
     </div>

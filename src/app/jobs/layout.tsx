@@ -1,3 +1,4 @@
+import { copyrightYear } from '@/lib/copyrightYear';
 import type { Metadata } from 'next';
 import { CardLink } from '@/components/CardLink';
 import { JobsLogo } from '@/components/JobsLogo';
@@ -103,7 +104,7 @@ export default async function JobsLayout({ children }: { children: React.ReactNo
       {/* ─── フクエスワーク専用フッター（本体フクエスへの内部リンクを残す） ─── */}
       <footer className="border-t bg-white/70 py-6 mt-12" style={{ borderColor: '#D6EFE0' }}>
         <div className="max-w-3xl mx-auto px-4 flex flex-col items-center gap-2 text-center">
-          <p className="text-xs text-slate-400">© 2026 フクエスワーク. All rights reserved.</p>
+          <p className="text-xs text-slate-400">© {copyrightYear()} フクエスワーク. All rights reserved.</p>
           {/* 規約・ポリシー（ワーク特則）・リンクバナーの小リンク行。 */}
           <p className="text-xs text-slate-400">
             {/* 運営者情報（本体 /about。E-E-A-T用・2026-07-23追加）。 */}

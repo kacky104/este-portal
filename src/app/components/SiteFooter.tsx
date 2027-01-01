@@ -1,3 +1,4 @@
+import { copyrightYear } from '@/lib/copyrightYear';
 import { CardLink } from '@/components/CardLink';
 import Image from 'next/image';
 import { AREA_ORDER, ALL_AREA, DISPATCH_AREA, areaHref } from '@/app/lib/areas';
@@ -191,8 +192,9 @@ export function SiteFooter({
         <p
           className={`text-center text-xs mt-5 sm:mt-8 ${textColor ? 'opacity-70' : 'text-slate-500'}`}
           style={textColor ? { color: textColor } : undefined}
+          suppressHydrationWarning /* ★ 第2282便: 年は自動。年をまたぐ瞬間に、保存してあるページと画面で年が食い違っても警告を出さない */
         >
-          © 2026 フクエス. All rights reserved.
+          © {copyrightYear()} フクエス. All rights reserved.
         </p>
       </div>
     </footer>

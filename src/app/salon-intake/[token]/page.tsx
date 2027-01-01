@@ -1,3 +1,4 @@
+import { copyrightYear } from '@/lib/copyrightYear';
 import type { Metadata } from 'next';
 import { getSalonIntakeGate } from '@/app/actions/salonIntake';
 import { SalonIntakeForm } from './SalonIntakeForm';
@@ -75,7 +76,7 @@ export default async function SalonIntakePage({ params }: { params: Promise<{ to
 
       <footer className="border-t border-slate-200 bg-white py-6 mt-12">
         <div className="max-w-3xl mx-auto px-4 text-center text-xs text-slate-400">
-          © 2026 フクエス. All rights reserved.
+          © {copyrightYear()} フクエス. All rights reserved.
         </div>
       </footer>
     </div>
