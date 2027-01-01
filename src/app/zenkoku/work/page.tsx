@@ -62,7 +62,7 @@ export default async function ZenkokuWorkPage() {
       <h1 className="sr-only">全国のメンズエステ求人・セラピスト募集｜フクエスワーク</h1>
       <ResponsivePicture
         sp={{ src: '/work-zenkoku-banner-sp.webp', width: 1280, height: 1024 }}
-        pc={{ src: '/work-zenkoku-banner-pc.webp', width: 2400, height: 941 }}
+        pc={{ src: '/work-zenkoku-banner-pc-v2.webp', width: 2003, height: 785 }}
         alt="メンズエステのお仕事さがしならフクエスワーク｜好きな時間に好きなだけ働ける・空いた時間に・高収入"
         sizes="100vw"
         priority
