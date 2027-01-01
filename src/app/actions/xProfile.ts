@@ -238,6 +238,18 @@ export async function changeMyAutoXHandle(newHandle: string): Promise<{ ok: true
     return { ok: false, error: 'IDを変更できませんでした。ページを開き直してから、もう一度お試しください。' };
   }
   if (!data || data.length === 0) return { ok: false, error: 'IDを変更できませんでした。ページを開き直してから、もう一度お試しください。' };
+  // ★ 第2290便: お店のアカウントなら、店舗情報の「fukuX URL」も新しい ID にそろえる（手では直せない欄なので、ここで直す）。
+  //   そろえられなくても ID の変更は成功のまま（記録だけ残す）。
+  try {
+    const { data: kindRow } = await supabase.from('x_profiles').select('kind').eq('id', meRow.id).maybeSingle();
+    if (kindRow?.kind === 'shop') {
+      const { createServiceClient } = await import('@/app/lib/supabase/service');
+      const { syncShopXUrl } = await import('@/app/lib/xShopOpen');
+      await syncShopXUrl(createServiceClient(), user.id, handle);
+    }
+  } catch (e) {
+    console.error('[x] fukuX URL をそろえられなかった', user.id, e);
+  }
   return { ok: true, handle };
 }
 

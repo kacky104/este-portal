@@ -1928,23 +1928,8 @@ export default function MyPage() {
       }
     }
 
-    // fukuX URL の検証・正規化：公式サイトURLと同じ扱い（空欄は null、http/https のみ許可）。
-    const fukuxRaw = (salonForm.fukux_url ?? '').trim();
-    let fukuxUrl: string | null = null;
-    if (fukuxRaw) {
-      try {
-        const u = new URL(fukuxRaw);
-        if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('bad protocol');
-        fukuxUrl = fukuxRaw;
-      } catch {
-        setSaving(false);
-        // ★ この欄は「店舗情報」の画面にある。★ 別の画面から保存したときは、そこへ連れて行く
-        //   （★ 2026-09-06 の画面分割で、欄が見えないまま怒られる形になったため）。
-        setActiveTab('salon');
-        showToast('正しいURL（https://〜）を入力してください');
-        return;
-      }
-    }
+    // ★★ 第2290便（2027-01-02・カッキーさん）: fukuX URL は手で入力しない。お店のフクエックスを開設したとき（/mypage/fukux の「開設する」）に、
+    //   サーバーが自動で入れる（lib/xShopOpen.ts）。ここでは保存の中身に入れない＝今の値をそのまま残す。
 
     // クレカ決済URL：空欄は null。入力ありは http(s):// 始まりのみ許可（外部リンクなので簡易検証）。
     const payRaw = (salonForm.payment_url ?? '').trim();
@@ -2038,7 +2023,6 @@ export default function MyPage() {
         closed_days: salonForm.closed_days,
         theme: salonForm.theme ?? 'white',
         official_url: officialUrl,
-        fukux_url: fukuxUrl,
         line_url: (salonForm.line_url ?? '').trim() || null,
         payment_url: paymentUrl,
         payment_cards: salonForm.payment_cards ?? [],
@@ -3070,10 +3054,11 @@ export default function MyPage() {
     : ((salon?.fukux_url ?? '').trim() || '/mypage/fukux');
   // ★★ 第664便（2026-09-22・カッキーさんの指示）: 文字リンクを画像バナーに置き換えた（./SidebarBanner.tsx）。行き先は上の fukuxHref のまま。
   // ★ 第2153便: 運営スタッフは、お店のプロフィール設定だけ（/x を開くとスタッフ本人のアカウントになるため）
-  const renderFukuxLink = (pc: boolean) => staffMode && !staffHasXShop ? null : (
+  // ★★ 第2290便（カッキーさん）: アカウントがまだのお店でも、運営スタッフにバナーを出す（開設のご案内から代理開設できる）。
+  const renderFukuxLink = (pc: boolean) => (
     <SidebarBanner
       pc={pc}
-      href={staffMode ? `/mypage/fukux/settings${staffQuery}` : fukuxHref}
+      href={staffMode ? (staffHasXShop ? `/mypage/fukux/settings${staffQuery}` : `/mypage/fukux${staffQuery}`) : fukuxHref}
       src="/mypage/sidebar/fukux.webp"
       alt="fukuX フクエックス　メンズエステ専用SNS"
     />
@@ -3527,7 +3512,7 @@ export default function MyPage() {
                   const withMedia = isSites && mediaVisible && mediaBannerOn;
                   // ★ 「関連サイト」は中の画面が0個でも残す（★ 全店舗に出す外部リンクが入っているため）。
                   if (keys.length === 0 && !isSites) return null;
-                  if (isSites && staffMode && !(salon?.jobs_enabled && staffJobs) && !withMedia && hpSite?.status !== 'live' && !staffHasXShop) return null; // ★ 第2147便: 中身が1つも無いときは見出しも出さない
+                  // ★ 第2290便: 運営スタッフにも fukuX のバナーをいつも出すようにしたので、「中身が1つも無いときは見出しごと出さない」（第2147便）の判定は外した。
                   return (
                     <div key={sec.group || '(見出しなし)'} className="contents">
                       {sec.group ? (
@@ -3597,7 +3582,7 @@ export default function MyPage() {
               //   ★ 第184便より前は、求人も媒体連携も無い店舗で「関連サイト」が丸ごと消えていた。
               const alwaysShown = sec.group === '関連サイト';
               if (keys.length === 0 && !withMedia && !alwaysShown) return null;
-              if (alwaysShown && staffMode && !(salon?.jobs_enabled && staffJobs) && !withMedia && hpSite?.status !== 'live' && !staffHasXShop) return null; // ★ 第2147便
+              // ★ 第2290便: 運営スタッフにも fukuX のバナーをいつも出すようにしたので、「中身が1つも無いときは見出しごと出さない」（第2147便）の判定は外した。
               const open = navGroupIsOpen(sec.group);
               return (
                 <div key={sec.group || '(見出しなし)'} className="contents">
@@ -4009,15 +3994,17 @@ export default function MyPage() {
             <p className="text-[10px] text-slate-400 mt-0.5">公式サイトをフクエスサイトで作成すると、おすすめランキングに毎週+{RECOMMEND_SITE_BONUS}ポイント加点されます。</p>
           </div>
           <div>
-            <label className={labelClass}>fukuX URL（任意）</label>
-            <input
-              type="url"
-              placeholder="https://fukues.com/x/..."
-              className={inputClass}
-              value={salonForm.fukux_url ?? ''}
-              onChange={(e) => setSalonForm((p) => ({ ...p, fukux_url: e.target.value }))}
-            />
-            <p className="text-[10px] text-slate-400 mt-1">https:// から始まる正しいURLを入力してください。</p>
+            {/* ★★ 第2290便（カッキーさん）: 手では入力できない。開設すると自動で入る（表示だけ）。まだのお店には、開設のご案内への入口を出す。 */}
+            <label className={labelClass}>fukuX URL（自動）</label>
+            {(salonForm.fukux_url ?? '').trim() ? (
+              <p className="break-all border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{salonForm.fukux_url}</p>
+            ) : (
+              <p className="border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500">
+                まだ開設していません。
+                <a href={`/mypage/fukux${staffQuery}`} className="ml-1 font-bold text-violet-700 underline">フクエックスを開設する</a>
+              </p>
+            )}
+            <p className="text-[10px] text-slate-400 mt-1">フクエックスを開設すると、自動で入ります（手では入力できません）。</p>
             {/* ★ 第1188便: 点が付くのは【店舗アカウントを開設している】お店（同じログインの承認済み kind='shop'）。★ URL の入力では付かない。 */}
             <p className="text-[10px] text-slate-400 mt-0.5">フクエックスの店舗アカウントを開設すると、おすすめランキングに毎週+{RECOMMEND_FUKUX_SHOP_BONUS}ポイント加点されます。</p>
           </div>
