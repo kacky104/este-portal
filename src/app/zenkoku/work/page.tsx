@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
 import { ResponsivePicture } from '@/app/components/ResponsivePicture';
 import { fetchActiveJobs } from '@/app/lib/jobs';
@@ -98,9 +99,27 @@ export default async function ZenkokuWorkPage() {
           <ul className="grid gap-3 md:grid-cols-2">
             {columns.map((a) => <li key={a.id} className="min-w-0"><ArticleCard article={a} /></li>)}
           </ul>
-          <p className="mt-4 text-sm">
-            <CardLink href="/jobs/glossary" className="inline-block py-1 font-bold text-emerald-700 hover:underline">セラピスト用語集を見る →</CardLink>
-          </p>
+          {/* ★ 第2272便（カッキーさん）: 用語集への入口は、今の /jobs と同じ画像バナー（写真の左に HTML の文字）。 */}
+          <CardLink
+            href="/jobs/glossary"
+            className="group relative mx-auto mt-6 block max-w-3xl overflow-hidden rounded-2xl border border-emerald-100 shadow-sm transition-shadow hover:shadow-md"
+            aria-label="セラピスト用語集を見る"
+          >
+            <div className="relative h-[150px] sm:h-[180px]">
+              <Image src="/work-glossary/hero-bg.webp" alt="" fill sizes="(max-width: 768px) 100vw, 768px" className="object-cover" style={{ objectPosition: 'right 20%' }} />
+              <div className="absolute inset-0" style={{ background: 'linear-gradient(to right, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.8) 45%, rgba(255,255,255,0) 72%)' }} />
+              <div className="absolute inset-y-0 left-0 flex w-[66%] flex-col justify-center px-4 sm:w-[64%] sm:px-7">
+                <p className="text-[9px] font-bold tracking-[0.3em] sm:text-[10px]" style={{ color: '#047857' }}>THERAPIST GLOSSARY</p>
+                <p className="mt-1 text-xl font-black leading-tight text-slate-900 sm:text-2xl">セラピスト用語集</p>
+                <p className="mt-1.5 text-[11px] leading-snug text-slate-600 sm:text-[13px]">
+                  バック率・日払い・体験入店など、<br />働く前に知りたい言葉をやさしく解説
+                </p>
+                <span className="mt-2.5 inline-flex w-fit items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold text-white transition-opacity group-hover:opacity-90 sm:text-xs" style={{ background: 'linear-gradient(95deg,#10B981,#84CC16)' }}>
+                  用語集を見る →
+                </span>
+              </div>
+            </div>
+          </CardLink>
         </section>
       )}
     </WorkZenkokuShell>
