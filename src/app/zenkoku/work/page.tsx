@@ -75,28 +75,17 @@ export default async function ZenkokuWorkPage() {
 
   return (
     <WorkZenkokuShell>
-      {/* ★ 第2260便（カッキーさん）: 写真を全国版専用のもの（カフェでスマホを見る女性・OpenArt）に。PC は画面が広いほど少し高くして、顔とスマホが切れないようにする。 */}
-      <section className="relative h-[220px] overflow-hidden bg-[#eef6ea] sm:h-[420px] lg:h-[clamp(420px,30vw,560px)]">
-        <ResponsivePicture
-          fill
-          sp={{ src: '/work-zenkoku-hero-sp.webp', width: 1280, height: 720 }}
-          pc={{ src: '/work-zenkoku-hero-pc.webp', width: 2400, height: 1029 }}
-          spMax={639.98}
-          alt=""
-          sizes="100vw"
-          priority
-          className="object-cover object-[100%_45%] sm:object-[85%_8%]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/45 via-50% to-transparent to-70%" />
-        <div className="relative mx-auto flex h-full max-w-5xl flex-col justify-center px-4">
-          <h1 className="font-bold leading-snug text-slate-900">
-            <span className="block text-[15px] sm:text-[20px] lg:text-[26px]">全国のメンズエステの</span>
-            <span className="block text-[clamp(18px,5.6vw,21px)] sm:text-[30px] lg:text-[40px]">お仕事探しなら</span>
-            <span className="mt-1 block text-[clamp(22px,7.2vw,27px)] leading-tight text-emerald-700 sm:mt-2 sm:text-[40px] lg:text-[56px]">フクエスワーク</span>
-          </h1>
-          <p className="mt-2 text-[clamp(11px,3.2vw,12px)] leading-relaxed text-slate-700 sm:mt-4 sm:text-sm lg:text-base">未経験から、働きたい街で。<br className="lg:hidden" />都道府県と条件から探せます。</p>
-        </div>
-      </section>
+      {/* ★ 第2262便（カッキーさん）: 上の写真を、今の /jobs のバナーから「福岡で」を外した全国版のバナーに（PC／スマホ別・OpenArt）。
+          文字は画像の中にあるので、見出し（h1）は画面に出さずに残し、alt にも同じ言葉を入れる。切らずに全体を出す。 */}
+      <h1 className="sr-only">全国のメンズエステ求人・セラピスト募集｜フクエスワーク</h1>
+      <ResponsivePicture
+        sp={{ src: '/work-zenkoku-banner-sp.webp', width: 1280, height: 1024 }}
+        pc={{ src: '/work-zenkoku-banner-pc.webp', width: 2400, height: 941 }}
+        alt="メンズエステのお仕事さがしならフクエスワーク｜好きな時間に好きなだけ働ける・空いた時間に・高収入"
+        sizes="100vw"
+        priority
+        className="block h-auto w-full"
+      />
 
       {stats.length > 0 && (
         <section className="pt-1 sm:pb-1 sm:pt-2.5">
