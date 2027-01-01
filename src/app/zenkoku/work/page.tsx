@@ -28,8 +28,8 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: '/apple-touch-icon-fukuwork.png', sizes: '180x180' }],
   },
-  openGraph: { title: TITLE, description: DESCRIPTION, siteName: 'フクエスワーク', images: [{ url: '/logo-fukuwork.png' }], locale: 'ja_JP', type: 'website' },
-  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/logo-fukuwork.png'] },
+  openGraph: { title: TITLE, description: DESCRIPTION, siteName: 'フクエスワーク', images: [{ url: '/ogp-fukuwork-zenkoku.jpg', width: 1200, height: 630 }], locale: 'ja_JP', type: 'website' },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/ogp-fukuwork-zenkoku.jpg'] },
 };
 
 
@@ -77,7 +77,10 @@ export default async function ZenkokuWorkPage() {
 
       <div className="mx-auto max-w-5xl px-4 pb-3.5 pt-2.5 sm:pb-12 sm:pt-10">
         <h2 className="text-xl font-bold sm:text-2xl">働きたいエリアを選ぶ</h2>
+        {/* ★ 第2275便: スマホは地方を押さないと都道府県が出ないので、一言そえる。灰色の県が準備中なことも書く。 */}
+        <p className="mt-1 text-[12px] text-slate-600 sm:hidden">エリアを押すと、都道府県が出ます。</p>
         <RegionPicker site="work" />
+        <p className="mt-3 text-[12px] text-slate-600">灰色の都道府県は準備中です。</p>
       </div>
 
       {/* ★ 第2264便（カッキーさん）: 「特徴から探す」「募集中の求人」「お店からの新着情報」は消した。 */}

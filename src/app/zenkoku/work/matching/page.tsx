@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   robots: { index: false, follow: false },
+  // ★ 第2275便: URL を LINE やメールに貼ったときの紹介（これが無いと、フクエス本体の題とオレンジの画像が出ていた）。
+  openGraph: { title: TITLE, description: DESCRIPTION, siteName: 'フクエスワーク', images: [{ url: '/ogp-fukuwork-matching.jpg', width: 1200, height: 630 }], locale: 'ja_JP', type: 'website' },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/ogp-fukuwork-matching.jpg'] },
   icons: {
     icon: [
       { url: '/favicon-fukuwork.ico', sizes: 'any' },
@@ -38,8 +41,8 @@ export default function ZenkokuWorkMatchingPage() {
           <span aria-current="page" className="font-semibold text-slate-700">お仕事マッチング</span>
         </nav>
         <ResponsivePicture
-          pc={{ src: '/matching-banner-pc-v4.webp', width: 2172, height: 724 }}
-          sp={{ src: '/matching-banner-sp-v4.webp', width: 1495, height: 1052 }}
+          pc={{ src: '/matching-banner-zenkoku-pc.webp', width: 2171, height: 724 }}
+          sp={{ src: '/matching-banner-zenkoku-sp.webp', width: 1494, height: 1052 }}
           alt="フクエスワーク公式マッチング｜希望のエリアや条件から、あなたに合うお店探しをお手伝いします。相談無料・未経験OK"
           sizes="(max-width: 767px) 100vw, 768px"
           priority
@@ -54,6 +57,7 @@ export default function ZenkokuWorkMatchingPage() {
       {/* ★ 第2270便（カッキーさん）: 都道府県選びは、全国版トップのエリア選びと同じ形（写真つき）。行き先だけその県のマッチングのフォーム。 */}
       <div className="mx-auto max-w-5xl px-4 pb-14 pt-6 sm:pt-10">
         <h2 className="text-xl font-bold sm:text-2xl">働きたい都道府県を選んでください</h2>
+        <p className="mt-1 text-[12px] text-slate-600 sm:hidden">エリアを押すと、都道府県が出ます。</p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
           選んだ都道府県の入力フォームへ進みます。いまは福岡だけ受け付けています。ほかの都道府県は準備中です。
         </p>
