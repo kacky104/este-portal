@@ -52,7 +52,7 @@ export function DiaryOnlyCard({ salonId, staff, onToast }: { salonId: number; /*
       <ul className="text-[13.5px] text-amber-900/90 leading-relaxed list-disc pl-5 space-y-0.5">
         {pref === 'fukues' ? (
           <>
-            <li>セラピストは、セラピストページ（フクエス）から写メ日記を書きます。フクエスと駅ちかに載ります。</li>
+            <li>セラピストは、セラピストページ（フクエス）から写メ日記を書きます。フクエス・フクエックス・駅ちかに載ります。</li>
             <li><b>まだフクエスで書いていない方の写メ日記は、今までどおり駅ちかから載せます</b>（フクエスで書き始めた方から、順に切り替わります）。</li>
             <li>フクエスで1度書いた方は、そのあと駅ちかに直接書いた写メ日記がフクエスに載らなくなります（同じ日記が2つ並ばないため）。</li>
             <li>駅ちかへは、投稿用メールアドレスが登録されているセラピストの分だけ届きます（いま {st.withAddress}/{st.total}名）。</li>
@@ -89,7 +89,7 @@ export function DiaryOnlyCard({ salonId, staff, onToast }: { salonId: number; /*
       <div className="bg-white border-2 border-indigo-200 px-5 py-4 space-y-2.5">
         <p className="text-[16px] font-black text-indigo-800">写メ日記は「フクエスで書く」になっています</p>
         <p className="text-[14px] text-slate-600 leading-relaxed">
-          セラピストページ（フクエス）で書いた写メ日記を、フクエスと駅ちかに載せています。出勤・セラピストは、今までどおり駅ちかから反映しています。
+          セラピストページ（フクエス）で書いた写メ日記を、フクエス・フクエックス・駅ちかに載せています。出勤・セラピストは、今までどおり駅ちかから反映しています。
         </p>
         <div className="text-[13.5px] text-slate-600 leading-relaxed space-y-1">
           <p>
@@ -119,7 +119,7 @@ export function DiaryOnlyCard({ salonId, staff, onToast }: { salonId: number; /*
     <div className="bg-white border-2 border-indigo-200 px-5 py-4 space-y-3">
       <p className="text-[16px] font-black text-indigo-800">写メ日記だけ、フクエスから駅ちかへ</p>
       <p className="text-[14px] text-slate-600 leading-relaxed">
-        コネックエフに切り替えなくても、セラピストページ（フクエス）で書いた写メ日記を、フクエスと駅ちかに載せられます。出勤・セラピストは、今までどおり駅ちかから反映します。
+        コネックエフに切り替えなくても、セラピストページ（フクエス）で書いた写メ日記を、フクエス・フクエックス・駅ちかに載せられます。出勤・セラピストは、今までどおり駅ちかから反映します。
       </p>
       {!st.ready ? (
         <div className="text-[14px] text-slate-600 leading-relaxed">
