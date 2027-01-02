@@ -83,19 +83,16 @@ export default async function ZenkokuPage() {
         <RegionPicker />
       </div>
 
-      {/* ★ 第2291便（2027-01-02・カッキーさん）: 全国セラピストランキングの画像バナー。エリア選びの下・フクエックスのバナーの上。
-          行き先は、今は福岡のランキング（/ranking・最初からセラピストのタブが開く）。2県目を開けるとき、全国のランキングへ差し替える。 */}
-      <div className="max-w-5xl mx-auto px-4 pb-3.5 sm:pb-6">
-        <CardLink href="/ranking" aria-label="全国セラピストランキング" className="mx-auto block max-w-xl overflow-hidden border border-pink-100 shadow-sm transition hover:brightness-105">
-          <Image src="/zenkoku-therapist-ranking-banner.webp" alt="全国セラピストランキング いま注目のセラピストをチェック" width={1200} height={630} sizes="(max-width: 639px) 100vw, 576px" className="w-full h-auto" />
+      {/* ★ 第2291便（2027-01-02・カッキーさん）: 全国セラピストランキングの画像バナー。行き先は、今は福岡のランキング（/ranking・最初からセラピストのタブが開く）。
+          2県目を開けるとき、全国のランキングへ差し替える。
+          ★ 第2280便: フクエックス全国版の見本（/zenkoku/x）への入口（画像は今のトップの右の列と同じ fukux-side-banner.webp）。
+          ★ 第2292便（カッキーさん）: PC（sm 以上）は2枚を横並び（左がランキング・右がフクエックス）。スマホは縦に2枚・幅いっぱい。 */}
+      <div className="max-w-5xl mx-auto px-4 pb-3.5 sm:pb-12 grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
+        <CardLink href="/ranking" aria-label="全国セラピストランキング" className="block overflow-hidden border border-pink-100 shadow-sm transition hover:brightness-105">
+          <Image src="/zenkoku-therapist-ranking-banner.webp" alt="全国セラピストランキング いま注目のセラピストをチェック" width={1200} height={630} sizes="(max-width: 639px) 100vw, 480px" className="w-full h-auto" />
         </CardLink>
-      </div>
-
-      {/* ★ 第2280便（2027-01-01・カッキーさん）: フクエックス全国版の見本（/zenkoku/x）への入口。エリア選びの下に画像バナー。
-          画像は今のトップの右の列と同じもの（fukux-side-banner.webp・「福岡」の文字は入っていない）。スマホは幅いっぱい・PC は中央に。 */}
-      <div className="max-w-5xl mx-auto px-4 pb-3.5 sm:pb-12">
-        <CardLink href="/zenkoku/x" aria-label="fukuX（フクエックス）メンズエステ専用SNS" className="mx-auto block max-w-xl overflow-hidden border border-pink-100 shadow-sm transition hover:brightness-105">
-          <Image src="/fukux-side-banner.webp" alt="fukuX（フクエックス）メンズエステ専用SNS" width={1200} height={630} sizes="(max-width: 639px) 100vw, 576px" className="w-full h-auto" />
+        <CardLink href="/zenkoku/x" aria-label="fukuX（フクエックス）メンズエステ専用SNS" className="block overflow-hidden border border-pink-100 shadow-sm transition hover:brightness-105">
+          <Image src="/fukux-side-banner.webp" alt="fukuX（フクエックス）メンズエステ専用SNS" width={1200} height={630} sizes="(max-width: 639px) 100vw, 480px" className="w-full h-auto" />
         </CardLink>
       </div>
 
