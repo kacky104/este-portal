@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { CardLink } from '@/components/CardLink';
 import { fetchZenkokuLive } from '@/app/lib/zenkokuLive';
+import { fetchPublishedMainArticles } from '@/app/lib/mainArticles';
+import { ArticleCard } from '@/app/column/ArticleCard';
 import { Stars } from '@/app/components/Stars';
 import { DiaryThumb } from '@/components/DiaryThumb';
 import { DiaryDate } from '@/components/DiaryDate';
@@ -50,7 +52,11 @@ function SectionHead({ title, href, more }: { title: string; href: string; more:
 }
 
 export default async function ZenkokuPage() {
-  const { stats, reviews, diaries } = await fetchZenkokuLive();
+  // ★ 第2295便（2027-01-02・カッキーさん）: 新着コラム4本（記事はファイルから読む＝DB は読まない）。福岡の記事も外さない（フクエスワーク全国版の第2271便と同じ扱い）。
+  const [{ stats, reviews, diaries }, columns] = await Promise.all([
+    fetchZenkokuLive(),
+    fetchPublishedMainArticles(4).catch(() => []),
+  ]);
   return (
     <ZenkokuShell brand="全国メンズエステポータル">
       <h1 className="sr-only">至福のエステ探しなら フクエス</h1>
@@ -138,7 +144,7 @@ export default async function ZenkokuPage() {
       )}
 
       {reviews.length > 0 && (
-        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-3.5 sm:pt-12 pb-14">
+        <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 py-3.5 sm:py-12">
           <SectionHead title="新着の口コミ" href="/reviews" more="もっと見る →" />
           <ul className="grid grid-cols-1 md:grid-cols-3 md:gap-x-7">
             {reviews.map((r) => (
@@ -159,6 +165,21 @@ export default async function ZenkokuPage() {
           </ul>
         </section>
       )}
+      {/* ★ 第2295便（カッキーさん）: いちばん下に新着コラムと、用語集への入口（主役はエリア選びなので下に置く）。
+          記事の中身は今は直さない（2県目を開けるときに仕分ける・調査メモ 12/31）。用語集の入口は、画像バナーができるまで文字のリンク。 */}
+      <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-3.5 sm:pt-12 pb-14">
+        {columns.length > 0 && (
+          <>
+            <SectionHead title="新着コラム" href="/column" more="もっと見る →" />
+            <ul className="grid gap-3 md:grid-cols-2">
+              {columns.map((a) => <li key={a.id} className="min-w-0"><ArticleCard article={a} /></li>)}
+            </ul>
+          </>
+        )}
+        <p className="mt-4 text-center">
+          <CardLink href="/glossary" className="inline-block py-1 text-sm font-bold text-pink-700 hover:underline">メンズエステ用語集を見る →</CardLink>
+        </p>
+      </section>
     </ZenkokuShell>
   );
 }

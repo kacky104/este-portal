@@ -31,6 +31,9 @@ export function ZenkokuShell({ children, brand }: { children: React.ReactNode; b
           <div className="flex flex-wrap justify-center gap-x-5">
             <CardLink href="/zenkoku/work" className="py-2 hover:text-pink-600">求人・お仕事探し（フクエスワーク）</CardLink>
             <CardLink href="/zenkoku/x" className="py-2 hover:text-pink-600">メンズエステ専用SNS（フクエックス）</CardLink>
+            {/* ★ 第2295便: コラム・用語集（今の福岡のフッターと同じ行き先） */}
+            <CardLink href="/column" className="py-2 hover:text-pink-600">コラム</CardLink>
+            <CardLink href="/glossary" className="py-2 hover:text-pink-600">用語集</CardLink>
             <CardLink href="/terms" className="py-2 hover:text-pink-600">利用規約</CardLink>
             <CardLink href="/privacy" className="py-2 hover:text-pink-600">プライバシーポリシー</CardLink>
           </div>
