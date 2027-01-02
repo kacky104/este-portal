@@ -2710,6 +2710,12 @@ type DiaryWriteState = {
    *   ★ 画面の「駅ちかから載せています」は、これが true のときだけ出す（回っていないのに回っていると言わない）。
    */
   importing: boolean;
+  /**
+   * ★ 第2293便: 「フクエスで書く」に切り替えてよい状態か（コネックエフのホームのカード・conecf/DiaryOnlyCard.tsx が見る）。
+   *   駅ちかの ID・PW が有効で同意済み ＋ その枠が「駅ちかから反映（read）」で止められていない（上の importing と同じ見方・時刻は見ない）。
+   *   ★ 読めなければ false（＝ボタンを出さない）。フクエスリンクのホーム（DiaryWriteChoice）はこの値を見ていない。
+   */
+  ready: boolean;
 };
 
 async function readDiaryWriteState(svc: ReturnType<typeof createServiceClient>, salonId: number): Promise<DiaryWriteState> {
@@ -2727,6 +2733,16 @@ async function readDiaryWriteState(svc: ReturnType<typeof createServiceClient>, 
   }
   const pref = (salon as { diary_write_pref?: string | null } | null)?.diary_write_pref === 'fukues' ? 'fukues' : 'auto';
   const backfilling = !!(salon as { diary_backfill_since?: string | null } | null)?.diary_backfill_since;
+  // ★ 第2293便: 切り替えてよい状態か（駅ちかの read の枠に、有効で同意済みの ID・PW がある）
+  let ready = false;
+  {
+    const [{ data: rc }, { data: rs }] = await Promise.all([
+      svc.from('salon_media_credentials').select('slot, consent_version').eq('salon_id', salonId).eq('provider', 'ekichika').eq('is_enabled', true),
+      svc.from('salon_import_sources').select('slot, link_mode, is_enabled').eq('salon_id', salonId).eq('provider', 'ekichika'),
+    ]);
+    const okSlots = new Set((rc ?? []).filter((c) => typeof (c as { consent_version?: string | null }).consent_version === 'string').map((c) => Number(c.slot ?? 1)));
+    ready = (rs ?? []).some((r) => r.link_mode === 'read' && r.is_enabled !== false && okSlots.has(Number(r.slot ?? 1)));
+  }
   // ★ 第1264便: 移行期間の取り込みが回る状態か（★ 読めなければ false＝「載せています」と言わない）
   let importing = false;
   if (pref === 'fukues') {
@@ -2744,7 +2760,7 @@ async function readDiaryWriteState(svc: ReturnType<typeof createServiceClient>, 
       importing = (srcs ?? []).some((r) => r.link_mode === 'read' && r.is_enabled !== false && keySlots.has(Number(r.slot ?? 1)));
     }
   }
-  return { pref, source: String((salon?.diary_source as string | null) ?? 'benry'), total: ids.length, withAddress, backfilling, importing };
+  return { pref, source: String((salon?.diary_source as string | null) ?? 'benry'), total: ids.length, withAddress, backfilling, importing, ready };
 }
 
 export async function getDiaryWritePref(input: { salonId: number }): Promise<Result<DiaryWriteState>> {

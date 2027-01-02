@@ -10,6 +10,7 @@ import { enableConecf } from '@/app/actions/conecf';
 import { CONECF_OPTION_LINE, SET_PLAN_APPLY_LINE } from '@/lib/setPlan';
 import { FUKUES_ORIGIN } from '@/lib/crmHost';
 import { ConecfOpsNotices, useConecfOpsNotices } from './ConecfOpsNotices';
+import { DiaryOnlyCard } from './DiaryOnlyCard';
 
 // コネックエフのホーム（第395便 1a → 第396便 1b で連携の状態を足した）。
 
@@ -131,6 +132,8 @@ export default function ConecfHomePage() {
             applyHref={`${FUKUES_ORIGIN}/mypage?tab=support&apply=crm`}
             onToast={showToast}
           />
+          {/* ★ 第2293便（カッキーさん）: 契約店で、切り替える前のお店だけ。写メ日記だけフクエスで書いて駅ちかへ載せる、をお店が選ぶ */}
+          {!access.enabledAt && access.contract && access.salonId != null && <DiaryOnlyCard salonId={access.salonId} staff={access.staff === true} onToast={showToast} />}
           {/* ★ 第884便（カッキーさん）: セラピストページ連携の連携率と未連携の一覧。第1776便: その下に連携済みの方も */}
           <CastLinkProgress salonId={access.salonId} editHref={(id) => href(`/girls/${id}`)} onToast={showToast} guideHref={href('/cast-guide')} aboutHref={href('/cast-about')} showLinked viewHref={(id) => href(`/cast-view/${id}`)} />
           <ConecfHome salonId={access.salonId} enabled={!!access.enabledAt} stopped={!!access.enabledAt && !access.contract} onToast={showToast} />
