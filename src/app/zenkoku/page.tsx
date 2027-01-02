@@ -166,7 +166,7 @@ export default async function ZenkokuPage() {
         </section>
       )}
       {/* ★ 第2295便（カッキーさん）: いちばん下に新着コラムと、用語集への入口（主役はエリア選びなので下に置く）。
-          記事の中身は今は直さない（2県目を開けるときに仕分ける・調査メモ 12/31）。用語集の入口は、画像バナーができるまで文字のリンク。 */}
+          記事の中身は今は直さない（2県目を開けるときに仕分ける・調査メモ 12/31）。用語集の入口は第2296便で画像バナーに。 */}
       <section className="border-t border-slate-200 max-w-5xl mx-auto px-4 pt-3.5 sm:pt-12 pb-14">
         {columns.length > 0 && (
           <>
@@ -176,9 +176,10 @@ export default async function ZenkokuPage() {
             </ul>
           </>
         )}
-        <p className="mt-4 text-center">
-          <CardLink href="/glossary" className="inline-block py-1 text-sm font-bold text-pink-700 hover:underline">メンズエステ用語集を見る →</CardLink>
-        </p>
+        {/* ★ 第2296便（カッキーさん）: 用語集への入口を画像バナーに（カッキーさんが用意・横3：縦1・文字は画像の中）。 */}
+        <CardLink href="/glossary" aria-label="メンズエステ用語集を見る" className="mt-5 sm:mt-8 block overflow-hidden border border-slate-200 shadow-sm transition hover:brightness-105">
+          <Image src="/zenkoku-glossary-banner.webp" alt="メンズエステ用語集 はじめてでも分かる、基本のことば" width={1500} height={500} sizes="(max-width: 1055px) 100vw, 992px" className="w-full h-auto" />
+        </CardLink>
       </section>
     </ZenkokuShell>
   );
